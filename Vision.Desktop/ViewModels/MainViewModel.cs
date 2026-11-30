@@ -78,6 +78,9 @@ public partial class MainViewModel : ObservableObject
             case "talents":
                 _nav.NavigateTo<TalentDetectionViewModel>();
                 break;
+            case "compare":
+                _nav.NavigateTo<ComparisonViewModel>();
+                break;
             default:
                 _nav.NavigateTo<PlaceholderViewModel>(Titles.GetValueOrDefault(key, key));
                 break;

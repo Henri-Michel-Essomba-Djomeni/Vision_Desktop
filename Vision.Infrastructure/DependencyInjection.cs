@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddSingleton<IMatchStatService, MatchStatService>();
         services.AddSingleton<ITalentDetectionService, TalentDetectionService>();
         services.AddSingleton<IShortlistService, ShortlistService>();
+        services.AddSingleton<IComparisonService, ComparisonService>();
         return services;
     }
 }

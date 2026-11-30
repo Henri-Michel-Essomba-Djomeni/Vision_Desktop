@@ -19,6 +19,7 @@
             <DataTemplate DataType="{x:Type vm:MatchEntryViewModel}"><views:MatchEntryView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:MatchesViewModel}"><views:MatchesView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:TalentDetectionViewModel}"><views:TalentDetectionView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ComparisonViewModel}"><views:ComparisonView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

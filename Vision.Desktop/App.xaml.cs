@@ -41,6 +41,7 @@ public partial class App : System.Windows.Application
                 services.AddTransient<MatchEntryViewModel>();
                 services.AddTransient<MatchesViewModel>();
                 services.AddTransient<TalentDetectionViewModel>();
+                services.AddTransient<ComparisonViewModel>();
                 services.AddTransient<PlaceholderViewModel>();
                 services.AddSingleton<MainWindow>();
             })
