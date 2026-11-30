@@ -1,0 +1,92 @@
+using Microsoft.EntityFrameworkCore;
+using Vision.Domain.Entities;
+using Vision.Domain.Enums;
+
+namespace Vision.Infrastructure.Data;
+
+public class VisionDbContext : DbContext
+{
+    public VisionDbContext(DbContextOptions<VisionDbContext> options) : base(options) { }
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Club> Clubs => Set<Club>();
+    public DbSet<Player> Players => Set<Player>();
+    public DbSet<Evaluation> Evaluations => Set<Evaluation>();
+    public DbSet<EvaluationScore> EvaluationScores => Set<EvaluationScore>();
+    public DbSet<MatchStat> MatchStats => Set<MatchStat>();
+    public DbSet<CareerEntry> CareerEntries => Set<CareerEntry>();
+    public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<Injury> Injuries => Set<Injury>();
+    public DbSet<CareerGoal> CareerGoals => Set<CareerGoal>();
+    public DbSet<PlayerNote> PlayerNotes => Set<PlayerNote>();
+    public DbSet<Shortlist> Shortlists => Set<Shortlist>();
+    public DbSet<ShortlistItem> ShortlistItems => Set<ShortlistItem>();
+    public DbSet<ScoringWeight> ScoringWeights => Set<ScoringWeight>();
+    public DbSet<ScoringSetting> ScoringSettings => Set<ScoringSetting>();
+    public DbSet<TalentReport> TalentReports => Set<TalentReport>();
+
+    // Toutes les enumerations sont stockees en texte
+    protected override void ConfigureConventions(ModelConfigurationBuilder b)
+    {
+        b.Properties<Position>().HaveConversion<string>();
+        b.Properties<Foot>().HaveConversion<string>();
+        b.Properties<PlayerStatus>().HaveConversion<string>();
+        b.Properties<AttributeKey>().HaveConversion<string>();
+        b.Properties<EvaluationContext>().HaveConversion<string>();
+        b.Properties<ClubLevel>().HaveConversion<string>();
+        b.Properties<CareerEntryType>().HaveConversion<string>();
+        b.Properties<InjurySeverity>().HaveConversion<string>();
+        b.Properties<GoalCategory>().HaveConversion<string>();
+        b.Properties<GoalStatus>().HaveConversion<string>();
+        b.Properties<UserRole>().HaveConversion<string>();
+        b.Properties<Recommendation>().HaveConversion<string>();
+        b.Properties<PlayerProfile>().HaveConversion<string>();
+    }
+
+    protected override void OnModelCreating(ModelBuilder m)
+    {
+        m.Entity<User>().HasIndex(u => u.Username).IsUnique();
+        m.Entity<EvaluationScore>().HasIndex(s => new { s.EvaluationId, s.Attribute }).IsUnique();
+        m.Entity<ScoringWeight>().HasIndex(w => new { w.Position, w.Attribute }).IsUnique();
+        m.Entity<ScoringSetting>().HasIndex(s => s.Key).IsUnique();
+        m.Entity<Player>().HasIndex(p => p.LastName);
+
+        // Club supprime : le joueur reste, sans club
+        m.Entity<Player>().HasOne(p => p.CurrentClub).WithMany()
+            .HasForeignKey(p => p.CurrentClubId).OnDelete(DeleteBehavior.SetNull);
+
+        // Donnees dependantes d'un joueur : suppression en cascade
+        m.Entity<Evaluation>().HasOne(e => e.Player).WithMany(p => p.Evaluations)
+            .HasForeignKey(e => e.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<MatchStat>().HasOne(x => x.Player).WithMany(p => p.MatchStats)
+            .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<CareerEntry>().HasOne(x => x.Player).WithMany(p => p.CareerEntries)
+            .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<Contract>().HasOne(x => x.Player).WithMany(p => p.Contracts)
+            .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<Injury>().HasOne(x => x.Player).WithMany(p => p.Injuries)
+            .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<CareerGoal>().HasOne(x => x.Player).WithMany(p => p.Goals)
+            .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<PlayerNote>().HasOne(x => x.Player).WithMany(p => p.Notes)
+            .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<TalentReport>().HasOne(x => x.Player).WithMany(p => p.Reports)
+            .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<ShortlistItem>().HasOne(x => x.Player).WithMany()
+            .HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<ShortlistItem>().HasOne(x => x.Shortlist).WithMany(s => s.Items)
+            .HasForeignKey(x => x.ShortlistId).OnDelete(DeleteBehavior.Cascade);
+
+        // Les clubs et utilisateurs ne sont jamais supprimes en cascade
+        m.Entity<CareerEntry>().HasOne(x => x.Club).WithMany()
+            .HasForeignKey(x => x.ClubId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<Contract>().HasOne(x => x.Club).WithMany()
+            .HasForeignKey(x => x.ClubId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<Evaluation>().HasOne(x => x.Evaluator).WithMany()
+            .HasForeignKey(x => x.EvaluatorId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<PlayerNote>().HasOne(x => x.Author).WithMany()
+            .HasForeignKey(x => x.AuthorId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<Shortlist>().HasOne(x => x.Owner).WithMany()
+            .HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

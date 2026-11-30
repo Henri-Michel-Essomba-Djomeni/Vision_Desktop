@@ -1,0 +1,29 @@
+namespace Vision.Domain.Enums;
+
+public enum Position { Goalkeeper, CentreBack, FullBack, DefensiveMid, CentralMid, AttackingMid, Winger, Striker }
+public enum Foot { Left, Right, Both }
+public enum PlayerStatus { Tracked, InSquad, Shortlisted, Archived }
+public enum EvaluationContext { Match, Training, Video }
+public enum ClubLevel { Academy, Amateur, Professional, Elite }
+public enum CareerEntryType { Youth, Permanent, Loan, FreeTransfer }
+public enum InjurySeverity { Minor, Moderate, Severe }
+public enum GoalCategory { Sporting, Physical, Education, Contract }
+public enum GoalStatus { InProgress, Achieved, Abandoned }
+public enum UserRole { Admin, Scout }
+public enum Recommendation { Recruit, FollowClosely, Observe, Discard, CompleteData }
+public enum PlayerProfile { Gem, ConfirmedElite, RisingProspect, ReliableStarter, RotationPlayer, LimitedProfile }
+public enum RiskLevel { Low, Moderate, High }
+
+public enum AttributeKey
+{
+    // Techniques
+    Finishing, Passing, Dribbling, BallControl, Crossing,
+    // Physiques
+    Pace, Stamina, Strength, Agility, Jumping,
+    // Mentaux
+    Vision, Decisions, Composure, WorkRate, Leadership,
+    // Defensifs
+    Tackling, Marking, Interception,
+    // Gardien
+    Reflexes, Handling, AerialCommand, Distribution
+}

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Vision.Application/Vision.Application.csproj" />
+  <Project Path="Vision.Desktop/Vision.Desktop.csproj" />
+  <Project Path="Vision.Domain/Vision.Domain.csproj" />
+  <Project Path="Vision.Infrastructure/Vision.Infrastructure.csproj" />
+  <Project Path="Vision.Tests/Vision.Tests.csproj" />
+</Solution>
