@@ -40,6 +40,7 @@ public partial class App : System.Windows.Application
                 services.AddTransient<EvaluationViewModel>();
                 services.AddTransient<MatchEntryViewModel>();
                 services.AddTransient<MatchesViewModel>();
+                services.AddTransient<TalentDetectionViewModel>();
                 services.AddTransient<PlaceholderViewModel>();
                 services.AddSingleton<MainWindow>();
             })

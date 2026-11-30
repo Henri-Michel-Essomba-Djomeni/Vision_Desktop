@@ -1,0 +1,93 @@
+<UserControl x:Class="Vision.Desktop.Views.TalentDetectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <TextBlock Text="Détection de talents" Style="{StaticResource PageTitle}" Margin="0,0,0,20"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="320"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Critères" Style="{StaticResource CardTitle}" Margin="0,0,0,16"/>
+
+                        <TextBlock Text="Poste" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Positions}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedPosition}"/>
+
+                        <Grid Margin="0,16,0,0">
+                            <TextBlock Text="Âge maximum" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding MaxAge}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <Slider Minimum="15" Maximum="40" Value="{Binding MaxAge}" Margin="0,6,0,0"/>
+                        <TextBlock Text="15 ans" Style="{StaticResource Caption}"/>
+                        <TextBlock Text="40 ans" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+
+                        <Grid Margin="0,16,0,0">
+                            <TextBlock Text="Score minimum" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding MinTalentScore}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                        </Grid>
+                        <Slider Minimum="0" Maximum="100" Value="{Binding MinTalentScore}" Margin="0,6,0,0"/>
+
+                        <CheckBox Content="Potentiel élevé uniquement" IsChecked="{Binding OnlyHighPotential}" Margin="0,18,0,0"/>
+                        <CheckBox Content="Exclure le risque de blessure élevé" IsChecked="{Binding ExcludeHighInjuryRisk}" Margin="0,10,0,0"/>
+
+                        <Button Style="{StaticResource PrimaryButton}" Content="Lancer la détection" Command="{Binding RunCommand}" Margin="0,22,0,0"/>
+                        <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="2">
+                    <Grid Margin="0,0,0,12">
+                        <TextBlock Text="Classement" Style="{StaticResource CardTitle}"/>
+                        <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Results}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="60"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel HorizontalAlignment="Center">
+                                            <TextBlock Text="{Binding Rank}" Style="{StaticResource BigNumber}" TextAlignment="Center"/>
+                                            <TextBlock Text="rang" Style="{StaticResource Caption}" TextAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding FullName}" FontSize="16" FontWeight="SemiBold"/>
+                                                <controls:Badge Text="{Binding ProfileText}" Kind="{Binding ProfileKind}" Margin="12,0,0,0"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding PositionText}" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+                                            <TextBlock Text="{Binding JustificationText}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                                       Foreground="{StaticResource Brush.TextMuted}" FontSize="12"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                <controls:Badge Text="{Binding RecommendationText}" Kind="Success"/>
+                                                <controls:Badge Text="{Binding Archetype}" Kind="Neutral" Margin="8,0,0,0"/>
+                                                <controls:Badge Text="{Binding RiskText}" Kind="Warning" Margin="8,0,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                <Button Style="{StaticResource RowButton}" Content="Voir la fiche"
+                                                        Command="{Binding DataContext.OpenPlayerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding PlayerId}"/>
+                                                <Button Style="{StaticResource RowButton}" Content="Ajouter à une shortlist" Margin="8,0,0,0"
+                                                        Command="{Binding DataContext.AddToShortlistCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding PlayerId}"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="16,0,0,0">
+                                            <controls:ScoreRing Value="{Binding TalentScore}" Size="64" Thickness="7"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

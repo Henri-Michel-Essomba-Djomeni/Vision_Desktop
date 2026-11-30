@@ -19,6 +19,8 @@ public static class DependencyInjection
         services.AddSingleton<IPlayerService, PlayerService>();
         services.AddSingleton<IEvaluationService, EvaluationService>();
         services.AddSingleton<IMatchStatService, MatchStatService>();
+        services.AddSingleton<ITalentDetectionService, TalentDetectionService>();
+        services.AddSingleton<IShortlistService, ShortlistService>();
         return services;
     }
 }
