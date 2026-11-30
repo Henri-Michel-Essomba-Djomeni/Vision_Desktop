@@ -2,10 +2,10 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:conv="clr-namespace:Vision.Desktop.Converters"
-        Title="Vision" MinWidth="1280" MinHeight="760" Width="1440" Height="860"
-        WindowStartupLocation="CenterScreen"
+        Title="Vision" MinWidth="1100" MinHeight="640" Width="1200" Height="680"
+        WindowState="Maximized" WindowStartupLocation="CenterScreen"
         Background="{StaticResource Brush.Background}" Foreground="{StaticResource Brush.Text}"
-        FontFamily="{StaticResource Font.Main}" FontSize="13">
+        FontFamily="{StaticResource Font.Main}" FontSize="13" UseLayoutRounding="True">
     <Window.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
         <conv:StringEqualsConverter x:Key="StringEquals"/>
@@ -21,56 +21,63 @@
         </Grid.ColumnDefinitions>
 
         <!-- Barre laterale -->
-        <Border Grid.Column="0" Width="232" Background="{StaticResource Brush.Sidebar}" BorderBrush="{StaticResource Brush.Border}"
+        <Border Grid.Column="0" Width="240" Background="{StaticResource Brush.SidebarGradient}" BorderBrush="{StaticResource Brush.Border}"
                 BorderThickness="0,0,1,0" Visibility="{Binding IsLoggedIn, Converter={StaticResource BoolToVis}}">
-            <Grid Margin="14">
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid Margin="14,16,14,14">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 
-                <StackPanel Orientation="Horizontal" Margin="8,10,0,26">
-                    <Path Data="{StaticResource Icon.Shield}" Style="{StaticResource IconPath}" Width="28" Height="28" Stroke="{StaticResource Brush.Primary}"/>
-                    <TextBlock Text="Vision" FontSize="22" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" Margin="6,4,0,24">
+                    <Border Width="38" Height="38" CornerRadius="11" Background="{StaticResource Brush.PrimaryGradient}" Effect="{StaticResource Effect.GreenGlow}">
+                        <Path Data="{StaticResource Icon.Shield}" Style="{StaticResource IconPath}" Width="22" Height="22" Stroke="{StaticResource Brush.OnPrimary}"/>
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Vision" FontSize="20" FontWeight="Bold"/>
+                        <TextBlock Text="Talent &amp; carrière" Style="{StaticResource Caption}"/>
+                    </StackPanel>
                 </StackPanel>
 
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <TextBlock Grid.Row="1" Text="MENU" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="14,0,0,8"/>
+
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Tableau de bord" Tag="{StaticResource Icon.Dashboard}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="dashboard"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=dashboard}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Joueurs" Tag="{StaticResource Icon.Players}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="players"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=players}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Détection de talents" Tag="{StaticResource Icon.Target}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="talents"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=talents}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Comparateur" Tag="{StaticResource Icon.Compare}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="compare"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=compare}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Carrière" Tag="{StaticResource Icon.Career}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="career"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=career}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Médical" Tag="{StaticResource Icon.Medical}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="medical"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=medical}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Matchs" Tag="{StaticResource Icon.Matches}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="matches"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=matches}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Shortlists" Tag="{StaticResource Icon.Shortlist}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="shortlists"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=shortlists}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Rapports" Tag="{StaticResource Icon.Reports}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="reports"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=reports}"/>
-                    <RadioButton Style="{StaticResource NavButton}" Content="Paramètres" Tag="{StaticResource Icon.Settings}"
-                                 Command="{Binding NavigateCommand}" CommandParameter="settings"
-                                 IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=settings}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Tableau de bord" Tag="{StaticResource Icon.Dashboard}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="dashboard"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=dashboard}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Joueurs" Tag="{StaticResource Icon.Players}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="players"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=players}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Détection de talents" Tag="{StaticResource Icon.Target}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="talents"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=talents}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Comparateur" Tag="{StaticResource Icon.Compare}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="compare"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=compare}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Carrière" Tag="{StaticResource Icon.Career}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="career"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=career}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Médical" Tag="{StaticResource Icon.Medical}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="medical"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=medical}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Matchs" Tag="{StaticResource Icon.Matches}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="matches"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=matches}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Shortlists" Tag="{StaticResource Icon.Shortlist}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="shortlists"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=shortlists}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Rapports" Tag="{StaticResource Icon.Reports}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="reports"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=reports}"/>
+                        <RadioButton Style="{StaticResource NavButton}" Content="Paramètres" Tag="{StaticResource Icon.Settings}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="settings"
+                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=settings}"/>
                     </StackPanel>
                 </ScrollViewer>
 
                 <!-- Carte utilisateur -->
-                <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="12" Background="{StaticResource Brush.Surface}">
+                <Border Grid.Row="3" Style="{StaticResource CardStyle}" Padding="12" Margin="0,10,0,0">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource Brush.Primary}">
+                        <Border Width="38" Height="38" CornerRadius="19" Background="{StaticResource Brush.PrimaryGradient}">
                             <TextBlock Text="{Binding UserInitials}" Foreground="{StaticResource Brush.OnPrimary}" FontWeight="Bold"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
@@ -87,7 +94,7 @@
         </Border>
 
         <!-- Zone de contenu -->
-        <Grid Grid.Column="1">
+        <Grid Grid.Column="1" Background="{StaticResource Brush.AppGlow}">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
 
             <!-- Barre superieure -->
@@ -98,7 +105,7 @@
                     <TextBox.InputBindings><KeyBinding Key="Return" Command="{Binding SearchCommand}"/></TextBox.InputBindings>
                 </TextBox>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewPlayerCommand}" Margin="0,0,12,0">
+                    <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewPlayerCommand}" Margin="0,0,14,0">
                         <StackPanel Orientation="Horizontal">
                             <Path Data="{StaticResource Icon.Plus}" Style="{StaticResource IconPath}" Width="14" Height="14" Stroke="{StaticResource Brush.OnPrimary}"/>
                             <TextBlock Text="Nouveau joueur" Margin="8,0,0,0"/>
@@ -123,7 +130,22 @@
                 </StackPanel>
             </Grid>
 
-            <ContentControl Grid.Row="1" Content="{Binding CurrentViewModel}"/>
+            <!-- Contenu avec transition douce a chaque changement d'ecran -->
+            <ContentControl Grid.Row="1" Content="{Binding CurrentViewModel, NotifyOnTargetUpdated=True}">
+                <ContentControl.RenderTransform><TranslateTransform x:Name="ShiftY"/></ContentControl.RenderTransform>
+                <ContentControl.Triggers>
+                    <EventTrigger RoutedEvent="Binding.TargetUpdated">
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.30"/>
+                                <DoubleAnimation Storyboard.TargetName="ShiftY" Storyboard.TargetProperty="Y" From="12" To="0" Duration="0:0:0.30">
+                                    <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                </ContentControl.Triggers>
+            </ContentControl>
         </Grid>
     </Grid>
 </Window>

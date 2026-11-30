@@ -2,10 +2,14 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Vision.Desktop.Controls">
-    <StackPanel Margin="28">
+    <StackPanel Margin="28,22,28,28">
         <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" Margin="0,0,0,18"/>
         <controls:SectionCard Title="En construction">
-            <TextBlock Text="Cet écran sera livré dans une prochaine phase." Foreground="{StaticResource Brush.TextMuted}"/>
+            <StackPanel Orientation="Horizontal">
+                <Border Style="{StaticResource IconTile}"><Path Data="{StaticResource Icon.Settings}" Style="{StaticResource IconPath}"/></Border>
+                <TextBlock Text="Cet écran sera livré dans une prochaine phase." Foreground="{StaticResource Brush.TextMuted}"
+                           VerticalAlignment="Center" Margin="14,0,0,0"/>
+            </StackPanel>
         </controls:SectionCard>
     </StackPanel>
 </UserControl>

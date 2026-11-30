@@ -6,13 +6,60 @@
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
     </UserControl.Resources>
     <Grid>
-        <Border Style="{StaticResource CardStyle}" Width="420" Padding="32" VerticalAlignment="Center" HorizontalAlignment="Center">
-            <StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                    <Path Data="{StaticResource Icon.Shield}" Style="{StaticResource IconPath}" Width="34" Height="34" Stroke="{StaticResource Brush.Primary}"/>
-                    <TextBlock Text="Vision" FontSize="30" FontWeight="Bold" Margin="12,0,0,0" VerticalAlignment="Center"/>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="1.15*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+        <!-- Volet de marque -->
+        <Border Grid.Column="0" ClipToBounds="True">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#0E3B33" Offset="0"/><GradientStop Color="#0A1D38" Offset="0.55"/><GradientStop Color="#070D1A" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid>
+                <Ellipse Width="520" Height="520" Fill="{StaticResource Brush.GlowGreen}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-160,-160,0,0"/>
+                <Ellipse Width="460" Height="460" Fill="{StaticResource Brush.GlowBlue}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-140,-160"/>
+
+                <StackPanel VerticalAlignment="Center" Margin="64,0,48,0" MaxWidth="560">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource Brush.PrimaryGradient}" Effect="{StaticResource Effect.GreenGlow}">
+                            <Path Data="{StaticResource Icon.Shield}" Style="{StaticResource IconPath}" Width="30" Height="30" Stroke="{StaticResource Brush.OnPrimary}"/>
+                        </Border>
+                        <TextBlock Text="Vision" FontSize="44" FontWeight="Bold" Margin="16,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Détectez le talent. Pilotez la carrière." FontSize="22" FontWeight="SemiBold" Margin="0,26,0,10" TextWrapping="Wrap"/>
+                    <TextBlock Text="La plateforme des académies, agents et clubs qui décident avec des chiffres, pas au feeling."
+                               Foreground="{StaticResource Brush.TextMuted}" FontSize="14" TextWrapping="Wrap" Margin="0,0,0,34"/>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <Border Style="{StaticResource IconTile}" Background="#1A22C55E"><Path Data="{StaticResource Icon.Target}" Style="{StaticResource IconPath}" Stroke="{StaticResource Brush.Primary}"/></Border>
+                        <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Score de talent explicable" FontWeight="SemiBold"/>
+                            <TextBlock Text="Chaque recommandation est justifiée par des chiffres." Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <Border Style="{StaticResource IconTile}" Background="#1A3B82F6"><Path Data="{StaticResource Icon.Compare}" Style="{StaticResource IconPath}" Stroke="{StaticResource Brush.Accent}"/></Border>
+                        <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Comparaison de profils" FontWeight="SemiBold"/>
+                            <TextBlock Text="Radar superposé et écarts entre joueurs." Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource IconTile}" Background="#1AF59E0B"><Path Data="{StaticResource Icon.Reports}" Style="{StaticResource IconPath}" Stroke="{StaticResource Brush.Warning}"/></Border>
+                        <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Fonctionne hors ligne" FontWeight="SemiBold"/>
+                            <TextBlock Text="Base locale, rapports PDF prêts à envoyer." Style="{StaticResource Caption}"/>
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
-                <TextBlock Text="Détectez le talent. Pilotez la carrière." Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,8,0,28"/>
+            </Grid>
+        </Border>
+
+        <!-- Volet de connexion -->
+        <Border Grid.Column="1" Style="{StaticResource CardStyle}" Width="400" Padding="32" VerticalAlignment="Center" HorizontalAlignment="Center">
+            <StackPanel>
+                <TextBlock Text="Connexion" Style="{StaticResource PageTitle}"/>
+                <TextBlock Text="Accédez à votre espace de travail." Style="{StaticResource Caption}" FontSize="13" Margin="0,6,0,26"/>
 
                 <TextBlock Text="Identifiant" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
                 <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"/>
@@ -23,10 +70,10 @@
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap" Margin="0,14,0,0"
                            Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
 
-                <Button Content="Se connecter" Style="{StaticResource PrimaryButton}" IsDefault="True" Margin="0,22,0,0"
+                <Button Content="Se connecter" Style="{StaticResource PrimaryButton}" IsDefault="True" Margin="0,22,0,0" Padding="16,11"
                         Command="{Binding LoginCommand}" CommandParameter="{Binding ElementName=PasswordInput}"/>
 
-                <TextBlock Text="Comptes de démonstration : admin / scout" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+                <TextBlock Text="Comptes de démonstration : admin ou scout" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,18,0,0"/>
             </StackPanel>
         </Border>
     </Grid>

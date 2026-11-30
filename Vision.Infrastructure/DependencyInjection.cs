@@ -14,6 +14,8 @@ public static class DependencyInjection
         services.AddDbContextFactory<VisionDbContext>(o =>
             o.UseSqlite($"Data Source={DatabasePath.Get()}"));
         services.AddSingleton<IAuthService, AuthService>();
+        services.AddSingleton<ISettingsService, SettingsService>();
+        services.AddSingleton<IDashboardService, DashboardService>();
         return services;
     }
 }

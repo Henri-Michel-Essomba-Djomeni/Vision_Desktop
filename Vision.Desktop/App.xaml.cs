@@ -29,9 +29,11 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<IDialogService, DialogService>();
                 services.AddSingleton<ISessionService, SessionService>();
+                services.AddSingleton<IAlertService, AlertService>();
 
                 services.AddSingleton<MainViewModel>();
                 services.AddTransient<LoginViewModel>();
+                services.AddTransient<DashboardViewModel>();
                 services.AddTransient<PlaceholderViewModel>();
                 services.AddSingleton<MainWindow>();
             })

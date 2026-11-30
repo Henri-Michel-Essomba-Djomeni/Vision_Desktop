@@ -34,4 +34,28 @@
 
     <!-- Police : Inter si installee, sinon Segoe UI Variable, sinon Segoe UI -->
     <FontFamily x:Key="Font.Main">Inter, Segoe UI Variable, Segoe UI</FontFamily>
+
+    <!-- Degrades et halos -->
+    <LinearGradientBrush x:Key="Brush.Card" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#13243F" Offset="0"/><GradientStop Color="#0E1A2E" Offset="0.65"/><GradientStop Color="#0C172A" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Brush.SidebarGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#0D1A30" Offset="0"/><GradientStop Color="#08111F" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Brush.PrimaryGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#3EDC81" Offset="0"/><GradientStop Color="#22C55E" Offset="0.55"/><GradientStop Color="#16A34A" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Brush.NavActive" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#1A4A33" Offset="0"/><GradientStop Color="#0F2B20" Offset="1"/>
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="Brush.AppGlow" Center="0.12,0" GradientOrigin="0.12,0" RadiusX="0.85" RadiusY="0.95">
+        <GradientStop Color="#0F2E2A" Offset="0"/><GradientStop Color="#0A1830" Offset="0.45"/><GradientStop Color="#070D1A" Offset="1"/>
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="Brush.GlowGreen" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#4422C55E" Offset="0"/><GradientStop Color="#0022C55E" Offset="1"/>
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="Brush.GlowBlue" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#443B82F6" Offset="0"/><GradientStop Color="#003B82F6" Offset="1"/>
+    </RadialGradientBrush>
+    <DropShadowEffect x:Key="Effect.GreenGlow" Color="#22C55E" BlurRadius="20" ShadowDepth="0" Opacity="0.35"/>
 </ResourceDictionary>

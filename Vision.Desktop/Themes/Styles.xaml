@@ -25,7 +25,7 @@
 
     <!-- ===== Cartes ===== -->
     <Style x:Key="CardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Brush.Surface}"/>
+        <Setter Property="Background" Value="{StaticResource Brush.Card}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="12"/>
@@ -64,7 +64,8 @@
     <!-- ===== Boutons ===== -->
     <Style x:Key="PrimaryButton" TargetType="Button">
         <Setter Property="Foreground" Value="{StaticResource Brush.OnPrimary}"/>
-        <Setter Property="Background" Value="{StaticResource Brush.Primary}"/>
+        <Setter Property="Background" Value="{StaticResource Brush.PrimaryGradient}"/>
+        <Setter Property="Effect" Value="{StaticResource Effect.GreenGlow}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Padding" Value="16,9"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -143,6 +144,31 @@
         </Setter>
     </Style>
 
+
+    <Style x:Key="RowButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="10" Padding="10,9">
+                        <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.Surface2}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="IconTile" TargetType="Border">
+        <Setter Property="Width" Value="36"/><Setter Property="Height" Value="36"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Background" Value="{StaticResource Brush.Surface2}"/>
+    </Style>
+
     <!-- ===== Menu lateral : icone (Tag) + texte ===== -->
     <Style x:Key="NavButton" TargetType="RadioButton">
         <Setter Property="Height" Value="40"/>
@@ -167,7 +193,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.Surface}"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.PrimaryTint}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.NavActive}"/>
                             <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
                             <Setter Property="Foreground" Value="{StaticResource Brush.Primary}"/>
                         </Trigger>

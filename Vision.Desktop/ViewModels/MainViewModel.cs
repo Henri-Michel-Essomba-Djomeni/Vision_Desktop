@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vision.Desktop.Services;
-using Vision.Domain.Enums;
 
 namespace Vision.Desktop.ViewModels;
 
@@ -9,6 +8,7 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly INavigationService _nav;
     private readonly ISessionService _session;
+    private readonly IAlertService _alerts;
 
     [ObservableProperty] private ViewModelBase? _currentViewModel;
     [ObservableProperty] private string _currentKey = "";
@@ -28,12 +28,14 @@ public partial class MainViewModel : ObservableObject
         ["shortlists"] = "Shortlists", ["reports"] = "Rapports", ["settings"] = "Paramètres"
     };
 
-    public MainViewModel(INavigationService nav, ISessionService session)
+    public MainViewModel(INavigationService nav, ISessionService session, IAlertService alerts)
     {
         _nav = nav;
         _session = session;
+        _alerts = alerts;
         _nav.CurrentChanged += (_, _) => CurrentViewModel = _nav.Current;
         _session.Changed += (_, _) => OnSessionChanged();
+        _alerts.Changed += (_, _) => AlertCount = _alerts.Count;
         _nav.NavigateTo<LoginViewModel>();
     }
 
@@ -45,23 +47,26 @@ public partial class MainViewModel : ObservableObject
         {
             CurrentKey = "";
             UserName = UserRole = UserInitials = "";
+            _alerts.Set(0);
             _nav.NavigateTo<LoginViewModel>();
             return;
         }
         UserName = user.DisplayName;
         UserRole = user.Role == Domain.Enums.UserRole.Admin ? "Administrateur" : "Scout";
-        UserInitials = string.Concat(user.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Take(2).Select(p => char.ToUpper(p[0])));
+        UserInitials = Mappers.Initials(user.DisplayName);
         Navigate("dashboard");
     }
 
-    // Les ecrans reels remplaceront PlaceholderViewModel phase apres phase
+    // Les ecrans reels remplacent PlaceholderViewModel phase apres phase
     [RelayCommand]
     private void Navigate(string key)
     {
         CurrentKey = key;
         switch (key)
         {
+            case "dashboard":
+                _nav.NavigateTo<DashboardViewModel>();
+                break;
             default:
                 _nav.NavigateTo<PlaceholderViewModel>(Titles.GetValueOrDefault(key, key));
                 break;
