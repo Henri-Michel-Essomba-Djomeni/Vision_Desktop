@@ -1,0 +1,64 @@
+<UserControl x:Class="Vision.Desktop.Views.EvaluationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Width="760" Margin="24">
+        <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
+        <TextBlock Text="{Binding PlayerName}" Style="{StaticResource Caption}" Margin="0,0,0,16"/>
+
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Date" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                <DatePicker Style="{StaticResource DarkDatePicker}" SelectedDate="{Binding Date}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Contexte" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Contexts}"
+                          DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Context}"/>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Text="Commentaire" Style="{StaticResource Caption}" Margin="0,14,0,4"/>
+        <TextBox Style="{StaticResource TextInput}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}"
+                 AcceptsReturn="True" Height="52" TextWrapping="Wrap"/>
+
+        <ScrollViewer Height="440" VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
+            <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition Width="*"/><ColumnDefinition Width="44"/></Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                                                <Slider Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Value}"
+                                                        VerticalAlignment="Center" Margin="12,0"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Value}" FontWeight="SemiBold"
+                                                           TextAlignment="Right" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Grid Margin="0,14,0,0">
+            <TextBlock Text="{Binding PreviewText}" FontWeight="SemiBold" Foreground="{StaticResource Brush.Primary}"/>
+            <TextBlock Text="Le niveau est recalculé à chaque changement de curseur." Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+        </Grid>
+        <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Style="{StaticResource GhostButton}" Content="Annuler" Command="{Binding CancelCommand}" Margin="0,0,10,0"/>
+            <Button Style="{StaticResource PrimaryButton}" Content="Enregistrer" Command="{Binding SaveCommand}" IsDefault="True"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

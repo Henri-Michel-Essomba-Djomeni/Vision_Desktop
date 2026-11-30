@@ -15,6 +15,9 @@
             <DataTemplate DataType="{x:Type vm:PlayersViewModel}"><views:PlayersView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlayerProfileViewModel}"><views:PlayerProfileView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlayerEditViewModel}"><views:PlayerEditView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:EvaluationViewModel}"><views:EvaluationView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MatchEntryViewModel}"><views:MatchEntryView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MatchesViewModel}"><views:MatchesView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

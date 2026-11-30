@@ -221,4 +221,16 @@ public partial class PlayerProfileViewModel : ViewModelBase
         await _players.ArchiveAsync(_playerId);
         _nav.NavigateTo<PlayersViewModel>();
     }
+
+    [RelayCommand]
+    private async Task NewEvaluationAsync()
+    {
+        if (await _dialogs.ShowDialogAsync<EvaluationViewModel>(_playerId)) await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task AddMatchAsync()
+    {
+        if (await _dialogs.ShowDialogAsync<MatchEntryViewModel>(_playerId)) await LoadAsync();
+    }
 }

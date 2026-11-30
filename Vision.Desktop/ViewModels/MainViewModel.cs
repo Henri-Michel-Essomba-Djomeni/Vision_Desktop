@@ -72,6 +72,9 @@ public partial class MainViewModel : ObservableObject
             case "players":
                 _nav.NavigateTo<PlayersViewModel>();
                 break;
+            case "matches":
+                _nav.NavigateTo<MatchesViewModel>();
+                break;
             default:
                 _nav.NavigateTo<PlaceholderViewModel>(Titles.GetValueOrDefault(key, key));
                 break;

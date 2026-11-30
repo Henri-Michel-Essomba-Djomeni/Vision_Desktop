@@ -37,6 +37,9 @@ public partial class App : System.Windows.Application
                 services.AddTransient<PlayersViewModel>();
                 services.AddTransient<PlayerProfileViewModel>();
                 services.AddTransient<PlayerEditViewModel>();
+                services.AddTransient<EvaluationViewModel>();
+                services.AddTransient<MatchEntryViewModel>();
+                services.AddTransient<MatchesViewModel>();
                 services.AddTransient<PlaceholderViewModel>();
                 services.AddSingleton<MainWindow>();
             })
