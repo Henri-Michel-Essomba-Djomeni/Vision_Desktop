@@ -1,12 +1,12 @@
 # PROGRESS.md
 Derniere mise a jour : 30/11/2026
-Phase en cours : 2 (code ecrit, a valider : dotnet build + dotnet test)
-Prochaine action : valider phase 2 puis phase 3 (theme, controles, coquille, connexion)
+Phase en cours : 3 (code ecrit, a valider : build + lancement + connexion)
+Prochaine action : valider phase 3, puis phase 4 (tableau de bord)
 Erreurs connues : aucune
 
 - [x] Phase 0 - structure
-- [x] Phase 1 - domaine et base (seed a verifier au lancement : 40 joueurs)
-- [ ] Phase 2 - moteur de scoring et tests
+- [x] Phase 1 - domaine et base
+- [x] Phase 2 - moteur de scoring et tests (41 tests verts)
 - [ ] Phase 3 - theme et coquille
 - [ ] Phase 4 - tableau de bord
 - [ ] Phase 5 - joueurs et fiche

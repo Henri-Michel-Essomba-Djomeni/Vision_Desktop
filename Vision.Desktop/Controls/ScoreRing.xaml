@@ -1,0 +1,14 @@
+<UserControl x:Class="Vision.Desktop.Controls.ScoreRing"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root">
+    <StackPanel HorizontalAlignment="Center">
+        <Grid x:Name="Host">
+            <Ellipse x:Name="Track" Stroke="{StaticResource Brush.Border}"/>
+            <Path x:Name="Arc" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+            <TextBlock x:Name="ValueText" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"
+                       Foreground="{StaticResource Brush.Text}"/>
+        </Grid>
+        <TextBlock Text="{Binding Caption, ElementName=Root}" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+    </StackPanel>
+</UserControl>

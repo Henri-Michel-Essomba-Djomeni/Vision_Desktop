@@ -1,0 +1,11 @@
+<UserControl x:Class="Vision.Desktop.Views.PlaceholderView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls">
+    <StackPanel Margin="28">
+        <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" Margin="0,0,0,18"/>
+        <controls:SectionCard Title="En construction">
+            <TextBlock Text="Cet écran sera livré dans une prochaine phase." Foreground="{StaticResource Brush.TextMuted}"/>
+        </controls:SectionCard>
+    </StackPanel>
+</UserControl>

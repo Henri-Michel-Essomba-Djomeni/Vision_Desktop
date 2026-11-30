@@ -2,12 +2,16 @@ using System.Windows;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Vision.Application.Abstractions;
+using Vision.Application.Scoring;
+using Vision.Desktop.Services;
+using Vision.Desktop.ViewModels;
 using Vision.Infrastructure;
 using Vision.Infrastructure.Data;
 
 namespace Vision.Desktop;
 
-// System.Windows.Application est qualifie : le namespace Vision.Application existe maintenant
+// System.Windows.Application est qualifie : le namespace Vision.Application existe
 public partial class App : System.Windows.Application
 {
     private IHost? _host;
@@ -17,7 +21,20 @@ public partial class App : System.Windows.Application
         base.OnStartup(e);
 
         _host = Host.CreateDefaultBuilder()
-            .ConfigureServices(services => services.AddInfrastructure())
+            .ConfigureServices(services =>
+            {
+                services.AddInfrastructure();
+                services.AddSingleton<IScoringEngine, ScoringEngine>();
+
+                services.AddSingleton<INavigationService, NavigationService>();
+                services.AddSingleton<IDialogService, DialogService>();
+                services.AddSingleton<ISessionService, SessionService>();
+
+                services.AddSingleton<MainViewModel>();
+                services.AddTransient<LoginViewModel>();
+                services.AddTransient<PlaceholderViewModel>();
+                services.AddSingleton<MainWindow>();
+            })
             .Build();
         await _host.StartAsync();
 
@@ -29,7 +46,7 @@ public partial class App : System.Windows.Application
             await SeedData.EnsureSeedAsync(db);
         }
 
-        new MainWindow().Show();
+        _host.Services.GetRequiredService<MainWindow>().Show();
     }
 
     protected override async void OnExit(ExitEventArgs e)
