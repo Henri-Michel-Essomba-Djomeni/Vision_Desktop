@@ -1,11 +1,11 @@
 # PROGRESS.md
 Derniere mise a jour : 30/11/2026
-Phase en cours : 1 (1a faite, reste 1b : SeedData)
-Prochaine action : ecrire Vision.Infrastructure/Data/SeedData.cs et l'appeler dans App.xaml.cs
+Phase en cours : 2 (code ecrit, a valider : dotnet build + dotnet test)
+Prochaine action : valider phase 2 puis phase 3 (theme, controles, coquille, connexion)
 Erreurs connues : aucune
 
 - [x] Phase 0 - structure
-- [ ] Phase 1 - domaine et base (1a : entites, DbContext, migration OK / 1b : seed a faire)
+- [x] Phase 1 - domaine et base (seed a verifier au lancement : 40 joueurs)
 - [ ] Phase 2 - moteur de scoring et tests
 - [ ] Phase 3 - theme et coquille
 - [ ] Phase 4 - tableau de bord

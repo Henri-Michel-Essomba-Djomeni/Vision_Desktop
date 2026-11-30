@@ -7,7 +7,8 @@ using Vision.Infrastructure.Data;
 
 namespace Vision.Desktop;
 
-public partial class App : Application
+// System.Windows.Application est qualifie : le namespace Vision.Application existe maintenant
+public partial class App : System.Windows.Application
 {
     private IHost? _host;
 
@@ -20,12 +21,12 @@ public partial class App : Application
             .Build();
         await _host.StartAsync();
 
-        // Creation / mise a jour de la base au demarrage
+        // Creation / mise a jour de la base, puis donnees de demonstration
         var factory = _host.Services.GetRequiredService<IDbContextFactory<VisionDbContext>>();
         await using (var db = await factory.CreateDbContextAsync())
         {
             await db.Database.MigrateAsync();
-            // Phase 1b : await SeedData.EnsureSeedAsync(db);
+            await SeedData.EnsureSeedAsync(db);
         }
 
         new MainWindow().Show();
