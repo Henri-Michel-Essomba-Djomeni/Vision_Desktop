@@ -1,0 +1,126 @@
+<UserControl x:Class="Vision.Desktop.Views.CareerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <TextBlock Text="Carrière" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
+            <TextBlock Text="Parcours, contrats et objectifs du joueur sélectionné" Style="{StaticResource Caption}" Margin="0,0,0,16"/>
+
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Joueur" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}"
+                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedPlayerOption, Mode=TwoWay}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding CountText}" Style="{StaticResource Caption}"
+                               VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+                </Grid>
+            </Border>
+            <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <TextBlock Text="Historique des clubs" Style="{StaticResource CardTitle}"/>
+                        <Button Style="{StaticResource GhostButton}" Content="+ Étape" HorizontalAlignment="Right"
+                                Command="{Binding AddEntryCommand}"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10" BorderBrush="{StaticResource Brush.Border}"
+                                        BorderThickness="3,1,1,1">
+                                    <StackPanel>
+                                        <Grid>
+                                            <TextBlock Text="{Binding ClubName}" FontWeight="SemiBold" FontSize="15"/>
+                                            <controls:Badge Text="{Binding TypeText}" Kind="Info" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Period}" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+                                        <TextBlock Text="{Binding Detail}" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Grid Margin="0,12,0,10">
+                        <TextBlock Text="Objectifs" Style="{StaticResource CardTitle}"/>
+                        <Button Style="{StaticResource GhostButton}" Content="+ Objectif" HorizontalAlignment="Right"
+                                Command="{Binding AddGoalCommand}"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Goals}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <Grid>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                            <controls:Badge Text="{Binding StatusText}" Kind="{Binding StatusKind}" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding CategoryText}" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+                                        <Grid Margin="0,8,0,0">
+                                            <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6" Margin="0,0,80,0"/>
+                                            <TextBlock Text="{Binding Progress, StringFormat={}{0} %}" HorizontalAlignment="Right" FontSize="11"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding TargetText}" Style="{StaticResource Caption}" Margin="0,6,0,0"/>
+                                        <Button Style="{StaticResource RowButton}" Content="Mettre à jour" HorizontalAlignment="Left"
+                                                Margin="0,8,0,0" Command="{Binding DataContext.UpdateGoalCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding Id}"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <Grid Margin="0,0,0,10">
+                        <TextBlock Text="Contrats" Style="{StaticResource CardTitle}"/>
+                        <Button Style="{StaticResource GhostButton}" Content="+ Contrat" HorizontalAlignment="Right"
+                                Command="{Binding AddContractCommand}"/>
+                    </Grid>
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                        <ItemsControl ItemsSource="{Binding Contracts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="0,8" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding ClubName}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Period}" Style="{StaticResource Caption}" Margin="0,3,0,0"/>
+                                                <TextBlock Text="{Binding SalaryText}" Style="{StaticResource Caption}"/>
+                                            </StackPanel>
+                                            <controls:Badge Text="{Binding StatusText}" Kind="{Binding StatusKind}" Grid.Column="1"
+                                                            VerticalAlignment="Top"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+
+                    <TextBlock Text="Échéances à surveiller" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                    <Border Style="{StaticResource CardStyle}">
+                        <ItemsControl ItemsSource="{Binding Expiring}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <TextBlock Text="{Binding PlayerName}" FontWeight="SemiBold" Width="150"/>
+                                        <TextBlock Text="{Binding ClubName}" Style="{StaticResource Caption}" Width="150"/>
+                                        <TextBlock Text="{Binding EndText}" Style="{StaticResource Caption}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

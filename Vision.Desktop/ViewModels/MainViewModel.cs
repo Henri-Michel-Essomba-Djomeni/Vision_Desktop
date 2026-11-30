@@ -81,6 +81,15 @@ public partial class MainViewModel : ObservableObject
             case "compare":
                 _nav.NavigateTo<ComparisonViewModel>();
                 break;
+            case "career":
+                _nav.NavigateTo<CareerViewModel>();
+                break;
+            case "medical":
+                _nav.NavigateTo<MedicalViewModel>();
+                break;
+            case "shortlists":
+                _nav.NavigateTo<ShortlistsViewModel>();
+                break;
             default:
                 _nav.NavigateTo<PlaceholderViewModel>(Titles.GetValueOrDefault(key, key));
                 break;

@@ -1,0 +1,67 @@
+<UserControl x:Class="Vision.Desktop.Views.ShortlistsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <TextBlock Text="Shortlists" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
+            <TextBlock Text="Groupes de joueurs suivis et motifs d'ajout" Style="{StaticResource Caption}" Margin="0,0,0,16"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Mes listes" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                        <ListBox ItemsSource="{Binding Lists}" DisplayMemberPath="Name"
+                                 SelectedItem="{Binding SelectedList, Mode=TwoWay}" Height="260"
+                                 Background="Transparent" BorderThickness="0" Foreground="{StaticResource Brush.Text}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button Style="{StaticResource PrimaryButton}" Content="+ Créer" Command="{Binding CreateCommand}"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Renommer" Margin="8,0,0,0"
+                                    Command="{Binding RenameCommand}" CommandParameter="{Binding SelectedList}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Grid.Column="2">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Joueurs de la liste" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+                            </StackPanel>
+                            <Button Style="{StaticResource PrimaryButton}" Content="+ Ajouter un joueur"
+                                    HorizontalAlignment="Right" Command="{Binding AddPlayerCommand}"/>
+                        </Grid>
+                        <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap"/>
+
+                        <ItemsControl ItemsSource="{Binding Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="0,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding PlayerName}" FontWeight="SemiBold" FontSize="15"/>
+                                                <TextBlock Text="{Binding Reason}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                <TextBlock Text="{Binding AddedText}" Style="{StaticResource Caption}" Margin="0,3,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource RowButton}" Content="Fiche"
+                                                        Command="{Binding DataContext.OpenPlayerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding PlayerId}"/>
+                                                <Button Style="{StaticResource RowButton}" Content="Retirer" Margin="6,0,0,0"
+                                                        Command="{Binding DataContext.RemovePlayerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding PlayerId}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

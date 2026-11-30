@@ -20,6 +20,15 @@
             <DataTemplate DataType="{x:Type vm:MatchesViewModel}"><views:MatchesView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:TalentDetectionViewModel}"><views:TalentDetectionView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ComparisonViewModel}"><views:ComparisonView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CareerViewModel}"><views:CareerView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:CareerEntryDialogViewModel}"><views:CareerEntryDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ContractDialogViewModel}"><views:ContractDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:GoalDialogViewModel}"><views:GoalDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MedicalViewModel}"><views:MedicalView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:InjuryDialogViewModel}"><views:InjuryDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ShortlistsViewModel}"><views:ShortlistsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ShortlistDialogViewModel}"><views:ShortlistDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ShortlistPlayerDialogViewModel}"><views:ShortlistPlayerDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

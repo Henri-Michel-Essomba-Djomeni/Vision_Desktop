@@ -42,6 +42,15 @@ public partial class App : System.Windows.Application
                 services.AddTransient<MatchesViewModel>();
                 services.AddTransient<TalentDetectionViewModel>();
                 services.AddTransient<ComparisonViewModel>();
+                services.AddTransient<CareerViewModel>();
+                services.AddTransient<CareerEntryDialogViewModel>();
+                services.AddTransient<ContractDialogViewModel>();
+                services.AddTransient<GoalDialogViewModel>();
+                services.AddTransient<MedicalViewModel>();
+                services.AddTransient<InjuryDialogViewModel>();
+                services.AddTransient<ShortlistsViewModel>();
+                services.AddTransient<ShortlistDialogViewModel>();
+                services.AddTransient<ShortlistPlayerDialogViewModel>();
                 services.AddTransient<PlaceholderViewModel>();
                 services.AddSingleton<MainWindow>();
             })
