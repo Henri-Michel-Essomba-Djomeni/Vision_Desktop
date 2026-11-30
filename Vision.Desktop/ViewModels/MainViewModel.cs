@@ -90,6 +90,12 @@ public partial class MainViewModel : ObservableObject
             case "shortlists":
                 _nav.NavigateTo<ShortlistsViewModel>();
                 break;
+            case "reports":
+                _nav.NavigateTo<ReportsViewModel>();
+                break;
+            case "settings":
+                _nav.NavigateTo<SettingsViewModel>();
+                break;
             default:
                 _nav.NavigateTo<PlaceholderViewModel>(Titles.GetValueOrDefault(key, key));
                 break;

@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Vision.Application\Vision.Application.csproj" />
     <ProjectReference Include="..\Vision.Domain\Vision.Domain.csproj" />
+    <ProjectReference Include="..\Vision.Infrastructure\Vision.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

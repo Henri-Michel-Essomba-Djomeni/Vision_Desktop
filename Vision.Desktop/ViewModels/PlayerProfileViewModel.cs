@@ -22,14 +22,24 @@ public partial class PlayerProfileViewModel : ViewModelBase
     private readonly INavigationService _nav;
     private readonly IDialogService _dialogs;
     private readonly ISettingsService _settings;
+    private readonly IReportService _reports;
+    private readonly IRadarImageService _radar;
+    private readonly IFileDialogService _files;
+    private readonly ISessionService _session;
     private Guid _playerId;
 
-    public PlayerProfileViewModel(IPlayerService players, INavigationService nav, IDialogService dialogs, ISettingsService settings)
+    public PlayerProfileViewModel(IPlayerService players, INavigationService nav, IDialogService dialogs,
+        ISettingsService settings, IReportService reports, IRadarImageService radar, IFileDialogService files,
+        ISessionService session)
     {
         _settings = settings;
         _players = players;
         _nav = nav;
         _dialogs = dialogs;
+        _reports = reports;
+        _radar = radar;
+        _files = files;
+        _session = session;
     }
 
     [ObservableProperty] private string _fullName = "";
@@ -232,5 +242,23 @@ public partial class PlayerProfileViewModel : ViewModelBase
     private async Task AddMatchAsync()
     {
         if (await _dialogs.ShowDialogAsync<MatchEntryViewModel>(_playerId)) await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ExportPdfAsync()
+    {
+        var path = _files.PickSaveFile(Mappers.Initials(FullName) + "-" + FullName.Replace(' ', '_') + ".pdf",
+            "Fichiers PDF (*.pdf)|*.pdf");
+        if (path == null) return;
+        try
+        {
+            var png = RadarAxes.Count > 0 && RadarSeries.Count > 0
+                ? _radar.RenderPng(RadarAxes, RadarSeries)
+                : null;
+            await _reports.ExportPlayerPdfAsync(_playerId, path, png,
+                _session.CurrentUser?.DisplayName ?? "Système");
+            _dialogs.ShowMessage("Export PDF", $"Rapport enregistré :\n{path}");
+        }
+        catch (Exception ex) { _dialogs.ShowMessage("Export PDF", "Export impossible : " + ex.Message); }
     }
 }

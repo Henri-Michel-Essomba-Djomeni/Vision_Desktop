@@ -1,0 +1,154 @@
+<UserControl x:Class="Vision.Desktop.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="SumText" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="Foreground" Value="{StaticResource Brush.Primary}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TalentWeightsValid}" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource Brush.Danger}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <TextBlock Text="Paramètres" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
+            <TextBlock Text="Pondérations, score de talent, seuils et compte" Style="{StaticResource Caption}" Margin="0,0,0,18"/>
+
+            <TabControl>
+                <!-- Pondérations -->
+                <TabItem Header="Pondérations">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Attributs par poste" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                            <TextBlock Text="Les poids sont relatifs : ils sont normalisés lors du calcul du niveau actuel."
+                                       Style="{StaticResource Caption}" Margin="0,0,0,14"/>
+                            <ComboBox Style="{StaticResource DarkComboBox}" Width="280" HorizontalAlignment="Left"
+                                      ItemsSource="{Binding Positions}" DisplayMemberPath="Label"
+                                      SelectedItem="{Binding PositionOption, Mode=TwoWay}"/>
+                            <ItemsControl ItemsSource="{Binding Weights}" Margin="0,18,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                                            <Slider Grid.Column="1" Minimum="0" Maximum="10" TickFrequency="1"
+                                                    IsSnapToTickEnabled="True" Value="{Binding Value, Mode=TwoWay}"
+                                                    VerticalAlignment="Center" Margin="12,0"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Value}" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </TabItem>
+
+                <!-- Score de talent -->
+                <TabItem Header="Score de talent">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Coefficients" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                            <TextBlock Text="La somme des trois coefficients doit être égale à 1."
+                                       Style="{StaticResource Caption}" Margin="0,0,0,16"/>
+
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Niveau actuel" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                        Value="{Binding WeightCurrent, Mode=TwoWay}" VerticalAlignment="Center" Margin="12,0"/>
+                                <TextBlock Grid.Column="2" Text="{Binding WeightCurrent}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Potentiel" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                        Value="{Binding WeightPotential, Mode=TwoWay}" VerticalAlignment="Center" Margin="12,0"/>
+                                <TextBlock Grid.Column="2" Text="{Binding WeightPotential}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/></Grid.ColumnDefinitions>
+                                <TextBlock Text="Performance" VerticalAlignment="Center"/>
+                                <Slider Grid.Column="1" Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                        Value="{Binding WeightPerformance, Mode=TwoWay}" VerticalAlignment="Center" Margin="12,0"/>
+                                <TextBlock Grid.Column="2" Text="{Binding WeightPerformance}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                <TextBlock Text="Somme : " Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding TalentWeightSumText}" Style="{StaticResource SumText}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </TabItem>
+
+                <!-- Seuils -->
+                <TabItem Header="Seuils">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Classification et recommandation" Style="{StaticResource CardTitle}" Margin="0,0,0,14"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Âge maximal « jeune »" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding YoungMaxAge, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Âge minimal « élite »" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding EliteMinAge, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Potentiel minimal (pépite)" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding GemMinPotential, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Score minimal (pépite)" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding GemMinScore, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Score minimal (élite)" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding EliteMinScore, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Potentiel minimal (jeune à suivre)" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding RisingMinPotential, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Score minimal (titulaire)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding StarterMinScore, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Score minimal (rotation)" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding RotationMinScore, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Confiance minimale (0 à 1)" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding MinConfidence, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Risque modéré (0 à 100)" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding InjuryModerateThreshold, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <TextBlock Text="Risque élevé (0 à 100)" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding InjuryHighThreshold, UpdateSourceTrigger=PropertyChanged}"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </TabItem>
+
+                <!-- Compte -->
+                <TabItem Header="Compte">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Width="420" HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding AccountText}" TextWrapping="Wrap" Margin="0,0,0,18"/>
+                            <TextBlock Text="Mot de passe actuel" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <TextBox Style="{StaticResource TextInput}" Text="{Binding OldPassword, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="Nouveau mot de passe (6 caractères minimum)" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                            <TextBox Style="{StaticResource TextInput}" Text="{Binding NewPassword, UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="Confirmer le nouveau mot de passe" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
+                            <TextBox Style="{StaticResource TextInput}" Text="{Binding ConfirmPassword, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="Changer le mot de passe"
+                                    Command="{Binding ChangePasswordCommand}" HorizontalAlignment="Left" Margin="0,18,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </TabItem>
+            </TabControl>
+
+            <TextBlock Text="{Binding StatusText}" Foreground="{StaticResource Brush.Primary}" Margin="0,16,0,0"/>
+            <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
+                <Button Style="{StaticResource PrimaryButton}" Content="Enregistrer" Command="{Binding SaveCommand}"/>
+                <Button Style="{StaticResource GhostButton}" Content="Réinitialiser les valeurs par défaut"
+                        Command="{Binding ResetCommand}" Margin="10,0,0,0"/>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -19,14 +19,20 @@ public partial class PlayersViewModel : ViewModelBase
     private readonly IPlayerService _players;
     private readonly INavigationService _nav;
     private readonly IDialogService _dialogs;
+    private readonly IReportService _reports;
+    private readonly IFileDialogService _files;
+    private IReadOnlyList<PlayerListItem> _lastList = Array.Empty<PlayerListItem>();
     private int _version;
     private bool _suspend;
 
-    public PlayersViewModel(IPlayerService players, INavigationService nav, IDialogService dialogs)
+    public PlayersViewModel(IPlayerService players, INavigationService nav, IDialogService dialogs,
+        IReportService reports, IFileDialogService files)
     {
         _players = players;
         _nav = nav;
         _dialogs = dialogs;
+        _reports = reports;
+        _files = files;
         Title = "Joueurs";
     }
 
@@ -104,6 +110,7 @@ public partial class PlayersViewModel : ViewModelBase
             });
             if (version != _version) return; // une recherche plus recente est en cours
 
+            _lastList = list;
             Items.Clear();
             foreach (var i in list)
                 Items.Add(new PlayerRow(i.Id, Mappers.Initials(i.FullName), i.FullName, i.Age, Labels.Position(i.Position),
@@ -150,6 +157,24 @@ public partial class PlayersViewModel : ViewModelBase
         if (!_dialogs.Confirm("Archiver ce joueur ? Il disparaîtra de la liste (ses données sont conservées).")) return;
         await _players.ArchiveAsync(id);
         await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ExportCsvAsync()
+    {
+        if (_lastList.Count == 0)
+        {
+            _dialogs.ShowMessage("Export CSV", "Aucun joueur à exporter.");
+            return;
+        }
+        var path = _files.PickSaveFile("vision-joueurs.csv", "Fichiers CSV (*.csv)|*.csv");
+        if (path == null) return;
+        try
+        {
+            await _reports.ExportPlayersCsvAsync(_lastList, path);
+            _dialogs.ShowMessage("Export CSV", $"{_lastList.Count} joueur(s) exporté(s) :\n{path}");
+        }
+        catch (Exception ex) { _dialogs.ShowMessage("Export CSV", "Export impossible : " + ex.Message); }
     }
 
     public static string FootText(Foot f) => f switch { Foot.Left => "Gauche", Foot.Right => "Droit", _ => "Les deux" };

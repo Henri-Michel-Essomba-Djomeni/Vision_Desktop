@@ -1,0 +1,202 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Vision.Application.Abstractions;
+using Vision.Application.Scoring;
+using Vision.Desktop.Services;
+using Vision.Domain.Enums;
+
+namespace Vision.Desktop.ViewModels;
+
+public partial class WeightRow : ObservableObject
+{
+    public WeightRow(AttributeKey attribute, string label, double value)
+    {
+        Attribute = attribute;
+        Label = label;
+        Value = value;
+    }
+
+    public AttributeKey Attribute { get; }
+    public string Label { get; }
+
+    [ObservableProperty] private double _value;
+}
+
+public partial class SettingsViewModel : ViewModelBase
+{
+    private readonly ISettingsService _settings;
+    private readonly IAuthService _auth;
+    private readonly ISessionService _session;
+    private readonly IDialogService _dialogs;
+    private ScoringConfig _config = new();
+    private bool _loading = true;
+
+    public SettingsViewModel(ISettingsService settings, IAuthService auth, ISessionService session, IDialogService dialogs)
+    {
+        _settings = settings;
+        _auth = auth;
+        _session = session;
+        _dialogs = dialogs;
+        Title = "Paramètres";
+    }
+
+    [ObservableProperty] private Option<Position>? _positionOption;
+    [ObservableProperty] private double _weightCurrent;
+    [ObservableProperty] private double _weightPotential;
+    [ObservableProperty] private double _weightPerformance;
+    [ObservableProperty] private string _talentWeightSumText = "1,00 / 1,00";
+    [ObservableProperty] private bool _talentWeightsValid = true;
+
+    [ObservableProperty] private int _youngMaxAge;
+    [ObservableProperty] private int _eliteMinAge;
+    [ObservableProperty] private double _gemMinPotential;
+    [ObservableProperty] private double _gemMinScore;
+    [ObservableProperty] private double _eliteMinScore;
+    [ObservableProperty] private double _risingMinPotential;
+    [ObservableProperty] private double _starterMinScore;
+    [ObservableProperty] private double _rotationMinScore;
+    [ObservableProperty] private double _minConfidence;
+    [ObservableProperty] private double _injuryModerateThreshold;
+    [ObservableProperty] private double _injuryHighThreshold;
+
+    [ObservableProperty] private string _oldPassword = "";
+    [ObservableProperty] private string _newPassword = "";
+    [ObservableProperty] private string _confirmPassword = "";
+    [ObservableProperty] private string _accountText = "";
+
+    [ObservableProperty] private string _errorText = "";
+    [ObservableProperty] private string _statusText = "";
+
+    public ObservableCollection<Option<Position>> Positions { get; } = new();
+    public ObservableCollection<WeightRow> Weights { get; } = new();
+    public string AccountName => _session.CurrentUser?.DisplayName ?? "Invité";
+
+    public override async Task InitializeAsync(object? parameter)
+    {
+        _loading = true;
+        _config = await _settings.GetConfigAsync();
+        Positions.Clear();
+        foreach (var position in Enum.GetValues<Position>())
+            Positions.Add(new Option<Position>(Labels.Position(position), position));
+        PositionOption = Positions.FirstOrDefault();
+        CopyConfigToProperties();
+        _loading = false;
+        BuildWeights();
+        AccountText = $"Connecté en tant que {AccountName} ({(_session.CurrentUser?.Role == UserRole.Admin ? "administrateur" : "scout")}).";
+        ErrorText = "";
+        StatusText = "";
+    }
+
+    private void CopyConfigToProperties()
+    {
+        WeightCurrent = _config.WeightCurrent;
+        WeightPotential = _config.WeightPotential;
+        WeightPerformance = _config.WeightPerformance;
+        YoungMaxAge = _config.YoungMaxAge;
+        EliteMinAge = _config.EliteMinAge;
+        GemMinPotential = _config.GemMinPotential;
+        GemMinScore = _config.GemMinScore;
+        EliteMinScore = _config.EliteMinScore;
+        RisingMinPotential = _config.RisingMinPotential;
+        StarterMinScore = _config.StarterMinScore;
+        RotationMinScore = _config.RotationMinScore;
+        MinConfidence = _config.MinConfidence;
+        InjuryModerateThreshold = _config.InjuryModerateThreshold;
+        InjuryHighThreshold = _config.InjuryHighThreshold;
+        RefreshSum();
+    }
+
+    private void BuildWeights()
+    {
+        Weights.Clear();
+        if (PositionOption == null) return;
+        var position = PositionOption.Value;
+        var values = _config.Weights.TryGetValue(position, out var w)
+            ? w
+            : new Dictionary<AttributeKey, double>();
+        foreach (var key in values.Keys.OrderBy(k => Labels.Attribute(k), StringComparer.CurrentCultureIgnoreCase))
+            Weights.Add(new WeightRow(key, Labels.Attribute(key), values[key]));
+    }
+
+    partial void OnPositionOptionChanged(Option<Position>? value)
+    {
+        if (!_loading) BuildWeights();
+    }
+
+    partial void OnWeightCurrentChanged(double value) => RefreshSum();
+    partial void OnWeightPotentialChanged(double value) => RefreshSum();
+    partial void OnWeightPerformanceChanged(double value) => RefreshSum();
+
+    private void RefreshSum()
+    {
+        var sum = SettingsRules.TalentWeightSum(WeightCurrent, WeightPotential, WeightPerformance);
+        TalentWeightSumText = $"{sum.ToString("0.00", Labels.Culture)} / 1,00";
+        TalentWeightsValid = SettingsRules.TalentWeightsAreValid(WeightCurrent, WeightPotential, WeightPerformance);
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        var config = _config.Clone();
+        config.WeightCurrent = WeightCurrent;
+        config.WeightPotential = WeightPotential;
+        config.WeightPerformance = WeightPerformance;
+        config.YoungMaxAge = YoungMaxAge;
+        config.EliteMinAge = EliteMinAge;
+        config.GemMinPotential = GemMinPotential;
+        config.GemMinScore = GemMinScore;
+        config.EliteMinScore = EliteMinScore;
+        config.RisingMinPotential = RisingMinPotential;
+        config.StarterMinScore = StarterMinScore;
+        config.RotationMinScore = RotationMinScore;
+        config.MinConfidence = MinConfidence;
+        config.InjuryModerateThreshold = InjuryModerateThreshold;
+        config.InjuryHighThreshold = InjuryHighThreshold;
+        if (PositionOption != null)
+            config.Weights[PositionOption.Value] = Weights.ToDictionary(w => w.Attribute, w => w.Value);
+
+        var error = SettingsRules.Validate(config);
+        if (!string.IsNullOrEmpty(error)) { ErrorText = error; StatusText = ""; return; }
+
+        try
+        {
+            await _settings.SaveConfigAsync(config);
+            _config = config;
+            ErrorText = "";
+            StatusText = "Paramètres enregistrés. Ils s'appliquent aux nouveaux calculs.";
+        }
+        catch (Exception ex) { ErrorText = "Enregistrement impossible : " + ex.Message; StatusText = ""; }
+    }
+
+    [RelayCommand]
+    private async Task ResetAsync()
+    {
+        if (!_dialogs.Confirm("Rétablir toutes les valeurs par défaut (pondérations, coefficients et seuils) ?")) return;
+        try
+        {
+            await _settings.ResetToDefaultAsync();
+            await InitializeAsync(null);
+            StatusText = "Valeurs par défaut restaurées.";
+        }
+        catch (Exception ex) { ErrorText = "Réinitialisation impossible : " + ex.Message; }
+    }
+
+    [RelayCommand]
+    private async Task ChangePasswordAsync()
+    {
+        var user = _session.CurrentUser;
+        if (user == null) { ErrorText = "Aucun utilisateur connecté."; return; }
+        if (string.IsNullOrWhiteSpace(OldPassword)) { ErrorText = "Saisissez le mot de passe actuel."; return; }
+        if (NewPassword.Length < 6) { ErrorText = "Le nouveau mot de passe doit contenir au moins 6 caractères."; return; }
+        if (NewPassword != ConfirmPassword) { ErrorText = "Les mots de passe ne correspondent pas."; return; }
+        try
+        {
+            await _auth.ChangePasswordAsync(user.Id, OldPassword, NewPassword);
+            OldPassword = NewPassword = ConfirmPassword = "";
+            ErrorText = "";
+            _dialogs.ShowMessage("Compte", "Mot de passe modifié avec succès.");
+        }
+        catch (Exception ex) { ErrorText = "Changement impossible : " + ex.Message; }
+    }
+}

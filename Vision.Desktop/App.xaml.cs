@@ -30,6 +30,8 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<IDialogService, DialogService>();
                 services.AddSingleton<ISessionService, SessionService>();
                 services.AddSingleton<IAlertService, AlertService>();
+                services.AddSingleton<IFileDialogService, FileDialogService>();
+                services.AddSingleton<IRadarImageService, RadarImageService>();
 
                 services.AddSingleton<MainViewModel>();
                 services.AddTransient<LoginViewModel>();
@@ -51,6 +53,8 @@ public partial class App : System.Windows.Application
                 services.AddTransient<ShortlistsViewModel>();
                 services.AddTransient<ShortlistDialogViewModel>();
                 services.AddTransient<ShortlistPlayerDialogViewModel>();
+                services.AddTransient<ReportsViewModel>();
+                services.AddTransient<SettingsViewModel>();
                 services.AddTransient<PlaceholderViewModel>();
                 services.AddSingleton<MainWindow>();
             })

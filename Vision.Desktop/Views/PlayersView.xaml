@@ -19,8 +19,10 @@
                 <TextBlock Text="Joueurs" Style="{StaticResource PageTitle}"/>
                 <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0"/>
             </StackPanel>
-            <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewPlayerCommand}" Content="+  Nouveau joueur"
-                    HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Style="{StaticResource GhostButton}" Command="{Binding ExportCsvCommand}" Content="Exporter CSV" Margin="0,0,10,0"/>
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewPlayerCommand}" Content="+  Nouveau joueur"/>
+            </StackPanel>
         </Grid>
 
         <!-- Filtres -->
