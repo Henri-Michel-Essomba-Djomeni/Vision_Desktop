@@ -9,6 +9,7 @@ public partial class MainViewModel : ObservableObject
     private readonly INavigationService _nav;
     private readonly ISessionService _session;
     private readonly IAlertService _alerts;
+    private readonly IDialogService _dialogs;
 
     [ObservableProperty] private ViewModelBase? _currentViewModel;
     [ObservableProperty] private string _currentKey = "";
@@ -28,8 +29,9 @@ public partial class MainViewModel : ObservableObject
         ["shortlists"] = "Shortlists", ["reports"] = "Rapports", ["settings"] = "Paramètres"
     };
 
-    public MainViewModel(INavigationService nav, ISessionService session, IAlertService alerts)
+    public MainViewModel(INavigationService nav, ISessionService session, IAlertService alerts, IDialogService dialogs)
     {
+        _dialogs = dialogs;
         _nav = nav;
         _session = session;
         _alerts = alerts;
@@ -67,6 +69,9 @@ public partial class MainViewModel : ObservableObject
             case "dashboard":
                 _nav.NavigateTo<DashboardViewModel>();
                 break;
+            case "players":
+                _nav.NavigateTo<PlayersViewModel>();
+                break;
             default:
                 _nav.NavigateTo<PlaceholderViewModel>(Titles.GetValueOrDefault(key, key));
                 break;
@@ -74,7 +79,17 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand] private void Logout() => _session.SetUser(null);
-    [RelayCommand] private void NewPlayer() => Navigate("players");
-    [RelayCommand] private void Search() => Navigate("players");
+    [RelayCommand]
+    private async Task NewPlayerAsync()
+    {
+        if (await _dialogs.ShowDialogAsync<PlayerEditViewModel>(null)) Navigate("players");
+    }
+
+    [RelayCommand]
+    private void Search()
+    {
+        CurrentKey = "players";
+        _nav.NavigateTo<PlayersViewModel>(SearchText);
+    }
     [RelayCommand] private void FocusSearch() => FocusSearchRequested?.Invoke(this, EventArgs.Empty);
 }

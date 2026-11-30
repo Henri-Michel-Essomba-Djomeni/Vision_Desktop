@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddSingleton<IAuthService, AuthService>();
         services.AddSingleton<ISettingsService, SettingsService>();
         services.AddSingleton<IDashboardService, DashboardService>();
+        services.AddSingleton<IPlayerService, PlayerService>();
         return services;
     }
 }

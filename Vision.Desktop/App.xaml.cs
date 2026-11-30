@@ -34,6 +34,9 @@ public partial class App : System.Windows.Application
                 services.AddSingleton<MainViewModel>();
                 services.AddTransient<LoginViewModel>();
                 services.AddTransient<DashboardViewModel>();
+                services.AddTransient<PlayersViewModel>();
+                services.AddTransient<PlayerProfileViewModel>();
+                services.AddTransient<PlayerEditViewModel>();
                 services.AddTransient<PlaceholderViewModel>();
                 services.AddSingleton<MainWindow>();
             })

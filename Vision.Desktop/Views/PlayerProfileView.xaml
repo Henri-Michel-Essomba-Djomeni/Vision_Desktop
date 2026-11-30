@@ -1,0 +1,169 @@
+<UserControl x:Class="Vision.Desktop.Views.PlayerProfileView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <DataTemplate x:Key="InfoRowTemplate">
+            <Border Padding="4,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Right}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <Style x:Key="InfoLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}"><Setter Property="Margin" Value="0,10,0,0"/></Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <Grid Margin="0,0,0,16">
+                <Button Style="{StaticResource GhostButton}" Content="←  Retour aux joueurs" Command="{Binding BackCommand}" HorizontalAlignment="Left"/>
+                <TextBlock Text="Chargement…" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+            </Grid>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="280"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/><ColumnDefinition Width="320"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Colonne gauche : identite -->
+                <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <Border Width="96" Height="96" CornerRadius="48" Background="{StaticResource Brush.Surface2}"
+                                BorderBrush="{StaticResource Brush.Primary}" BorderThickness="2" HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding Initials}" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Text="{Binding FullName}" FontSize="20" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,14,0,2"/>
+                        <TextBlock Text="{Binding ClubName}" Style="{StaticResource Caption}" FontSize="13" TextAlignment="Center"/>
+                        <controls:Badge Text="{Binding PositionText}" Kind="Info" HorizontalAlignment="Center" Margin="0,10,0,6"/>
+                        <controls:Badge Text="{Binding StatusText}" Kind="Neutral" HorizontalAlignment="Center"/>
+
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel><TextBlock Text="Âge" Style="{StaticResource InfoLabel}"/><TextBlock Text="{Binding AgeText}" FontWeight="SemiBold"/></StackPanel>
+                            <StackPanel Grid.Column="1"><TextBlock Text="Pied" Style="{StaticResource InfoLabel}"/><TextBlock Text="{Binding FootText}" FontWeight="SemiBold"/></StackPanel>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel><TextBlock Text="Taille" Style="{StaticResource InfoLabel}"/><TextBlock Text="{Binding HeightText}" FontWeight="SemiBold"/></StackPanel>
+                            <StackPanel Grid.Column="1"><TextBlock Text="Poids" Style="{StaticResource InfoLabel}"/><TextBlock Text="{Binding WeightText}" FontWeight="SemiBold"/></StackPanel>
+                        </Grid>
+                        <TextBlock Text="Nationalité" Style="{StaticResource InfoLabel}"/>
+                        <TextBlock Text="{Binding Nationality}" FontWeight="SemiBold"/>
+                        <TextBlock Text="Fin de contrat" Style="{StaticResource InfoLabel}"/>
+                        <TextBlock Text="{Binding ContractText}" FontWeight="SemiBold"/>
+
+                        <Button Style="{StaticResource GhostButton}" Content="Modifier" Command="{Binding EditCommand}" Margin="0,20,0,8"/>
+                        <Button Style="{StaticResource DangerButton}" Content="Archiver" Command="{Binding ArchiveCommand}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Colonne centrale : scores et radar -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1.3*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel HorizontalAlignment="Center">
+                                <controls:ScoreRing Value="{Binding CurrentAbility}" Size="96" Thickness="9"/>
+                                <TextBlock Text="Niveau" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                                <controls:ScoreRing Value="{Binding Potential}" Size="96" Thickness="9"/>
+                                <TextBlock Text="Potentiel" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                                <controls:ScoreRing Value="{Binding Performance}" Size="96" Thickness="9"/>
+                                <TextBlock Text="Performance" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                <TextBlock Text="aucun match" Style="{StaticResource Caption}" HorizontalAlignment="Center"
+                                           Visibility="{Binding HasPerformance, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" HorizontalAlignment="Center">
+                                <controls:ScoreRing Value="{Binding TalentScore}" Size="128" Thickness="12"/>
+                                <TextBlock Text="Talent global" Style="{StaticResource Caption}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <controls:SectionCard Title="Profil d'attributs">
+                        <controls:RadarChart Axes="{Binding RadarAxes}" Series="{Binding RadarSeries}" Height="340"/>
+                    </controls:SectionCard>
+                </StackPanel>
+
+                <!-- Colonne droite : profil et justification -->
+                <StackPanel Grid.Column="4">
+                    <controls:SectionCard Title="Profil" Margin="0,0,0,16">
+                        <StackPanel>
+                            <controls:Badge Text="{Binding ProfileText}" Kind="{Binding ProfileKind}" HorizontalAlignment="Left"/>
+                            <TextBlock Text="Style de jeu" Style="{StaticResource InfoLabel}"/>
+                            <TextBlock Text="{Binding Archetype}" FontWeight="SemiBold"/>
+                            <TextBlock Text="Recommandation" Style="{StaticResource InfoLabel}"/>
+                            <controls:Badge Text="{Binding RecommendationText}" Kind="{Binding RecommendationKind}" HorizontalAlignment="Left" Margin="0,4,0,0"/>
+
+                            <Grid Margin="0,16,0,6">
+                                <TextBlock Text="Confiance" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding ConfidenceText}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <ProgressBar Value="{Binding Confidence}"/>
+                            <TextBlock Text="Données insuffisantes : complétez évaluations et matchs." Foreground="{StaticResource Brush.Warning}"
+                                       FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Visibility="{Binding LowConfidence, Converter={StaticResource BoolToVis}}"/>
+
+                            <Grid Margin="0,16,0,6">
+                                <TextBlock Text="Risque de blessure" Style="{StaticResource Caption}"/>
+                                <controls:Badge Text="{Binding InjuryRiskText}" Kind="{Binding InjuryRiskKind}" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <ProgressBar Value="{Binding InjuryRisk}" Foreground="{StaticResource Brush.Warning}"/>
+                        </StackPanel>
+                    </controls:SectionCard>
+
+                    <controls:SectionCard Title="Justification">
+                        <ItemsControl ItemsSource="{Binding Justification}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{StaticResource Brush.TextMuted}" VerticalAlignment="Top" Margin="0,6,10,0"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap"/>
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Kind}" Value="Positive"><Setter TargetName="Dot" Property="Fill" Value="{StaticResource Brush.Primary}"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding Kind}" Value="Warning"><Setter TargetName="Dot" Property="Fill" Value="{StaticResource Brush.Warning}"/></DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </controls:SectionCard>
+                </StackPanel>
+            </Grid>
+
+            <!-- Onglets du bas -->
+            <controls:SectionCard Title="Détail du dossier" Margin="0,16,0,0">
+                <TabControl>
+                    <TabItem Header="Statistiques"><ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"><ItemsControl ItemsSource="{Binding MatchRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/></ScrollViewer></TabItem>
+                    <TabItem Header="Évaluations"><ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"><ItemsControl ItemsSource="{Binding EvaluationRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/></ScrollViewer></TabItem>
+                    <TabItem Header="Carrière">
+                        <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Clubs" Style="{StaticResource CardTitle}" Margin="0,0,0,4"/><ItemsControl ItemsSource="{Binding CareerRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/>
+                                <TextBlock Text="Contrats" Style="{StaticResource CardTitle}" Margin="0,16,0,4"/><ItemsControl ItemsSource="{Binding ContractRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/>
+                                <TextBlock Text="Objectifs" Style="{StaticResource CardTitle}" Margin="0,16,0,4"/><ItemsControl ItemsSource="{Binding GoalRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Médical"><ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"><ItemsControl ItemsSource="{Binding InjuryRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/></ScrollViewer></TabItem>
+                    <TabItem Header="Notes"><ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"><ItemsControl ItemsSource="{Binding NoteRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/></ScrollViewer></TabItem>
+                </TabControl>
+            </controls:SectionCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

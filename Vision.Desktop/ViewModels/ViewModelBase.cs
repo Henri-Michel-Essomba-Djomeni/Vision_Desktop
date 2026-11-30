@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Vision.Desktop.ViewModels;
 
-public abstract partial class ViewModelBase : ObservableObject
+public abstract partial class ViewModelBase : ObservableValidator
 {
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _title = "";

@@ -12,6 +12,9 @@
             <!-- Association ViewModel vers Vue -->
             <DataTemplate DataType="{x:Type vm:LoginViewModel}"><views:LoginView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><views:DashboardView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PlayersViewModel}"><views:PlayersView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PlayerProfileViewModel}"><views:PlayerProfileView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PlayerEditViewModel}"><views:PlayerEditView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>
         </ResourceDictionary>
     </Application.Resources>

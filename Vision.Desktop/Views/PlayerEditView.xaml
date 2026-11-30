@@ -1,0 +1,94 @@
+<UserControl x:Class="Vision.Desktop.Views.PlayerEditView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="FieldLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel Width="560" Margin="24">
+        <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" Margin="0,0,0,18"/>
+
+        <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Prénom *" Style="{StaticResource FieldLabel}"/>
+                <TextBox Style="{StaticResource TextInput}" Text="{Binding FirstName, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Nom *" Style="{StaticResource FieldLabel}"/>
+                <TextBox Style="{StaticResource TextInput}" Text="{Binding LastName, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Margin="0,14,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Date de naissance *" Style="{StaticResource FieldLabel}"/>
+                <DatePicker Style="{StaticResource DarkDatePicker}" SelectedDate="{Binding DateOfBirth}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Nationalité" Style="{StaticResource FieldLabel}"/>
+                <TextBox Style="{StaticResource TextInput}" Text="{Binding Nationality, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="14"/><ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Taille (cm)" Style="{StaticResource FieldLabel}"/>
+                <TextBox Style="{StaticResource TextInput}" Text="{Binding HeightCm, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Poids (kg)" Style="{StaticResource FieldLabel}"/>
+                <TextBox Style="{StaticResource TextInput}" Text="{Binding WeightKg, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="4">
+                <TextBlock Text="Pied fort" Style="{StaticResource FieldLabel}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Feet}" DisplayMemberPath="Label"
+                          SelectedValuePath="Value" SelectedValue="{Binding PreferredFoot}"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Margin="0,14,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Poste principal *" Style="{StaticResource FieldLabel}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding PrimaryPositions}" DisplayMemberPath="Label"
+                          SelectedValuePath="Value" SelectedValue="{Binding PrimaryPosition}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Poste secondaire" Style="{StaticResource FieldLabel}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding SecondaryPositions}" DisplayMemberPath="Label"
+                          SelectedItem="{Binding SecondaryOption}"/>
+            </StackPanel>
+        </Grid>
+
+        <Grid Margin="0,14,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Club actuel" Style="{StaticResource FieldLabel}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Clubs}" DisplayMemberPath="Label"
+                          SelectedItem="{Binding ClubOption}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Statut" Style="{StaticResource FieldLabel}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Statuses}" DisplayMemberPath="Label"
+                          SelectedValuePath="Value" SelectedValue="{Binding Status}"/>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap" Margin="0,16,0,0"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Style="{StaticResource GhostButton}" Content="Annuler" Command="{Binding CancelCommand}" Margin="0,0,10,0"/>
+            <Button Style="{StaticResource PrimaryButton}" Content="Enregistrer" Command="{Binding SaveCommand}" IsDefault="True"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,224 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Vision.Application.Abstractions;
+using Vision.Application.Models;
+using Vision.Application.Scoring;
+using Vision.Desktop.Controls;
+using Vision.Desktop.Services;
+using Vision.Domain.Entities;
+using Vision.Domain.Enums;
+
+namespace Vision.Desktop.ViewModels;
+
+// Ligne generique des onglets : titre, detail, valeur a droite
+public record InfoRow(string Title, string Subtitle, string Right);
+public record JustificationRow(string Text, JustificationKind Kind);
+
+public partial class PlayerProfileViewModel : ViewModelBase
+{
+    private static readonly System.Globalization.CultureInfo Fr = Labels.Culture;
+    private readonly IPlayerService _players;
+    private readonly INavigationService _nav;
+    private readonly IDialogService _dialogs;
+    private readonly ISettingsService _settings;
+    private Guid _playerId;
+
+    public PlayerProfileViewModel(IPlayerService players, INavigationService nav, IDialogService dialogs, ISettingsService settings)
+    {
+        _settings = settings;
+        _players = players;
+        _nav = nav;
+        _dialogs = dialogs;
+    }
+
+    [ObservableProperty] private string _fullName = "";
+    [ObservableProperty] private string _initials = "";
+    [ObservableProperty] private string _clubName = "";
+    [ObservableProperty] private string _positionText = "";
+    [ObservableProperty] private string _ageText = "";
+    [ObservableProperty] private string _heightText = "";
+    [ObservableProperty] private string _weightText = "";
+    [ObservableProperty] private string _footText = "";
+    [ObservableProperty] private string _nationality = "";
+    [ObservableProperty] private string _contractText = "";
+    [ObservableProperty] private string _statusText = "";
+
+    [ObservableProperty] private double _currentAbility;
+    [ObservableProperty] private double _potential;
+    [ObservableProperty] private double _performance;
+    [ObservableProperty] private double _talentScore;
+    [ObservableProperty] private bool _hasPerformance;
+
+    [ObservableProperty] private string _profileText = "";
+    [ObservableProperty] private BadgeKind _profileKind;
+    [ObservableProperty] private string _archetype = "";
+    [ObservableProperty] private string _recommendationText = "";
+    [ObservableProperty] private BadgeKind _recommendationKind;
+    [ObservableProperty] private double _confidence;
+    [ObservableProperty] private string _confidenceText = "";
+    [ObservableProperty] private bool _lowConfidence;
+    [ObservableProperty] private double _injuryRisk;
+    [ObservableProperty] private string _injuryRiskText = "";
+    [ObservableProperty] private BadgeKind _injuryRiskKind;
+
+    [ObservableProperty] private IReadOnlyList<string> _radarAxes = Array.Empty<string>();
+    [ObservableProperty] private IReadOnlyList<RadarSeries> _radarSeries = Array.Empty<RadarSeries>();
+    [ObservableProperty] private string _selectedTab = "stats";
+
+    public ObservableCollection<JustificationRow> Justification { get; } = new();
+    public ObservableCollection<InfoRow> MatchRows { get; } = new();
+    public ObservableCollection<InfoRow> EvaluationRows { get; } = new();
+    public ObservableCollection<InfoRow> CareerRows { get; } = new();
+    public ObservableCollection<InfoRow> ContractRows { get; } = new();
+    public ObservableCollection<InfoRow> GoalRows { get; } = new();
+    public ObservableCollection<InfoRow> InjuryRows { get; } = new();
+    public ObservableCollection<InfoRow> NoteRows { get; } = new();
+
+    public override Task InitializeAsync(object? parameter)
+    {
+        if (parameter is Guid id) _playerId = id;
+        return LoadAsync();
+    }
+
+    [RelayCommand] private void SelectTab(string tab) => SelectedTab = tab;
+    [RelayCommand] private void Back() => _nav.NavigateTo<PlayersViewModel>();
+
+    [RelayCommand]
+    private async Task LoadAsync()
+    {
+        var data = await _players.GetProfileAsync(_playerId);
+        if (data == null) { _nav.NavigateTo<PlayersViewModel>(); return; }
+        var p = data.Player;
+        var s = data.Score;
+        var today = DateTime.Today;
+        Title = p.FullName;
+
+        FullName = p.FullName;
+        Initials = Mappers.Initials(p.FullName);
+        ClubName = data.ClubName;
+        PositionText = Labels.Position(p.PrimaryPosition);
+        AgeText = $"{p.Age(today)} ans";
+        HeightText = $"{p.HeightCm} cm";
+        WeightText = $"{p.WeightKg} kg";
+        FootText = PlayersViewModel.FootText(p.PreferredFoot);
+        Nationality = p.Nationality;
+        StatusText = PlayersViewModel.StatusText(p.Status);
+        ContractText = data.ContractEnd == null ? "Aucun contrat" : data.ContractEnd.Value.ToString("dd/MM/yyyy", Fr);
+
+        CurrentAbility = s.CurrentAbility;
+        Potential = s.Potential;
+        HasPerformance = s.Performance != null;
+        Performance = s.Performance ?? 0;
+        TalentScore = s.TalentScore;
+
+        ProfileText = Mappers.ProfileText(s.Profile);
+        ProfileKind = Mappers.ProfileKind(s.Profile);
+        Archetype = s.Archetype;
+        RecommendationText = Labels.Recommendation(s.Recommendation);
+        RecommendationKind = s.Recommendation switch
+        {
+            Recommendation.Recruit => BadgeKind.Success,
+            Recommendation.FollowClosely => BadgeKind.Info,
+            Recommendation.Observe => BadgeKind.Warning,
+            Recommendation.Discard => BadgeKind.Danger,
+            _ => BadgeKind.Neutral
+        };
+        Confidence = s.Confidence * 100;
+        ConfidenceText = $"{Math.Round(s.Confidence * 100)} %";
+        LowConfidence = s.Confidence < 0.5;
+        InjuryRisk = s.InjuryRisk;
+        InjuryRiskText = s.RiskLevel switch { RiskLevel.High => "Élevé", RiskLevel.Moderate => "Modéré", _ => "Faible" };
+        InjuryRiskKind = s.RiskLevel switch { RiskLevel.High => BadgeKind.Danger, RiskLevel.Moderate => BadgeKind.Warning, _ => BadgeKind.Success };
+
+        RadarAxes = RadarProfile.Axes(p.PrimaryPosition);
+        RadarSeries = new List<RadarSeries>
+        {
+            new() { Name = p.FullName, ColorHex = "#38BDF8", Values = RadarProfile.Values(data.Attributes, p.PrimaryPosition) }
+        };
+
+        Justification.Clear();
+        foreach (var j in s.Justification) Justification.Add(new JustificationRow(j.Text, j.Kind));
+
+        FillTabs(p, await _settings.GetConfigAsync());
+    }
+
+    private void FillTabs(Player p, ScoringConfig cfg)
+    {
+        Fill(MatchRows, p.MatchStats.OrderByDescending(m => m.Date).Select(m => new InfoRow(
+            $"vs {m.Opponent} · {m.Competition}",
+            $"{m.Date:dd/MM/yyyy} · {m.MinutesPlayed} min · {m.Goals} but(s) · {m.Assists} passe(s) déc.",
+            m.Rating.ToString("0.0", Fr))), "Aucun match enregistré.");
+
+        var position = p.PrimaryPosition;
+        var evals = p.Evaluations.OrderByDescending(e => e.Date).ToList();
+        var rows = new List<InfoRow>();
+        for (int i = 0; i < evals.Count; i++)
+        {
+            double? ca = CurrentAbilityCalculator.EvaluationScore(evals[i].Scores.ToDictionary(x => x.Attribute, x => x.Value), position, cfg);
+            double? prev = i + 1 < evals.Count
+                ? CurrentAbilityCalculator.EvaluationScore(evals[i + 1].Scores.ToDictionary(x => x.Attribute, x => x.Value), position, cfg)
+                : null;
+            string delta = ca != null && prev != null ? $" ({(ca - prev >= 0 ? "+" : "")}{Math.Round(ca.Value - prev.Value, 1).ToString("0.0", Fr)})" : "";
+            rows.Add(new InfoRow($"{evals[i].Date:dd/MM/yyyy} · {ContextText(evals[i].Context)}",
+                string.IsNullOrWhiteSpace(evals[i].Comment) ? $"{evals[i].Scores.Count} attributs notés" : evals[i].Comment!,
+                ca == null ? "–" : $"{Math.Round(ca.Value)}{delta}"));
+        }
+        Fill(EvaluationRows, rows, "Aucune évaluation enregistrée.");
+
+        Fill(CareerRows, p.CareerEntries.OrderByDescending(c => c.StartDate).Select(c => new InfoRow(
+            c.Club?.Name ?? "Club",
+            $"{c.StartDate:MM/yyyy} – {(c.EndDate == null ? "aujourd'hui" : c.EndDate.Value.ToString("MM/yyyy"))} · {c.Appearances} apparitions · {c.Goals} buts",
+            EntryTypeText(c.Type))), "Aucun historique de club.");
+
+        Fill(ContractRows, p.Contracts.OrderByDescending(c => c.EndDate).Select(c => new InfoRow(
+            c.Club?.Name ?? "Club",
+            $"{c.StartDate:dd/MM/yyyy} – {c.EndDate:dd/MM/yyyy}",
+            c.EndDate < DateTime.Today ? "Expiré" : c.EndDate <= DateTime.Today.AddDays(180) ? "Expire bientôt" : "En cours")),
+            "Aucun contrat.");
+
+        Fill(GoalRows, p.Goals.OrderBy(g => g.Status).ThenBy(g => g.TargetDate).Select(g => new InfoRow(
+            g.Title, $"{GoalCategoryText(g.Category)} · échéance {g.TargetDate:dd/MM/yyyy}",
+            g.Status == GoalStatus.Achieved ? "Atteint" : g.Status == GoalStatus.Abandoned ? "Abandonné" : $"{g.Progress} %")),
+            "Aucun objectif.");
+
+        Fill(InjuryRows, p.Injuries.OrderByDescending(i => i.StartDate).Select(i => new InfoRow(
+            $"{i.Type} · {i.BodyPart}",
+            $"{i.StartDate:dd/MM/yyyy} · {SeverityText(i.Severity)}" + (i.ActualReturn == null ? $" · retour prévu {i.ExpectedReturn:dd/MM/yyyy}" : $" · rétabli le {i.ActualReturn:dd/MM/yyyy}"),
+            i.ActualReturn == null ? "Active" : "Rétabli")), "Aucune blessure.");
+
+        Fill(NoteRows, p.Notes.OrderByDescending(n => n.CreatedAt).Select(n => new InfoRow(
+            n.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy", Fr), n.Content, n.VideoTimestampSec == null ? "" : $"vidéo {n.VideoTimestampSec}s")),
+            "Aucune note.");
+    }
+
+    private static void Fill(ObservableCollection<InfoRow> target, IEnumerable<InfoRow> rows, string empty)
+    {
+        target.Clear();
+        foreach (var r in rows) target.Add(r);
+        if (target.Count == 0) target.Add(new InfoRow(empty, "", ""));
+    }
+
+    private static string ContextText(EvaluationContext c) => c switch
+        { EvaluationContext.Match => "Match", EvaluationContext.Training => "Entraînement", _ => "Vidéo" };
+    private static string EntryTypeText(CareerEntryType t) => t switch
+        { CareerEntryType.Youth => "Formation", CareerEntryType.Permanent => "Transfert", CareerEntryType.Loan => "Prêt", _ => "Libre" };
+    private static string GoalCategoryText(GoalCategory c) => c switch
+        { GoalCategory.Sporting => "Sportif", GoalCategory.Physical => "Physique", GoalCategory.Education => "Formation", _ => "Contrat" };
+    private static string SeverityText(InjurySeverity s) => s switch
+        { InjurySeverity.Minor => "légère", InjurySeverity.Moderate => "modérée", _ => "grave" };
+
+    [RelayCommand]
+    private async Task EditAsync()
+    {
+        if (await _dialogs.ShowDialogAsync<PlayerEditViewModel>(_playerId)) await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ArchiveAsync()
+    {
+        if (!_dialogs.Confirm("Archiver ce joueur ?")) return;
+        await _players.ArchiveAsync(_playerId);
+        _nav.NavigateTo<PlayersViewModel>();
+    }
+}

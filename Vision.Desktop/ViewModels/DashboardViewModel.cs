@@ -92,7 +92,6 @@ public partial class DashboardViewModel : ViewModelBase
         finally { IsBusy = false; }
     }
 
-    // La fiche joueur remplacera cet ecran temporaire en phase 5
     [RelayCommand]
-    private void OpenPlayer(Guid id) => _nav.NavigateTo<PlaceholderViewModel>("Fiche joueur");
+    private void OpenPlayer(Guid id) => _nav.NavigateTo<PlayerProfileViewModel>(id);
 }
