@@ -53,6 +53,8 @@ public partial class App : System.Windows.Application
                 services.AddTransient<ShortlistsViewModel>();
                 services.AddTransient<ShortlistDialogViewModel>();
                 services.AddTransient<ShortlistPlayerDialogViewModel>();
+                services.AddTransient<PlayerShortlistDialogViewModel>();
+                services.AddTransient<AboutDialogViewModel>();
                 services.AddTransient<ReportsViewModel>();
                 services.AddTransient<SettingsViewModel>();
                 services.AddTransient<PlaceholderViewModel>();

@@ -1,8 +1,8 @@
 # PROGRESS.md
-Dernière mise à jour : 30/11/2026 19:15
-Phase en cours : 11 (à commencer)
-Prochaine action : finitions (bouton « Ajouter à une shortlist » sur la fiche joueur, revue UI), publication self-contained win-x64, puis accord utilisateur avant fusion sur main et tag v1.0.0
-Erreurs connues : aucune (build OK, 56 tests verts) ; avertissements NU1701 liés au package LiveChartsCore.SkiaSharpView.WPF inutilisé
+Dernière mise à jour : 30/11/2026 20:20
+Phase en cours : 11 (finitions terminées, en attente de l'accord utilisateur pour la livraison)
+Prochaine action : accord explicite de l'utilisateur avant fusion sur main et création du tag v1.0.0 ; icône .ico et essai sur machine propre restent optionnels
+Erreurs connues : aucune (build OK, 56 tests verts, publication self-contained win-x64 OK) ; avertissements NU1701 liés au package LiveChartsCore.SkiaSharpView.WPF inutilisé
 
 - [x] Phase 0 - structure
 - [x] Phase 1 - domaine et base
@@ -15,4 +15,4 @@ Erreurs connues : aucune (build OK, 56 tests verts) ; avertissements NU1701 lié
 - [x] Phase 8 - comparateur (build OK, 48 tests verts)
 - [x] Phase 9 - carriere, medical, shortlists (build OK, 51 tests verts)
 - [x] Phase 10 - exports et parametres (build OK, 56 tests verts)
-- [ ] Phase 11 - finitions et livraison
+- [x] Phase 11 - finitions et livraison (ajout shortlist fiche/liste, ecran A propos, publish OK)

@@ -245,6 +245,14 @@ public partial class PlayerProfileViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task AddToShortlistAsync()
+    {
+        if (await _dialogs.ShowDialogAsync<PlayerShortlistDialogViewModel>(
+                new PlayerShortlistParameter(_playerId, FullName)))
+            _dialogs.ShowMessage("Shortlist", $"{FullName} a été ajouté à une shortlist.");
+    }
+
+    [RelayCommand]
     private async Task ExportPdfAsync()
     {
         var path = _files.PickSaveFile(Mappers.Initials(FullName) + "-" + FullName.Replace(' ', '_') + ".pdf",

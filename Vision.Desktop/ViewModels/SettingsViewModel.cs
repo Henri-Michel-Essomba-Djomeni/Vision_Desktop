@@ -183,6 +183,9 @@ public partial class SettingsViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task ShowAboutAsync() => await _dialogs.ShowDialogAsync<AboutDialogViewModel>();
+
+    [RelayCommand]
     private async Task ChangePasswordAsync()
     {
         var user = _session.CurrentUser;

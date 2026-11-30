@@ -60,7 +60,7 @@
                         <ColumnDefinition Width="50"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/>
                         <ColumnDefinition Width="150"/><ColumnDefinition Width="150"/><ColumnDefinition Width="80"/>
                         <ColumnDefinition Width="70"/><ColumnDefinition Width="140"/><ColumnDefinition Width="130"/>
-                        <ColumnDefinition Width="70"/>
+                        <ColumnDefinition Width="100"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="1" Text="NOM" Style="{StaticResource Caption}" FontWeight="SemiBold"/>
                     <TextBlock Grid.Column="2" Text="ÂGE" Style="{StaticResource Caption}" FontWeight="SemiBold"/>
@@ -85,7 +85,7 @@
                                                 <ColumnDefinition Width="50"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/>
                                                 <ColumnDefinition Width="150"/><ColumnDefinition Width="150"/><ColumnDefinition Width="80"/>
                                                 <ColumnDefinition Width="70"/><ColumnDefinition Width="140"/><ColumnDefinition Width="130"/>
-                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="100"/>
                                             </Grid.ColumnDefinitions>
                                             <Border Width="36" Height="36" CornerRadius="18" HorizontalAlignment="Left"
                                                     Background="{StaticResource Brush.Surface2}" BorderBrush="{StaticResource Brush.Border}" BorderThickness="1">
@@ -102,6 +102,11 @@
                                             <controls:Badge Grid.Column="7" Text="{Binding ProfileText}" Kind="{Binding ProfileKind}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             <controls:Badge Grid.Column="8" Text="{Binding StatusText}" Kind="{Binding StatusKind}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                                             <StackPanel Grid.Column="9" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource IconButton}" ToolTip="Ajouter à une shortlist"
+                                                        Command="{Binding DataContext.AddToShortlistCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding Id}">
+                                                    <Path Data="{StaticResource Icon.Shortlist}" Style="{StaticResource IconPath}"/>
+                                                </Button>
                                                 <Button Style="{StaticResource IconButton}" ToolTip="Modifier"
                                                         Command="{Binding DataContext.EditPlayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding Id}">

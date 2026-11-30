@@ -29,6 +29,8 @@
             <DataTemplate DataType="{x:Type vm:ShortlistsViewModel}"><views:ShortlistsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ShortlistDialogViewModel}"><views:ShortlistDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ShortlistPlayerDialogViewModel}"><views:ShortlistPlayerDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PlayerShortlistDialogViewModel}"><views:PlayerShortlistDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:AboutDialogViewModel}"><views:AboutDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>

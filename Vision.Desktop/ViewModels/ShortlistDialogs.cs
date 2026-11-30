@@ -91,3 +91,65 @@ public partial class ShortlistPlayerDialogViewModel : ViewModelBase
 
     [RelayCommand] private void Cancel() => RequestClose(false);
 }
+
+public record PlayerShortlistParameter(Guid PlayerId, string PlayerName);
+
+public partial class PlayerShortlistDialogViewModel : ViewModelBase
+{
+    private readonly IShortlistService _shortlists;
+    private PlayerShortlistParameter _player = new(Guid.Empty, "");
+
+    public PlayerShortlistDialogViewModel(IShortlistService shortlists)
+    {
+        _shortlists = shortlists;
+        Title = "Ajouter à une shortlist";
+    }
+
+    [ObservableProperty] private Option<Guid>? _shortlistOption;
+    [ObservableProperty] private string _newListName = "";
+    [ObservableProperty] private string _reason = "";
+    [ObservableProperty] private string _errorText = "";
+
+    public ObservableCollection<Option<Guid>> Shortlists { get; } = new();
+    public string PlayerName => _player.PlayerName;
+
+    public override async Task InitializeAsync(object? parameter)
+    {
+        if (parameter is PlayerShortlistParameter p) _player = p;
+        var lists = await _shortlists.GetAllAsync();
+        Shortlists.Clear();
+        foreach (var s in lists) Shortlists.Add(new Option<Guid>(s.Name, s.Id));
+        ShortlistOption = Shortlists.FirstOrDefault();
+        OnPropertyChanged(nameof(PlayerName));
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        try
+        {
+            Guid targetId;
+            if (!string.IsNullOrWhiteSpace(NewListName))
+            {
+                var created = await _shortlists.CreateAsync(NewListName.Trim());
+                targetId = created.Id;
+            }
+            else if (ShortlistOption != null)
+            {
+                targetId = ShortlistOption.Value;
+            }
+            else
+            {
+                ErrorText = "Choisissez une shortlist ou créez-en une nouvelle.";
+                return;
+            }
+
+            await _shortlists.AddPlayerAsync(targetId, _player.PlayerId,
+                string.IsNullOrWhiteSpace(Reason) ? null : Reason.Trim());
+            RequestClose(true);
+        }
+        catch (Exception ex) { ErrorText = "Enregistrement impossible : " + ex.Message; }
+    }
+
+    [RelayCommand] private void Cancel() => RequestClose(false);
+}

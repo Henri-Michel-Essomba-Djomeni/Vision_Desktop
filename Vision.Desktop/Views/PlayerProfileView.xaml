@@ -63,6 +63,7 @@
 
                         <Button Style="{StaticResource PrimaryButton}" Content="Nouvelle évaluation" Command="{Binding NewEvaluationCommand}" Margin="0,20,0,8"/>
                         <Button Style="{StaticResource GhostButton}" Content="Ajouter un match" Command="{Binding AddMatchCommand}" Margin="0,0,0,8"/>
+                        <Button Style="{StaticResource GhostButton}" Content="Ajouter à une shortlist" Command="{Binding AddToShortlistCommand}" Margin="0,0,0,8"/>
                         <Button Style="{StaticResource GhostButton}" Content="Exporter en PDF" Command="{Binding ExportPdfCommand}" Margin="0,0,0,8"/>
                         <Button Style="{StaticResource GhostButton}" Content="Modifier" Command="{Binding EditCommand}" Margin="0,0,0,8"/>
                         <Button Style="{StaticResource DangerButton}" Content="Archiver" Command="{Binding ArchiveCommand}"/>

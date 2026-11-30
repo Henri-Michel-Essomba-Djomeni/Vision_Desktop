@@ -152,6 +152,14 @@ public partial class PlayersViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task AddToShortlistAsync(Guid id)
+    {
+        var name = Items.FirstOrDefault(i => i.Id == id)?.FullName ?? "Joueur";
+        if (await _dialogs.ShowDialogAsync<PlayerShortlistDialogViewModel>(new PlayerShortlistParameter(id, name)))
+            _dialogs.ShowMessage("Shortlist", $"{name} a été ajouté à une shortlist.");
+    }
+
+    [RelayCommand]
     private async Task ArchiveAsync(Guid id)
     {
         if (!_dialogs.Confirm("Archiver ce joueur ? Il disparaîtra de la liste (ses données sont conservées).")) return;
