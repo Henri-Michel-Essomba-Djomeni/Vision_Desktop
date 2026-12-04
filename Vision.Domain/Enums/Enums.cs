@@ -9,7 +9,22 @@ public enum CareerEntryType { Youth, Permanent, Loan, FreeTransfer }
 public enum InjurySeverity { Minor, Moderate, Severe }
 public enum GoalCategory { Sporting, Physical, Education, Contract }
 public enum GoalStatus { InProgress, Achieved, Abandoned }
-public enum UserRole { Admin, Scout }
+public enum UserRole
+{
+    Admin,
+    President,
+    VicePresident,
+    HeadCoach,
+    GoalkeeperCoach,
+    DefenderCoach,
+    MidfieldCoach,
+    AttackerCoach,
+    FitnessCoach,
+    Doctor,
+    Scout,
+    Analyst,
+    Player
+}
 public enum Recommendation { Recruit, FollowClosely, Observe, Discard, CompleteData }
 public enum PlayerProfile { Gem, ConfirmedElite, RisingProspect, ReliableStarter, RotationPlayer, LimitedProfile }
 public enum RiskLevel { Low, Moderate, High }
