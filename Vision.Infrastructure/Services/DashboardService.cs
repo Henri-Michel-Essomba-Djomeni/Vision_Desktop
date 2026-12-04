@@ -2,8 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Vision.Application.Abstractions;
 using Vision.Application.Models;
 using Vision.Application.Scoring;
+using Vision.Application.Security;
 using Vision.Domain.Enums;
 using Vision.Infrastructure.Data;
+using Vision.Infrastructure.Security;
 
 namespace Vision.Infrastructure.Services;
 
@@ -12,27 +14,31 @@ public class DashboardService : IDashboardService
     private readonly IDbContextFactory<VisionDbContext> _factory;
     private readonly IScoringEngine _engine;
     private readonly ISettingsService _settings;
+    private readonly ICurrentUserContext _user;
 
-    public DashboardService(IDbContextFactory<VisionDbContext> factory, IScoringEngine engine, ISettingsService settings)
+    public DashboardService(IDbContextFactory<VisionDbContext> factory, IScoringEngine engine, ISettingsService settings,
+        ICurrentUserContext user)
     {
         _factory = factory;
         _engine = engine;
         _settings = settings;
+        _user = user;
     }
 
     public async Task<DashboardSummary> GetSummaryAsync()
     {
+        AccessGuard.EnsureAuthenticated(_user);
         var config = await _settings.GetConfigAsync();
         await using var db = await _factory.CreateDbContextAsync();
 
-        var players = await db.Players.AsNoTracking()
+        var players = await AccessGuard.FilterPlayers(db.Players.AsNoTracking()
             .Include(p => p.Evaluations).ThenInclude(e => e.Scores)
             .Include(p => p.MatchStats)
             .Include(p => p.Injuries)
             .Include(p => p.Contracts)
             .Include(p => p.Goals)
             .Where(p => p.Status != PlayerStatus.Archived)
-            .AsSplitQuery()
+            .AsSplitQuery(), _user)
             .ToListAsync();
 
         var today = DateTime.Today;
@@ -48,9 +54,12 @@ public class DashboardService : IDashboardService
         };
 
         // Contrats expirant sous 6 mois
-        var expiring = players.SelectMany(p => p.Contracts.Select(c => (Player: p, Contract: c)))
-            .Where(x => x.Contract.EndDate >= today && x.Contract.EndDate <= today.AddDays(180))
-            .OrderBy(x => x.Contract.EndDate).ToList();
+        var canViewContracts = AccessGuard.CanViewContracts(_user);
+        var expiring = canViewContracts
+            ? players.SelectMany(p => p.Contracts.Select(c => (Player: p, Contract: c)))
+                .Where(x => x.Contract.EndDate >= today && x.Contract.EndDate <= today.AddDays(180))
+                .OrderBy(x => x.Contract.EndDate).ToList()
+            : new List<(Domain.Entities.Player Player, Domain.Entities.Contract Contract)>();
         summary.ExpiringContracts = expiring.Count;
 
         // Top 5

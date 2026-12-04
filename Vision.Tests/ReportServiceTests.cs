@@ -2,6 +2,7 @@ using System.Text;
 using FluentAssertions;
 using Vision.Application.Abstractions;
 using Vision.Application.Models;
+using Vision.Application.Security;
 using Vision.Domain.Entities;
 using Vision.Domain.Enums;
 using Vision.Infrastructure.Services;
@@ -20,7 +21,7 @@ public class ReportServiceTests
         var path = Path.Combine(Path.GetTempPath(), $"vision-test-{Guid.NewGuid():N}.pdf");
         try
         {
-            var service = new ReportService(new FakePlayers(SampleProfile()));
+            var service = CreateService();
             await service.ExportPlayerPdfAsync(Guid.NewGuid(), path, OnePixelPng, "Testeur");
 
             File.Exists(path).Should().BeTrue();
@@ -36,7 +37,7 @@ public class ReportServiceTests
         var path = Path.Combine(Path.GetTempPath(), $"vision-test-{Guid.NewGuid():N}.csv");
         try
         {
-            var service = new ReportService(new FakePlayers(SampleProfile()));
+            var service = CreateService();
             var rows = new[]
             {
                 new PlayerListItem(Guid.NewGuid(), "Lina Moreau", 19, Position.Winger, "Lyon", Foot.Right,
@@ -97,6 +98,32 @@ public class ReportServiceTests
             }
         }
     };
+
+    private static ReportService CreateService() =>
+        new(new FakePlayers(SampleProfile()), new FakeCurrentUser(), new NoopAuditLogService());
+
+    private sealed class FakeCurrentUser : ICurrentUserContext
+    {
+        private readonly PermissionService _permissions = new();
+        public User? CurrentUser { get; private set; } = new()
+        {
+            Id = Guid.NewGuid(), Username = "admin", DisplayName = "Admin", Role = UserRole.Admin
+        };
+        public bool IsAuthenticated => CurrentUser != null;
+        public Guid UserId => CurrentUser?.Id ?? Guid.Empty;
+        public UserRole Role => CurrentUser?.Role ?? UserRole.Admin;
+        public Guid? PlayerId => CurrentUser?.PlayerId;
+        public bool Can(Permission permission) => CurrentUser != null && _permissions.Can(CurrentUser.Role, permission);
+        public IReadOnlySet<Position> AllowedPositions() =>
+            CurrentUser != null ? _permissions.AllowedPositions(CurrentUser.Role) : new HashSet<Position>();
+        public event EventHandler? Changed;
+        public void SetUser(User? user) { CurrentUser = user; Changed?.Invoke(this, EventArgs.Empty); }
+    }
+
+    private sealed class NoopAuditLogService : IAuditLogService
+    {
+        public Task LogAsync(Guid userId, string action, string entityType, string? entityId = null) => Task.CompletedTask;
+    }
 
     private sealed class FakePlayers : IPlayerService
     {

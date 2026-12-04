@@ -7,15 +7,53 @@ namespace Vision.Infrastructure.Services;
 
 public class AuthService : IAuthService
 {
+    private const int MaxFailedAttempts = 5;
+    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
+
     private readonly IDbContextFactory<VisionDbContext> _factory;
-    public AuthService(IDbContextFactory<VisionDbContext> factory) => _factory = factory;
+    private readonly IAuditLogService _audit;
+
+    public AuthService(IDbContextFactory<VisionDbContext> factory, IAuditLogService audit)
+    {
+        _factory = factory;
+        _audit = audit;
+    }
 
     public async Task<User?> LoginAsync(string username, string password)
     {
         await using var db = await _factory.CreateDbContextAsync();
         var name = username.Trim().ToLower();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Username.ToLower() == name);
-        return user != null && Verify(password, user.PasswordHash) ? user : null;
+        if (user == null) return null;
+
+        if (!user.IsActive)
+            throw new InvalidOperationException("Ce compte est désactivé.");
+
+        if (user.LockedUntil.HasValue && user.LockedUntil.Value > DateTime.UtcNow)
+        {
+            var remaining = Math.Ceiling((user.LockedUntil.Value - DateTime.UtcNow).TotalMinutes);
+            throw new InvalidOperationException($"Compte verrouillé. Réessayez dans {remaining:0} min.");
+        }
+
+        if (!Verify(password, user.PasswordHash))
+        {
+            user.FailedLoginCount++;
+            if (user.FailedLoginCount >= MaxFailedAttempts)
+            {
+                user.LockedUntil = DateTime.UtcNow.Add(LockoutDuration);
+                user.FailedLoginCount = 0;
+            }
+            await db.SaveChangesAsync();
+            return null;
+        }
+
+        user.FailedLoginCount = 0;
+        user.LockedUntil = null;
+        user.LastLoginAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        await _audit.LogAsync(user.Id, "Login", "User", user.Id.ToString());
+        return user;
     }
 
     public string Hash(string password) => BCrypt.Net.BCrypt.HashPassword(password);
@@ -34,6 +72,7 @@ public class AuthService : IAuthService
         if (!Verify(oldPassword, user.PasswordHash))
             throw new InvalidOperationException("L'ancien mot de passe est incorrect.");
         user.PasswordHash = Hash(newPassword);
+        user.MustChangePassword = false;
         await db.SaveChangesAsync();
     }
 }

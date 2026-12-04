@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Vision.Application.Abstractions;
 using Vision.Application.Models;
 using Vision.Application.Scoring;
+using Vision.Application.Security;
 using Vision.Domain.Entities;
 using Vision.Domain.Enums;
 using Vision.Infrastructure.Data;
+using Vision.Infrastructure.Security;
 
 namespace Vision.Infrastructure.Services;
 
@@ -15,25 +17,28 @@ public class TalentDetectionService : ITalentDetectionService
     private readonly IDbContextFactory<VisionDbContext> _factory;
     private readonly IScoringEngine _engine;
     private readonly ISettingsService _settings;
+    private readonly ICurrentUserContext _user;
 
     public TalentDetectionService(IDbContextFactory<VisionDbContext> factory, IScoringEngine engine,
-        ISettingsService settings)
+        ISettingsService settings, ICurrentUserContext user)
     {
         _factory = factory;
         _engine = engine;
         _settings = settings;
+        _user = user;
     }
 
     public async Task<IReadOnlyList<TalentRanking>> SearchAsync(TalentSearchCriteria criteria)
     {
+        AccessGuard.EnsureAuthenticated(_user);
         var config = await _settings.GetConfigAsync();
         await using var db = await _factory.CreateDbContextAsync();
-        var players = await db.Players.AsNoTracking()
+        var players = await AccessGuard.FilterPlayers(db.Players.AsNoTracking()
             .Where(p => p.Status != PlayerStatus.Archived)
             .Include(p => p.Evaluations).ThenInclude(e => e.Scores)
             .Include(p => p.MatchStats)
             .Include(p => p.Injuries)
-            .AsSplitQuery()
+            .AsSplitQuery(), _user)
             .ToListAsync();
 
         var asOf = DateTime.Today;

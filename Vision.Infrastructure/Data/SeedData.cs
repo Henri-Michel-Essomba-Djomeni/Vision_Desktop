@@ -332,4 +332,70 @@ public static class SeedData
         do { k++; p *= rng.NextDouble(); } while (p > limit);
         return k - 1;
     }
+
+    // Comptes de demonstration (idempotent, verifie chaque Username)
+    public static async Task EnsureRolesAsync(VisionDbContext db)
+    {
+        var players = await db.Players.AsNoTracking()
+            .OrderBy(p => p.LastName).ThenBy(p => p.FirstName)
+            .Take(3).ToListAsync();
+
+        var demoAccounts = new List<User>
+        {
+            Account("admin", "Administrateur Vision", UserRole.Admin, "Vision2026!"),
+            Account("president", "Président", UserRole.President, "President2026!"),
+            Account("vp", "Vice-président", UserRole.VicePresident, "Vice2026!"),
+            Account("coach", "Entraîneur principal", UserRole.HeadCoach, "Coach2026!"),
+            Account("coach.gardiens", "Entraîneur des gardiens", UserRole.GoalkeeperCoach, "Gardiens2026!"),
+            Account("coach.defense", "Entraîneur des défenseurs", UserRole.DefenderCoach, "Defense2026!"),
+            Account("coach.milieu", "Entraîneur du milieu", UserRole.MidfieldCoach, "Milieu2026!"),
+            Account("coach.attaque", "Entraîneur des attaquants", UserRole.AttackerCoach, "Attaque2026!"),
+            Account("prepa", "Préparateur physique", UserRole.FitnessCoach, "Prepa2026!"),
+            Account("medecin", "Médecin", UserRole.Doctor, "Medecin2026!"),
+            Account("scout", "Scout Vision", UserRole.Scout, "Scout2026!"),
+            Account("analyste", "Analyste", UserRole.Analyst, "Analyste2026!")
+        };
+
+        for (int i = 0; i < players.Count; i++)
+        {
+            var p = players[i];
+            var username = $"joueur.{Slug(p.FirstName)}.{Slug(p.LastName)}.{i + 1}";
+            demoAccounts.Add(new User
+            {
+                Username = username,
+                DisplayName = $"{p.FirstName} {p.LastName}",
+                Role = UserRole.Player,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Joueur2026!"),
+                PlayerId = p.Id,
+                IsActive = true,
+                MustChangePassword = true
+            });
+        }
+
+        var existing = await db.Users.Select(u => u.Username.ToLower()).ToListAsync();
+        var existingSet = existing.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var toAdd = demoAccounts.Where(a => !existingSet.Contains(a.Username)).ToList();
+        if (toAdd.Count == 0) return;
+
+        db.Users.AddRange(toAdd);
+        await db.SaveChangesAsync();
+    }
+
+    private static User Account(string username, string displayName, UserRole role, string password) => new()
+    {
+        Username = username,
+        DisplayName = displayName,
+        Role = role,
+        PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+        IsActive = true,
+        MustChangePassword = username != "admin" && username != "scout"
+    };
+
+    private static string Slug(string value)
+    {
+        var normalized = value.Normalize(System.Text.NormalizationForm.FormD);
+        var chars = normalized.Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c)
+            != System.Globalization.UnicodeCategory.NonSpacingMark);
+        return new string(chars.ToArray()).ToLowerInvariant().Replace(" ", "");
+    }
 }

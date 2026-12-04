@@ -24,6 +24,7 @@ public class VisionDbContext : DbContext
     public DbSet<ScoringWeight> ScoringWeights => Set<ScoringWeight>();
     public DbSet<ScoringSetting> ScoringSettings => Set<ScoringSetting>();
     public DbSet<TalentReport> TalentReports => Set<TalentReport>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -88,5 +89,10 @@ public class VisionDbContext : DbContext
             .HasForeignKey(x => x.AuthorId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<Shortlist>().HasOne(x => x.Owner).WithMany()
             .HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+
+        // Comptes joueurs lies a un profil Player
+        m.Entity<User>().HasOne(u => u.Player).WithMany()
+            .HasForeignKey(u => u.PlayerId).OnDelete(DeleteBehavior.SetNull);
+        m.Entity<AuditLog>().HasIndex(a => a.At);
     }
 }

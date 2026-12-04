@@ -2,9 +2,11 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Vision.Application.Abstractions;
 using Vision.Application.Scoring;
+using Vision.Application.Security;
 using Vision.Domain.Entities;
 using Vision.Domain.Enums;
 using Vision.Infrastructure.Data;
+using Vision.Infrastructure.Security;
 
 namespace Vision.Infrastructure.Services;
 
@@ -14,16 +16,21 @@ public class EvaluationService : IEvaluationService
     private readonly IDbContextFactory<VisionDbContext> _factory;
     private readonly IScoringEngine _engine;
     private readonly ISettingsService _settings;
+    private readonly ICurrentUserContext _user;
 
-    public EvaluationService(IDbContextFactory<VisionDbContext> factory, IScoringEngine engine, ISettingsService settings)
+    public EvaluationService(IDbContextFactory<VisionDbContext> factory, IScoringEngine engine, ISettingsService settings,
+        ICurrentUserContext user)
     {
         _factory = factory;
         _engine = engine;
         _settings = settings;
+        _user = user;
     }
 
     public async Task<Evaluation> AddAsync(Evaluation evaluation)
     {
+        AccessGuard.EnsurePermission(_user, Permission.CreateEvaluation);
+        await EnsurePlayerAccessAsync(evaluation.PlayerId);
         await using var db = await _factory.CreateDbContextAsync();
         db.Evaluations.Add(evaluation);
         await db.SaveChangesAsync();
@@ -33,6 +40,7 @@ public class EvaluationService : IEvaluationService
 
     public async Task<IReadOnlyList<Evaluation>> GetHistoryAsync(Guid playerId)
     {
+        await EnsurePlayerAccessAsync(playerId);
         await using var db = await _factory.CreateDbContextAsync();
         return await db.Evaluations.AsNoTracking()
             .Include(e => e.Scores)
@@ -45,7 +53,7 @@ public class EvaluationService : IEvaluationService
     // Recalcule le score complet apres la saisie et garde la justification en JSON
     private async Task SaveReportAsync(VisionDbContext db, Guid playerId)
     {
-        var players = await ForScoring(db).ToListAsync();
+        var players = await AccessGuard.FilterPlayers(ForScoring(db), _user).ToListAsync();
         var player = players.FirstOrDefault(p => p.Id == playerId);
         if (player == null) return;
 
@@ -71,6 +79,15 @@ public class EvaluationService : IEvaluationService
             JustificationJson = JsonSerializer.Serialize(score.Justification)
         });
         await db.SaveChangesAsync();
+    }
+
+    private async Task EnsurePlayerAccessAsync(Guid playerId)
+    {
+        AccessGuard.EnsureAuthenticated(_user);
+        await using var db = await _factory.CreateDbContextAsync();
+        var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId)
+                     ?? throw new InvalidOperationException("Joueur introuvable.");
+        AccessGuard.EnsureCanViewPlayer(_user, player);
     }
 
     private static IQueryable<Player> ForScoring(VisionDbContext db) => db.Players.AsNoTracking()

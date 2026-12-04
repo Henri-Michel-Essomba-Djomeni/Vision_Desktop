@@ -6,7 +6,9 @@ using QuestPDF.Infrastructure;
 using Vision.Application.Abstractions;
 using Vision.Application.Models;
 using Vision.Application.Scoring;
+using Vision.Application.Security;
 using Vision.Domain.Enums;
+using Vision.Infrastructure.Security;
 
 namespace Vision.Infrastructure.Services;
 
@@ -15,13 +17,21 @@ public class ReportService : IReportService
 {
     private static readonly CultureInfo Fr = Labels.Culture;
     private readonly IPlayerService _players;
+    private readonly ICurrentUserContext _user;
+    private readonly IAuditLogService _audit;
 
     static ReportService() => QuestPDF.Settings.License = LicenseType.Community;
 
-    public ReportService(IPlayerService players) => _players = players;
+    public ReportService(IPlayerService players, ICurrentUserContext user, IAuditLogService audit)
+    {
+        _players = players;
+        _user = user;
+        _audit = audit;
+    }
 
     public async Task ExportPlayerPdfAsync(Guid playerId, string path, byte[]? radarPng, string author)
     {
+        AccessGuard.EnsureAuthenticated(_user);
         var data = await _players.GetProfileAsync(playerId);
         if (data == null) throw new InvalidOperationException("Joueur introuvable.");
 
@@ -152,6 +162,8 @@ public class ReportService : IReportService
                 t.TotalPages();
             });
         })).GeneratePdf(path);
+
+        await _audit.LogAsync(_user.UserId, "ExportPdf", "Player", playerId.ToString());
     }
 
     public Task ExportPlayersCsvAsync(IEnumerable<PlayerListItem> players, string path)

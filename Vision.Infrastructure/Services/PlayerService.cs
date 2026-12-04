@@ -2,9 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using Vision.Application.Abstractions;
 using Vision.Application.Models;
 using Vision.Application.Scoring;
+using Vision.Application.Security;
 using Vision.Domain.Entities;
 using Vision.Domain.Enums;
 using Vision.Infrastructure.Data;
+using Vision.Infrastructure.Security;
 
 namespace Vision.Infrastructure.Services;
 
@@ -13,12 +15,17 @@ public class PlayerService : IPlayerService
     private readonly IDbContextFactory<VisionDbContext> _factory;
     private readonly IScoringEngine _engine;
     private readonly ISettingsService _settings;
+    private readonly ICurrentUserContext _user;
+    private readonly IAuditLogService _audit;
 
-    public PlayerService(IDbContextFactory<VisionDbContext> factory, IScoringEngine engine, ISettingsService settings)
+    public PlayerService(IDbContextFactory<VisionDbContext> factory, IScoringEngine engine, ISettingsService settings,
+        ICurrentUserContext user, IAuditLogService audit)
     {
         _factory = factory;
         _engine = engine;
         _settings = settings;
+        _user = user;
+        _audit = audit;
     }
 
     // Donnees necessaires au scoring
@@ -37,9 +44,10 @@ public class PlayerService : IPlayerService
 
     public async Task<IReadOnlyList<PlayerListItem>> GetListAsync(PlayerFilter filter)
     {
+        AccessGuard.EnsureAuthenticated(_user);
         var config = await _settings.GetConfigAsync();
         await using var db = await _factory.CreateDbContextAsync();
-        var players = await ForScoring(db).ToListAsync();
+        var players = await AccessGuard.FilterPlayers(ForScoring(db), _user).ToListAsync();
         var today = DateTime.Today;
         var scored = ScoringInputBuilder.ScoreAll(players, _engine, config, today);
 
@@ -77,45 +85,63 @@ public class PlayerService : IPlayerService
 
     public async Task<Player?> GetByIdAsync(Guid id)
     {
+        AccessGuard.EnsureAuthenticated(_user);
         await using var db = await _factory.CreateDbContextAsync();
-        return await Full(db).FirstOrDefaultAsync(p => p.Id == id);
+        var player = await Full(db).FirstOrDefaultAsync(p => p.Id == id);
+        if (player == null) return null;
+        if (!AccessGuard.CanViewPlayer(_user, player))
+            throw new UnauthorizedAccessException("Accès refusé à ce joueur.");
+        AccessGuard.RedactContractAmounts(player.Contracts, _user);
+        return player;
     }
 
     public async Task<PlayerProfileData?> GetProfileAsync(Guid id)
     {
+        AccessGuard.EnsureAuthenticated(_user);
         var config = await _settings.GetConfigAsync();
         await using var db = await _factory.CreateDbContextAsync();
         var player = await Full(db).FirstOrDefaultAsync(p => p.Id == id);
         if (player == null) return null;
+        if (!AccessGuard.CanViewPlayer(_user, player))
+            throw new UnauthorizedAccessException("Accès refusé à ce joueur.");
 
         var today = DateTime.Today;
-        var all = await ForScoring(db).ToListAsync();
-        var peers = ScoringInputBuilder.PeerAverages(all, today);
+        var visible = await AccessGuard.FilterPlayers(ForScoring(db), _user).ToListAsync();
+        var peers = ScoringInputBuilder.PeerAverages(visible, today);
         var input = ScoringInputBuilder.Build(player, today, peers.GetValueOrDefault(player.PrimaryPosition));
         var contract = player.Contracts.OrderByDescending(c => c.EndDate).FirstOrDefault();
+        var canSeeContract = AccessGuard.CanViewContracts(_user);
 
         return new PlayerProfileData
         {
             Player = player,
             Score = _engine.Compute(input, config),
             ClubName = player.CurrentClub?.Name ?? "Sans club",
-            ContractEnd = contract?.EndDate,
+            ContractEnd = canSeeContract ? contract?.EndDate : null,
             Attributes = CurrentAbilityCalculator.AttributeProfile(input.Evaluations)
         };
     }
 
     public async Task<Player> CreateAsync(Player player)
     {
+        AccessGuard.EnsurePermission(_user, Permission.ViewAllPlayers);
+        if (_user.Role == UserRole.Player)
+            throw new UnauthorizedAccessException("Action non autorisée pour ce rôle.");
         await using var db = await _factory.CreateDbContextAsync();
         db.Players.Add(player);
         await db.SaveChangesAsync();
+        await _audit.LogAsync(_user.UserId, "CreatePlayer", "Player", player.Id.ToString());
         return player;
     }
 
     public async Task UpdateAsync(Player player)
     {
+        AccessGuard.EnsureAuthenticated(_user);
+        if (_user.Role == UserRole.Player)
+            throw new UnauthorizedAccessException("Action non autorisée pour ce rôle.");
         await using var db = await _factory.CreateDbContextAsync();
         var existing = await db.Players.FirstAsync(p => p.Id == player.Id);
+        AccessGuard.EnsureCanViewPlayer(_user, existing);
         existing.FirstName = player.FirstName;
         existing.LastName = player.LastName;
         existing.DateOfBirth = player.DateOfBirth;
@@ -128,27 +154,36 @@ public class PlayerService : IPlayerService
         existing.CurrentClubId = player.CurrentClubId;
         existing.Status = player.Status;
         await db.SaveChangesAsync();
+        await _audit.LogAsync(_user.UserId, "UpdatePlayer", "Player", player.Id.ToString());
     }
 
     public async Task ArchiveAsync(Guid id)
     {
+        AccessGuard.EnsureAuthenticated(_user);
+        if (_user.Role == UserRole.Player)
+            throw new UnauthorizedAccessException("Action non autorisée pour ce rôle.");
         await using var db = await _factory.CreateDbContextAsync();
         var p = await db.Players.FirstAsync(x => x.Id == id);
+        AccessGuard.EnsureCanViewPlayer(_user, p);
         p.Status = PlayerStatus.Archived;
         await db.SaveChangesAsync();
+        await _audit.LogAsync(_user.UserId, "UpdatePlayer", "Player", p.Id.ToString());
     }
 
     public async Task<PlayerScoringInput> BuildScoringInputAsync(Guid playerId, DateTime asOf)
     {
+        AccessGuard.EnsureAuthenticated(_user);
         await using var db = await _factory.CreateDbContextAsync();
-        var all = await ForScoring(db).ToListAsync();
-        var player = all.First(p => p.Id == playerId);
+        var all = await AccessGuard.FilterPlayers(ForScoring(db), _user).ToListAsync();
+        var player = all.FirstOrDefault(p => p.Id == playerId)
+                     ?? throw new UnauthorizedAccessException("Accès refusé à ce joueur.");
         var peers = ScoringInputBuilder.PeerAverages(all, asOf);
         return ScoringInputBuilder.Build(player, asOf, peers.GetValueOrDefault(player.PrimaryPosition));
     }
 
     public async Task<IReadOnlyList<Club>> GetClubsAsync()
     {
+        AccessGuard.EnsureAuthenticated(_user);
         await using var db = await _factory.CreateDbContextAsync();
         return await db.Clubs.AsNoTracking().OrderBy(c => c.Name).ToListAsync();
     }

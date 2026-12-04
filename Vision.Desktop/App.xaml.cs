@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Vision.Application.Abstractions;
 using Vision.Application.Scoring;
+using Vision.Application.Security;
 using Vision.Desktop.Services;
 using Vision.Desktop.ViewModels;
 using Vision.Infrastructure;
@@ -25,10 +26,13 @@ public partial class App : System.Windows.Application
             {
                 services.AddInfrastructure();
                 services.AddSingleton<IScoringEngine, ScoringEngine>();
+                services.AddSingleton<IPermissionService, PermissionService>();
 
                 services.AddSingleton<INavigationService, NavigationService>();
                 services.AddSingleton<IDialogService, DialogService>();
-                services.AddSingleton<ISessionService, SessionService>();
+                services.AddSingleton<SessionService>();
+                services.AddSingleton<ISessionService>(sp => sp.GetRequiredService<SessionService>());
+                services.AddSingleton<ICurrentUserContext>(sp => sp.GetRequiredService<SessionService>());
                 services.AddSingleton<IAlertService, AlertService>();
                 services.AddSingleton<IFileDialogService, FileDialogService>();
                 services.AddSingleton<IRadarImageService, RadarImageService>();
@@ -69,6 +73,7 @@ public partial class App : System.Windows.Application
         {
             await db.Database.MigrateAsync();
             await SeedData.EnsureSeedAsync(db);
+            await SeedData.EnsureRolesAsync(db);
         }
 
         _host.Services.GetRequiredService<MainWindow>().Show();

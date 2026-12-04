@@ -13,4 +13,6 @@ public interface ICurrentUserContext
     Guid? PlayerId { get; }
     bool Can(Permission permission);
     IReadOnlySet<Position> AllowedPositions();
+    event EventHandler? Changed;
+    void SetUser(User? user);
 }

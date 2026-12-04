@@ -1,8 +1,8 @@
 # PROGRESS.md
-Dernière mise à jour : 30/11/2026 20:20
-Phase en cours : 11 (finitions terminées, en attente de l'accord utilisateur pour la livraison)
-Prochaine action : accord explicite de l'utilisateur avant fusion sur main et création du tag v1.0.0 ; icône .ico et essai sur machine propre restent optionnels
-Erreurs connues : aucune (build OK, 56 tests verts, publication self-contained win-x64 OK) ; avertissements NU1701 liés au package LiveChartsCore.SkiaSharpView.WPF inutilisé
+Dernière mise à jour : 04/12/2026
+Phase en cours : 13b terminée (13c en attente d'accord utilisateur)
+Prochaine action : accord explicite de l'utilisateur avant de démarrer 13c (écran Utilisateurs, menus et tableaux de bord par rôle)
+Erreurs connues : aucune (build OK, 74 tests verts) ; avertissements NU1701 liés au package LiveChartsCore.SkiaSharpView.WPF/OpenTK inutilisé
 
 - [x] Phase 0 - structure
 - [x] Phase 1 - domaine et base
@@ -16,3 +16,6 @@ Erreurs connues : aucune (build OK, 56 tests verts, publication self-contained w
 - [x] Phase 9 - carriere, medical, shortlists (build OK, 51 tests verts)
 - [x] Phase 10 - exports et parametres (build OK, 56 tests verts)
 - [x] Phase 11 - finitions et livraison (ajout shortlist fiche/liste, ecran A propos, publish OK)
+- [x] Phase 13a - domaine roles et permissions (Option.ToString, 13 roles, User etendu, Permission/IPermissionService/ICurrentUserContext, tests)
+- [x] Phase 13b - infrastructure roles/permissions (migration AddRolesAndPermissions, AuthService lockout/MustChangePassword/LastLoginAt, SeedData.EnsureRolesAsync, filtrage services, AuditLog, tests integration)
+- [ ] Phase 13c - interface utilisateurs/menus/tableaux de bord par rôle (attente accord)

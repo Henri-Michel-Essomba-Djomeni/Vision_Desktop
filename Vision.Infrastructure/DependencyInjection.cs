@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Vision.Application.Abstractions;
+using Vision.Application.Security;
 using Vision.Infrastructure.Data;
 using Vision.Infrastructure.Services;
 
@@ -13,6 +14,8 @@ public static class DependencyInjection
         // Factory : un contexte par operation, adapte a une application de bureau
         services.AddDbContextFactory<VisionDbContext>(o =>
             o.UseSqlite($"Data Source={DatabasePath.Get()}"));
+        services.AddSingleton<IPermissionService, PermissionService>();
+        services.AddSingleton<IAuditLogService, AuditLogService>();
         services.AddSingleton<IAuthService, AuthService>();
         services.AddSingleton<ISettingsService, SettingsService>();
         services.AddSingleton<IDashboardService, DashboardService>();
