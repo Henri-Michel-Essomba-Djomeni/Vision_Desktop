@@ -31,6 +31,9 @@
             <DataTemplate DataType="{x:Type vm:ShortlistPlayerDialogViewModel}"><views:ShortlistPlayerDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlayerShortlistDialogViewModel}"><views:PlayerShortlistDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:AboutDialogViewModel}"><views:AboutDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ChangePasswordDialogViewModel}"><views:ChangePasswordDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:UsersViewModel}"><views:UsersView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:MySpaceViewModel}"><views:MySpaceView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>

@@ -1,6 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Vision.Application.Scoring;
+using Vision.Application.Security;
 using Vision.Desktop.Services;
+using Vision.Domain.Enums;
 
 namespace Vision.Desktop.ViewModels;
 
@@ -10,6 +13,7 @@ public partial class MainViewModel : ObservableObject
     private readonly ISessionService _session;
     private readonly IAlertService _alerts;
     private readonly IDialogService _dialogs;
+    private readonly IPermissionService _permissions;
 
     [ObservableProperty] private ViewModelBase? _currentViewModel;
     [ObservableProperty] private string _currentKey = "";
@@ -17,8 +21,20 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isLoggedIn;
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private string _userName = "";
-    [ObservableProperty] private string _userRole = "";
+    [ObservableProperty] private string _userRoleLabel = "";
     [ObservableProperty] private string _userInitials = "";
+
+    [ObservableProperty] private bool _showPlayers;
+    [ObservableProperty] private bool _showTalents;
+    [ObservableProperty] private bool _showCompare;
+    [ObservableProperty] private bool _showCareer;
+    [ObservableProperty] private bool _showMedical;
+    [ObservableProperty] private bool _showMatches;
+    [ObservableProperty] private bool _showShortlists;
+    [ObservableProperty] private bool _showReports;
+    [ObservableProperty] private bool _showUsers;
+    [ObservableProperty] private bool _showSettings;
+    [ObservableProperty] private bool _isPlayerRole;
 
     public event EventHandler? FocusSearchRequested;
 
@@ -26,15 +42,18 @@ public partial class MainViewModel : ObservableObject
     {
         ["dashboard"] = "Tableau de bord", ["players"] = "Joueurs", ["talents"] = "Détection de talents",
         ["compare"] = "Comparateur", ["career"] = "Carrière", ["medical"] = "Médical", ["matches"] = "Matchs",
-        ["shortlists"] = "Shortlists", ["reports"] = "Rapports", ["settings"] = "Paramètres"
+        ["shortlists"] = "Shortlists", ["reports"] = "Rapports", ["settings"] = "Paramètres",
+        ["users"] = "Utilisateurs", ["my-space"] = "Mon espace", ["my-matches"] = "Mes matchs", ["my-goals"] = "Mes objectifs"
     };
 
-    public MainViewModel(INavigationService nav, ISessionService session, IAlertService alerts, IDialogService dialogs)
+    public MainViewModel(INavigationService nav, ISessionService session, IAlertService alerts, IDialogService dialogs,
+        IPermissionService permissions)
     {
         _dialogs = dialogs;
         _nav = nav;
         _session = session;
         _alerts = alerts;
+        _permissions = permissions;
         _nav.CurrentChanged += (_, _) => CurrentViewModel = _nav.Current;
         _session.Changed += (_, _) => OnSessionChanged();
         _alerts.Changed += (_, _) => AlertCount = _alerts.Count;
@@ -48,18 +67,45 @@ public partial class MainViewModel : ObservableObject
         if (user == null)
         {
             CurrentKey = "";
-            UserName = UserRole = UserInitials = "";
+            UserName = UserRoleLabel = UserInitials = "";
+            ResetMenu();
             _alerts.Set(0);
             _nav.NavigateTo<LoginViewModel>();
             return;
         }
+
         UserName = user.DisplayName;
-        UserRole = user.Role == Domain.Enums.UserRole.Admin ? "Administrateur" : "Scout";
+        UserRoleLabel = Labels.RoleLabel(user.Role);
         UserInitials = Mappers.Initials(user.DisplayName);
-        Navigate("dashboard");
+        ApplyMenu(user.Role);
+        Navigate(DefaultKey(user.Role));
     }
 
-    // Les ecrans reels remplacent PlaceholderViewModel phase apres phase
+    private void ApplyMenu(UserRole role)
+    {
+        var menu = MenuProvider.GetMenu(role, _permissions);
+        var keys = menu.Select(m => m.Key).ToHashSet();
+        IsPlayerRole = role == UserRole.Player;
+        ShowPlayers = keys.Contains("players");
+        ShowTalents = keys.Contains("talents");
+        ShowCompare = keys.Contains("compare");
+        ShowCareer = keys.Contains("career");
+        ShowMedical = keys.Contains("medical");
+        ShowMatches = keys.Contains("matches");
+        ShowShortlists = keys.Contains("shortlists");
+        ShowReports = keys.Contains("reports");
+        ShowUsers = keys.Contains("users");
+        ShowSettings = keys.Contains("settings");
+    }
+
+    private void ResetMenu()
+    {
+        IsPlayerRole = ShowPlayers = ShowTalents = ShowCompare = ShowCareer = ShowMedical =
+            ShowMatches = ShowShortlists = ShowReports = ShowUsers = ShowSettings = false;
+    }
+
+    private static string DefaultKey(UserRole role) => role == UserRole.Player ? "my-space" : "dashboard";
+
     [RelayCommand]
     private void Navigate(string key)
     {
@@ -73,6 +119,7 @@ public partial class MainViewModel : ObservableObject
                 _nav.NavigateTo<PlayersViewModel>();
                 break;
             case "matches":
+            case "my-matches":
                 _nav.NavigateTo<MatchesViewModel>();
                 break;
             case "talents":
@@ -82,6 +129,7 @@ public partial class MainViewModel : ObservableObject
                 _nav.NavigateTo<ComparisonViewModel>();
                 break;
             case "career":
+            case "my-goals":
                 _nav.NavigateTo<CareerViewModel>();
                 break;
             case "medical":
@@ -93,8 +141,14 @@ public partial class MainViewModel : ObservableObject
             case "reports":
                 _nav.NavigateTo<ReportsViewModel>();
                 break;
+            case "users":
+                _nav.NavigateTo<UsersViewModel>();
+                break;
             case "settings":
                 _nav.NavigateTo<SettingsViewModel>();
+                break;
+            case "my-space":
+                _nav.NavigateTo<MySpaceViewModel>();
                 break;
             default:
                 _nav.NavigateTo<PlaceholderViewModel>(Titles.GetValueOrDefault(key, key));
@@ -103,6 +157,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand] private void Logout() => _session.SetUser(null);
+
     [RelayCommand]
     private async Task NewPlayerAsync()
     {
@@ -112,8 +167,10 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void Search()
     {
+        if (_session is not ICurrentUserContext ctx || !ctx.Can(Permission.ViewAllPlayers)) return;
         CurrentKey = "players";
         _nav.NavigateTo<PlayersViewModel>(SearchText);
     }
+
     [RelayCommand] private void FocusSearch() => FocusSearchRequested?.Invoke(this, EventArgs.Empty);
 }

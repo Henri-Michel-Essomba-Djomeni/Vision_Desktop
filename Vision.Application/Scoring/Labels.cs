@@ -48,4 +48,22 @@ public static class Labels
         Domain.Enums.Recommendation.Observe => "Observer", Domain.Enums.Recommendation.Discard => "Écarter",
         _ => "Compléter les données"
     };
+
+    public static string RoleLabel(UserRole role) => role switch
+    {
+        UserRole.Admin => "Administrateur",
+        UserRole.President => "Président",
+        UserRole.VicePresident => "Vice-président",
+        UserRole.HeadCoach => "Entraîneur principal",
+        UserRole.GoalkeeperCoach => "Entraîneur des gardiens",
+        UserRole.DefenderCoach => "Entraîneur des défenseurs",
+        UserRole.MidfieldCoach => "Entraîneur du milieu",
+        UserRole.AttackerCoach => "Entraîneur des attaquants",
+        UserRole.FitnessCoach => "Préparateur physique",
+        UserRole.Doctor => "Médecin",
+        UserRole.Scout => "Recruteur",
+        UserRole.Analyst => "Analyste",
+        UserRole.Player => "Joueur",
+        _ => role.ToString()
+    };
 }

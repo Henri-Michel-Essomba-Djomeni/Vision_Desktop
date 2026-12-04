@@ -40,36 +40,65 @@
 
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Tableau de bord" Tag="{StaticResource Icon.Dashboard}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="dashboard"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=dashboard}"/>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Joueurs" Tag="{StaticResource Icon.Players}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="players"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=players}"/>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Détection de talents" Tag="{StaticResource Icon.Target}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="talents"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=talents}"/>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Comparateur" Tag="{StaticResource Icon.Compare}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="compare"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=compare}"/>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Carrière" Tag="{StaticResource Icon.Career}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="career"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=career}"/>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Médical" Tag="{StaticResource Icon.Medical}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="medical"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=medical}"/>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Matchs" Tag="{StaticResource Icon.Matches}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="matches"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=matches}"/>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Shortlists" Tag="{StaticResource Icon.Shortlist}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="shortlists"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=shortlists}"/>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Rapports" Tag="{StaticResource Icon.Reports}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="reports"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=reports}"/>
-                        <RadioButton Style="{StaticResource NavButton}" Content="Paramètres" Tag="{StaticResource Icon.Settings}"
-                                     Command="{Binding NavigateCommand}" CommandParameter="settings"
-                                     IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=settings}"/>
+                        <!-- Menu joueur -->
+                        <StackPanel Visibility="{Binding IsPlayerRole, Converter={StaticResource BoolToVis}}">
+                            <RadioButton Style="{StaticResource NavButton}" Content="Mon espace" Tag="{StaticResource Icon.Dashboard}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="my-space"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=my-space}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Mes matchs" Tag="{StaticResource Icon.Matches}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="my-matches"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=my-matches}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Mes objectifs" Tag="{StaticResource Icon.Career}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="my-goals"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=my-goals}"/>
+                        </StackPanel>
+
+                        <!-- Menu staff -->
+                        <StackPanel Visibility="{Binding IsPlayerRole, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                            <RadioButton Style="{StaticResource NavButton}" Content="Tableau de bord" Tag="{StaticResource Icon.Dashboard}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="dashboard"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=dashboard}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Joueurs" Tag="{StaticResource Icon.Players}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="players"
+                                         Visibility="{Binding ShowPlayers, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=players}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Détection de talents" Tag="{StaticResource Icon.Target}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="talents"
+                                         Visibility="{Binding ShowTalents, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=talents}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Comparateur" Tag="{StaticResource Icon.Compare}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="compare"
+                                         Visibility="{Binding ShowCompare, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=compare}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Carrière" Tag="{StaticResource Icon.Career}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="career"
+                                         Visibility="{Binding ShowCareer, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=career}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Médical" Tag="{StaticResource Icon.Medical}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="medical"
+                                         Visibility="{Binding ShowMedical, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=medical}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Matchs" Tag="{StaticResource Icon.Matches}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="matches"
+                                         Visibility="{Binding ShowMatches, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=matches}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Shortlists" Tag="{StaticResource Icon.Shortlist}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="shortlists"
+                                         Visibility="{Binding ShowShortlists, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=shortlists}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Rapports" Tag="{StaticResource Icon.Reports}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="reports"
+                                         Visibility="{Binding ShowReports, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=reports}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Utilisateurs" Tag="{StaticResource Icon.Users}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="users"
+                                         Visibility="{Binding ShowUsers, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=users}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Paramètres" Tag="{StaticResource Icon.Settings}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="settings"
+                                         Visibility="{Binding ShowSettings, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=settings}"/>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -82,8 +111,10 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding UserRole}" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding UserName}"/>
+                            <TextBlock Text="{Binding UserRoleLabel}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"
+                                       ToolTip="{Binding UserRoleLabel}"/>
                         </StackPanel>
                         <Button Grid.Column="2" Style="{StaticResource IconButton}" Command="{Binding LogoutCommand}" ToolTip="Déconnexion">
                             <Path Data="{StaticResource Icon.Logout}" Style="{StaticResource IconPath}"/>

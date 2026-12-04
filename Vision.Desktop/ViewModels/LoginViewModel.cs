@@ -10,11 +10,13 @@ public partial class LoginViewModel : ViewModelBase
 {
     private readonly IAuthService _auth;
     private readonly ISessionService _session;
+    private readonly IDialogService _dialogs;
 
-    public LoginViewModel(IAuthService auth, ISessionService session)
+    public LoginViewModel(IAuthService auth, ISessionService session, IDialogService dialogs)
     {
         _auth = auth;
         _session = session;
+        _dialogs = dialogs;
     }
 
     [ObservableProperty] private string _username = "";
@@ -44,6 +46,19 @@ public partial class LoginViewModel : ViewModelBase
                 ErrorMessage = "Identifiant ou mot de passe incorrect.";
                 return;
             }
+
+            // Changement obligatoire avant d'acceder a l'application
+            if (user.MustChangePassword)
+            {
+                var changed = await _dialogs.ShowDialogAsync<ChangePasswordDialogViewModel>((user.Id, password));
+                if (!changed)
+                {
+                    ErrorMessage = "Le changement de mot de passe est obligatoire pour continuer.";
+                    return;
+                }
+                user.MustChangePassword = false;
+            }
+
             box?.Clear();
             Username = "";
             _session.SetUser(user);

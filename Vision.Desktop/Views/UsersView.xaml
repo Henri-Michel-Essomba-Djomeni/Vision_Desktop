@@ -1,0 +1,116 @@
+<UserControl x:Class="Vision.Desktop.Views.UsersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <Grid Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Utilisateurs" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Gestion des comptes, rôles et accès." Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0"/>
+                </StackPanel>
+                <Button Style="{StaticResource GhostButton}" Content="Actualiser" HorizontalAlignment="Right"
+                        VerticalAlignment="Top" Command="{Binding LoadCommand}"/>
+            </Grid>
+
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap"
+                       Margin="0,0,0,8" Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Success}" TextWrapping="Wrap"
+                       Margin="0,0,0,8">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StatusMessage}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Table utilisateurs -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Comptes" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                        <DataGrid ItemsSource="{Binding Users}" SelectedItem="{Binding SelectedUser}"
+                                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                  HeadersVisibility="Column" GridLinesVisibility="None"
+                                  Background="Transparent" BorderThickness="0" RowHeaderWidth="0"
+                                  MinHeight="280">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Identifiant" Binding="{Binding Username}" Width="*"/>
+                                <DataGridTextColumn Header="Nom" Binding="{Binding DisplayName}" Width="*"/>
+                                <DataGridTextColumn Header="Rôle" Binding="{Binding RoleLabel}" Width="*"/>
+                                <DataGridTextColumn Header="Joueur lié" Binding="{Binding PlayerName}" Width="*"/>
+                                <DataGridCheckBoxColumn Header="Actif" Binding="{Binding IsActive}" Width="70"/>
+                                <DataGridTextColumn Header="Dernière connexion" Binding="{Binding LastLogin}" Width="140"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Actions -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="Créer un utilisateur" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                            <TextBlock Text="Identifiant" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding NewUsername, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Nom affiché" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding NewDisplayName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Mot de passe (8+ caractères)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding NewPassword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Rôle" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <ComboBox ItemsSource="{Binding Roles}" SelectedValuePath="Role" DisplayMemberPath="Label"
+                                      SelectedValue="{Binding NewRole}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Joueur lié (rôle Joueur)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <ComboBox ItemsSource="{Binding PlayerOptions}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                                      SelectedValue="{Binding NewPlayerId}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Email (optionnel)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding NewEmail, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Téléphone (optionnel)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding NewPhone, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="Créer" Command="{Binding CreateCommand}" HorizontalAlignment="Left"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="Utilisateur sélectionné" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                            <TextBlock Text="{Binding SelectedUser.DisplayName, TargetNullValue=Aucun utilisateur sélectionné}" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding SelectedUser.Username}" Style="{StaticResource Caption}" Margin="0,2,0,12"/>
+
+                            <TextBlock Text="Rôle" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <ComboBox ItemsSource="{Binding Roles}" SelectedValuePath="Role" DisplayMemberPath="Label"
+                                      SelectedValue="{Binding EditRole}" Margin="0,0,0,8"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Modifier le rôle" Command="{Binding ChangeRoleCommand}" Margin="0,0,0,12"/>
+
+                            <TextBlock Text="Joueur lié (rôle Joueur)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <ComboBox ItemsSource="{Binding PlayerOptions}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                                      SelectedValue="{Binding EditPlayerId}" Margin="0,0,0,8"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Lier le joueur" Command="{Binding LinkPlayerCommand}" Margin="0,0,0,12"/>
+
+                            <Button Style="{StaticResource GhostButton}" Content="Activer / Désactiver" Command="{Binding ToggleActiveCommand}" Margin="0,0,0,12"/>
+
+                            <TextBlock Text="Nouveau mot de passe (8+ caractères)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                            <TextBox Text="{Binding ResetPassword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Réinitialiser le mot de passe" Command="{Binding ResetPasswordCommand}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -13,7 +13,7 @@
             <Grid Margin="0,0,0,20">
                 <StackPanel>
                     <TextBlock Text="Tableau de bord" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="{Binding Greeting}" Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0"/>
+                    <TextBlock Text="{Binding DashboardSubtitle}" Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0"/>
                 </StackPanel>
                 <TextBlock Text="Chargement…" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center"
                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
@@ -41,7 +41,7 @@
                 <controls:KpiCard Grid.Column="2" Title="Talents détectés" Value="{Binding TalentsText}"
                                   Subtitle="Pépites et élites confirmés"
                                   Icon="{StaticResource Icon.Target}" AccentBrush="{StaticResource Brush.Primary}"/>
-                <controls:KpiCard Grid.Column="4" Title="Joueurs suivis" Value="{Binding TrackedText}"
+                <controls:KpiCard Grid.Column="4" Title="Joueurs suivis" Value="{Binding TrackedText}" Visibility="{Binding ShowPlayersKpi, Converter={StaticResource BoolToVis}}"
                                   Subtitle="Profils actifs dans la base"
                                   Icon="{StaticResource Icon.Players}" AccentBrush="{StaticResource Brush.Accent}"/>
             </Grid>
@@ -52,13 +52,13 @@
                     <ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="16"/><ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <controls:KpiCard Grid.Column="0" Title="Blessures actives" Value="{Binding InjuriesText}"
+                <controls:KpiCard Grid.Column="0" Title="Blessures actives" Value="{Binding InjuriesText}" Visibility="{Binding ShowMedicalKpi, Converter={StaticResource BoolToVis}}"
                                   Subtitle="Joueurs actuellement indisponibles"
                                   Icon="{StaticResource Icon.Medical}" AccentBrush="{StaticResource Brush.Pink}"/>
                 <controls:KpiCard Grid.Column="2" Title="Joueurs à risque élevé" Value="{Binding HighRiskText}"
                                   Subtitle="Risque de blessure supérieur au seuil"
                                   Icon="{StaticResource Icon.Alert}" AccentBrush="{StaticResource Brush.Warning}"/>
-                <controls:KpiCard Grid.Column="4" Title="Actions ouvertes" Value="{Binding ActionsText}"
+                <controls:KpiCard Grid.Column="4" Title="Actions ouvertes" Value="{Binding ActionsText}" Visibility="{Binding ShowContractsKpi, Converter={StaticResource BoolToVis}}"
                                   Subtitle="{Binding ActionsSubtitle}"
                                   Icon="{StaticResource Icon.Calendar}" AccentBrush="{StaticResource Brush.Accent}"/>
             </Grid>
@@ -71,7 +71,7 @@
                     <controls:TrendChart Points="{Binding Trend}" Height="270"/>
                 </controls:SectionCard>
 
-                <controls:SectionCard Grid.Column="2" Title="Top talents">
+                <controls:SectionCard Grid.Column="2" Title="Top talents" Visibility="{Binding ShowTopTalents, Converter={StaticResource BoolToVis}}">
                     <ItemsControl ItemsSource="{Binding TopTalents}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -104,7 +104,7 @@
             </Grid>
 
             <!-- Ligne 4 : alertes -->
-            <controls:SectionCard Title="Alertes">
+            <controls:SectionCard Title="Alertes" Visibility="{Binding ShowAlerts, Converter={StaticResource BoolToVis}}">
                 <controls:SectionCard.HeaderActions>
                     <controls:Badge Text="{Binding Alerts.Count}" Kind="Warning"/>
                 </controls:SectionCard.HeaderActions>

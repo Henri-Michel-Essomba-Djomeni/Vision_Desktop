@@ -59,6 +59,9 @@ public partial class App : System.Windows.Application
                 services.AddTransient<ShortlistPlayerDialogViewModel>();
                 services.AddTransient<PlayerShortlistDialogViewModel>();
                 services.AddTransient<AboutDialogViewModel>();
+                services.AddTransient<ChangePasswordDialogViewModel>();
+                services.AddTransient<UsersViewModel>();
+                services.AddTransient<MySpaceViewModel>();
                 services.AddTransient<ReportsViewModel>();
                 services.AddTransient<SettingsViewModel>();
                 services.AddTransient<PlaceholderViewModel>();
