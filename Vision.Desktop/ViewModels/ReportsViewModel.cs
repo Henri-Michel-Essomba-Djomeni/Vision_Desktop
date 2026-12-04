@@ -107,7 +107,7 @@ public partial class ReportsViewModel : ViewModelBase
             if (RadarAxes.Count > 0 && RadarSeries.Count > 0) png = _radar.RenderPng(RadarAxes, RadarSeries);
             var author = _session.CurrentUser?.DisplayName ?? "Système";
             await _reports.ExportPlayerPdfAsync(SelectedPlayerOption.Value, path, png, author);
-            _dialogs.ShowMessage("Export PDF", $"Rapport enregistré :\n{path}");
+            _dialogs.ShowExportResult("Export PDF", path);
         }
         catch (Exception ex)
         {
@@ -127,7 +127,7 @@ public partial class ReportsViewModel : ViewModelBase
         try
         {
             await _reports.ExportPlayersCsvAsync(_allPlayers, path);
-            _dialogs.ShowMessage("Export CSV", $"Liste enregistrée :\n{path}");
+            _dialogs.ShowExportResult("Export CSV", path);
         }
         catch (Exception ex)
         {

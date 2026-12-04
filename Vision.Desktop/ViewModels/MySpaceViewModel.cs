@@ -96,20 +96,10 @@ public partial class MySpaceViewModel : ViewModelBase
             ProfileKind = Mappers.ProfileKind(s.Profile);
             Archetype = s.Archetype;
             Confidence = s.Confidence * 100;
-            ConfidenceText = $"{Math.Round(s.Confidence * 100)} %";
+            ConfidenceText = Mappers.ConfidenceText(s.Confidence);
             InjuryRisk = s.InjuryRisk;
-            InjuryRiskKind = s.RiskLevel switch
-            {
-                RiskLevel.High => BadgeKind.Danger,
-                RiskLevel.Moderate => BadgeKind.Warning,
-                _ => BadgeKind.Success
-            };
-            InjuryRiskText = s.RiskLevel switch
-            {
-                RiskLevel.High => "Élevé",
-                RiskLevel.Moderate => "Modéré",
-                _ => "Faible"
-            };
+            InjuryRiskKind = Mappers.RiskKind(s.RiskLevel);
+            InjuryRiskText = Mappers.RiskShortText(s.RiskLevel);
 
             RadarAxes = data.Attributes.Select(a => Labels.Attribute(a.Key)).ToList();
             RadarSeries =

@@ -126,20 +126,13 @@ public partial class PlayerProfileViewModel : ViewModelBase
         ProfileKind = Mappers.ProfileKind(s.Profile);
         Archetype = s.Archetype;
         RecommendationText = Labels.Recommendation(s.Recommendation);
-        RecommendationKind = s.Recommendation switch
-        {
-            Recommendation.Recruit => BadgeKind.Success,
-            Recommendation.FollowClosely => BadgeKind.Info,
-            Recommendation.Observe => BadgeKind.Warning,
-            Recommendation.Discard => BadgeKind.Danger,
-            _ => BadgeKind.Neutral
-        };
+        RecommendationKind = Mappers.RecommendationKind(s.Recommendation);
         Confidence = s.Confidence * 100;
-        ConfidenceText = $"{Math.Round(s.Confidence * 100)} %";
+        ConfidenceText = Mappers.ConfidenceText(s.Confidence);
         LowConfidence = s.Confidence < 0.5;
         InjuryRisk = s.InjuryRisk;
-        InjuryRiskText = s.RiskLevel switch { RiskLevel.High => "Élevé", RiskLevel.Moderate => "Modéré", _ => "Faible" };
-        InjuryRiskKind = s.RiskLevel switch { RiskLevel.High => BadgeKind.Danger, RiskLevel.Moderate => BadgeKind.Warning, _ => BadgeKind.Success };
+        InjuryRiskText = Mappers.RiskShortText(s.RiskLevel);
+        InjuryRiskKind = Mappers.RiskKind(s.RiskLevel);
 
         RadarAxes = RadarProfile.Axes(p.PrimaryPosition);
         RadarSeries = new List<RadarSeries>
@@ -265,7 +258,7 @@ public partial class PlayerProfileViewModel : ViewModelBase
                 : null;
             await _reports.ExportPlayerPdfAsync(_playerId, path, png,
                 _session.CurrentUser?.DisplayName ?? "Système");
-            _dialogs.ShowMessage("Export PDF", $"Rapport enregistré :\n{path}");
+            _dialogs.ShowExportResult("Export PDF", path);
         }
         catch (Exception ex) { _dialogs.ShowMessage("Export PDF", "Export impossible : " + ex.Message); }
     }

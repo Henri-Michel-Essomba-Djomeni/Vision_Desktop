@@ -2,17 +2,14 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
+using Vision.Desktop.ViewModels;
 
 namespace Vision.Desktop.Converters;
 
 public static class ScoreBrush
 {
-    // < 50 rouge ; 50-64 orange ; 65-79 bleu ; >= 80 vert
-    public static Brush For(double score)
-    {
-        string key = score < 50 ? "Brush.Danger" : score < 65 ? "Brush.Warning" : score < 80 ? "Brush.Accent" : "Brush.Primary";
-        return System.Windows.Application.Current?.TryFindResource(key) as Brush ?? Brushes.Gray;
-    }
+    // Source unique : <50 rouge, 50-64 orange, 65-79 bleu, >=80 vert
+    public static Brush For(double score) => Mappers.BrushFor(Mappers.ScoreKind(score));
 }
 
 public class ScoreToBrushConverter : IValueConverter

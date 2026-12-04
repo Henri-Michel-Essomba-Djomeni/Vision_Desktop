@@ -4,7 +4,7 @@ using System.Windows.Media;
 
 namespace Vision.Desktop.Controls;
 
-public enum BadgeKind { Success, Warning, Danger, Info, Neutral }
+public enum BadgeKind { Success, Warning, Danger, Info, InfoLight, Neutral }
 
 public partial class Badge : UserControl
 {
@@ -22,15 +22,19 @@ public partial class Badge : UserControl
     {
         if (Label == null) return;
         Label.Text = Text;
-        var (bg, fg) = Kind switch
+        // Couleurs alignees sur la table semantique du theme
+        var (bg, fg, glyph) = Kind switch
         {
-            BadgeKind.Success => ("#2222C55E", "#22C55E"),
-            BadgeKind.Warning => ("#22F59E0B", "#F59E0B"),
-            BadgeKind.Danger => ("#22EF4444", "#EF4444"),
-            BadgeKind.Info => ("#223B82F6", "#60A5FA"),
-            _ => ("#2A8A9AB8", "#B6C2D9")
+            BadgeKind.Success => ("#2A22C55E", "#4ADE80", "●"),
+            BadgeKind.Warning => ("#2AF59E0B", "#FBBF24", "▲"),
+            BadgeKind.Danger => ("#2AEF4444", "#F87171", "■"),
+            BadgeKind.Info => ("#2A3B82F6", "#93C5FD", "●"),
+            BadgeKind.InfoLight => ("#2293C5FD", "#BFDBFE", "●"),
+            _ => ("#338A9AB8", "#D2DCEE", "●")
         };
         Pill.Background = (Brush)new BrushConverter().ConvertFromString(bg)!;
         Label.Foreground = (Brush)new BrushConverter().ConvertFromString(fg)!;
+        Glyph.Text = glyph;
+        Glyph.Foreground = (Brush)new BrushConverter().ConvertFromString(fg)!;
     }
 }

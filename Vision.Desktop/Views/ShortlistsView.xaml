@@ -47,10 +47,10 @@
                                                 <TextBlock Text="{Binding AddedText}" Style="{StaticResource Caption}" Margin="0,3,0,0"/>
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Button Style="{StaticResource RowButton}" Content="Fiche"
+                                                <Button Style="{StaticResource LinkButton}" Content="Fiche"
                                                         Command="{Binding DataContext.OpenPlayerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding PlayerId}"/>
-                                                <Button Style="{StaticResource RowButton}" Content="Retirer" Margin="6,0,0,0"
+                                                <Button Style="{StaticResource LinkButton}" Content="Retirer" Margin="6,0,0,0"
                                                         Command="{Binding DataContext.RemovePlayerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding PlayerId}"/>
                                             </StackPanel>

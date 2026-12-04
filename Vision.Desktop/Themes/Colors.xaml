@@ -12,6 +12,7 @@
     <Color x:Key="Color.PrimaryTint">#123524</Color>
     <Color x:Key="Color.OnPrimary">#06210F</Color>
     <Color x:Key="Color.Accent">#3B82F6</Color>
+    <Color x:Key="Color.InfoLight">#93C5FD</Color>
     <Color x:Key="Color.Pink">#E11D74</Color>
     <Color x:Key="Color.Warning">#F59E0B</Color>
     <Color x:Key="Color.Danger">#EF4444</Color>
@@ -28,7 +29,7 @@
     <SolidColorBrush x:Key="Brush.PrimaryTint" Color="{StaticResource Color.PrimaryTint}"/>
     <SolidColorBrush x:Key="Brush.OnPrimary" Color="{StaticResource Color.OnPrimary}"/>
     <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}"/>
-    <SolidColorBrush x:Key="Brush.Pink" Color="{StaticResource Color.Pink}"/>
+    <SolidColorBrush x:Key="Brush.InfoLight" Color="{StaticResource Color.InfoLight}"/>    <SolidColorBrush x:Key="Brush.Pink" Color="{StaticResource Color.Pink}"/>
     <SolidColorBrush x:Key="Brush.Warning" Color="{StaticResource Color.Warning}"/>
     <SolidColorBrush x:Key="Brush.Danger" Color="{StaticResource Color.Danger}"/>
 

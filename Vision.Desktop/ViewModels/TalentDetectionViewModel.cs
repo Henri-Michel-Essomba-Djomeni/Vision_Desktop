@@ -12,7 +12,7 @@ namespace Vision.Desktop.ViewModels;
 
 public record TalentResultRow(int Rank, Guid PlayerId, string Initials, string FullName, string AgeText,
     string PositionText, double TalentScore, string ProfileText, BadgeKind ProfileKind, string Archetype,
-    string RecommendationText, string JustificationText, string RiskText);
+    string RecommendationText, BadgeKind RecommendationKind, string JustificationText, string RiskText, BadgeKind RiskKind);
 
 public partial class TalentDetectionViewModel : ViewModelBase
 {
@@ -70,16 +70,11 @@ public partial class TalentDetectionViewModel : ViewModelBase
             {
                 var s = r.Score;
                 var justification = string.Join(" ", s.Justification.Take(2).Select(j => j.Text));
-                var risk = s.RiskLevel switch
-                {
-                    RiskLevel.High => "Risque élevé",
-                    RiskLevel.Moderate => "Risque modéré",
-                    _ => "Risque faible"
-                };
                 Results.Add(new TalentResultRow(r.Rank, r.Player.Id, Mappers.Initials(r.Player.FullName),
                     r.Player.FullName, $"{r.Player.Age(DateTime.Today)} ans", Labels.Position(r.Player.PrimaryPosition),
                     s.TalentScore, Labels.Profile(s.Profile), Mappers.ProfileKind(s.Profile), s.Archetype,
-                    Labels.Recommendation(s.Recommendation), justification, risk));
+                    Labels.Recommendation(s.Recommendation), Mappers.RecommendationKind(s.Recommendation),
+                    justification, Mappers.RiskText(s.RiskLevel), Mappers.RiskKind(s.RiskLevel)));
             }
             CountText = $"{Results.Count} joueur(s) correspondant aux critères";
             ErrorText = "";

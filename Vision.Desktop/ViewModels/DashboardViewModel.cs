@@ -97,13 +97,8 @@ public partial class DashboardViewModel : ViewModelBase
             HighRiskText = HighRiskPlayers.ToString();
             ActionsText = (ExpiringContracts + OpenGoals).ToString();
             ActionsSubtitle = $"{ExpiringContracts} contrat(s) à renouveler · {OpenGoals} objectif(s) ouvert(s)";
-            (AverageLabel, AverageKind) = AverageScore switch
-            {
-                >= 80 => ("Excellent", BadgeKind.Success),
-                >= 65 => ("Bon", BadgeKind.Info),
-                >= 50 => ("Moyen", BadgeKind.Warning),
-                _ => ("À renforcer", BadgeKind.Danger)
-            };
+            AverageLabel = Mappers.ScoreText(AverageScore);
+            AverageKind = Mappers.ScoreKind(AverageScore);
             AverageHint = $"Basé sur {PlayersTracked} joueur(s) suivi(s).";
 
             TopTalents.Clear();

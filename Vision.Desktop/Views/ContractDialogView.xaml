@@ -1,6 +1,7 @@
 <UserControl x:Class="Vision.Desktop.Views.ContractDialogView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls">
     <StackPanel Width="480" Margin="24">
         <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" Margin="0,0,0,16"/>
         <TextBlock Text="Club *" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
@@ -9,22 +10,22 @@
         <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="Début" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                <DatePicker Style="{StaticResource DarkDatePicker}" SelectedDate="{Binding StartDate}"/>
+                <TextBlock Text="DÃ©but" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                <controls:DateField SelectedDate="{Binding StartDate}"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
                 <TextBlock Text="Fin" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                <DatePicker Style="{StaticResource DarkDatePicker}" SelectedDate="{Binding EndDate}"/>
+                <controls:DateField SelectedDate="{Binding EndDate}"/>
             </StackPanel>
         </Grid>
         <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="Salaire annuel (€)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                <TextBlock Text="Salaire annuel (â‚¬)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
                 <TextBox Style="{StaticResource TextInput}" Text="{Binding AnnualSalary, UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
-                <TextBlock Text="Clause de libération (€)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                <TextBlock Text="Clause de libÃ©ration (â‚¬)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
                 <TextBox Style="{StaticResource TextInput}" Text="{Binding ReleaseClause, UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel>
         </Grid>

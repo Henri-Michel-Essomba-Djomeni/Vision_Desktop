@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Windows;
+using System.Windows.Markup;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -16,6 +18,16 @@ namespace Vision.Desktop;
 public partial class App : System.Windows.Application
 {
     private IHost? _host;
+
+    // Culture fr-FR avant la creation du premier FrameworkElement
+    static App()
+    {
+        var fr = CultureInfo.GetCultureInfo("fr-FR");
+        CultureInfo.DefaultThreadCurrentCulture = fr;
+        CultureInfo.DefaultThreadCurrentUICulture = fr;
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(XmlLanguage.GetLanguage("fr-FR")));
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {

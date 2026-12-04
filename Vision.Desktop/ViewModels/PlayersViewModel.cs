@@ -116,7 +116,7 @@ public partial class PlayersViewModel : ViewModelBase
                 Items.Add(new PlayerRow(i.Id, Mappers.Initials(i.FullName), i.FullName, i.Age, Labels.Position(i.Position),
                     i.ClubName, FootText(i.Foot), i.TalentScore, Math.Round(i.TalentScore).ToString("0"),
                     Mappers.ProfileText(i.Profile), Mappers.ProfileKind(i.Profile),
-                    StatusText(i.Status), StatusKind(i.Status)));
+                    StatusText(i.Status), Mappers.PlayerStatusKind(i.Status)));
             Count = Items.Count;
             CountText = Count == 1 ? "1 joueur" : $"{Count} joueurs";
         }

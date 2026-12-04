@@ -1,7 +1,11 @@
 <UserControl x:Class="Vision.Desktop.Views.MedicalView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:controls="clr-namespace:Vision.Desktop.Controls">
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="28,22,28,28">
             <TextBlock Text="Médical" Style="{StaticResource PageTitle}" Margin="0,0,0,4"/>
@@ -31,6 +35,10 @@
 
                 <StackPanel>
                     <TextBlock Text="Blessures actives" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                    <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10"
+                            Visibility="{Binding HasActiveInjuries, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                        <TextBlock Text="Aucune blessure active." Style="{StaticResource Caption}"/>
+                    </Border>
                     <ItemsControl ItemsSource="{Binding Active}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -83,11 +91,12 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="{Binding PlayerName}" FontWeight="SemiBold"/>
-                                            <ProgressBar Value="{Binding Risk}" Maximum="100" Height="6" Margin="0,6,0,0"/>
+                                            <ProgressBar Value="{Binding Risk}" Maximum="100" Height="6" Margin="0,6,0,0"
+                                                         Foreground="{Binding RiskBrush}"/>
                                         </StackPanel>
                                         <controls:Badge Text="{Binding RiskText}" Kind="{Binding RiskKind}" Grid.Column="1"
                                                         VerticalAlignment="Top"/>
-                                        <Button Style="{StaticResource RowButton}" Content="Fiche" Grid.Column="1"
+                                        <Button Style="{StaticResource LinkButton}" Content="Fiche" Grid.Column="1"
                                                 VerticalAlignment="Bottom" Margin="0,8,0,0"
                                                 Command="{Binding DataContext.OpenPlayerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding PlayerId}"/>

@@ -1,0 +1,26 @@
+<UserControl x:Class="Vision.Desktop.Controls.DateField"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root" MinWidth="150">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBox x:Name="Input" MinWidth="120"
+                 Text="{Binding DisplayText, ElementName=Root, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 ToolTip="Saisir une date au format jj/MM/aaaa" KeyDown="Input_KeyDown"/>
+        <Button x:Name="OpenCalendar" Grid.Column="1" Width="32" Height="32" Margin="4,0,0,0"
+                Style="{StaticResource IconButton}" ToolTip="Choisir une date" Click="OpenCalendar_Click">
+            <Path Data="{StaticResource Icon.Calendar}" Style="{StaticResource IconPath}" Width="16" Height="16"/>
+        </Button>
+        <Popup x:Name="CalendarPopup" Placement="Bottom" PlacementTarget="{Binding ElementName=Input}"
+               StaysOpen="False" AllowsTransparency="True" PopupAnimation="Slide">
+            <Border Background="{StaticResource Brush.Surface2}" BorderBrush="{StaticResource Brush.Border}"
+                    BorderThickness="1" CornerRadius="8" Padding="6" Margin="0,4,0,0">
+                <Calendar x:Name="Picker" Style="{StaticResource DarkCalendar}" Language="fr-FR"
+                          SelectedDate="{Binding SelectedDate, ElementName=Root, Mode=TwoWay}"
+                          SelectedDatesChanged="Picker_SelectedDatesChanged"/>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

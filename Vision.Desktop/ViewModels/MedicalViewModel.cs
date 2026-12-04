@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vision.Application.Abstractions;
@@ -13,7 +14,7 @@ namespace Vision.Desktop.ViewModels;
 
 public record InjuryRow(Guid Id, Guid PlayerId, string PlayerName, string Type, string BodyPart,
     string SeverityText, BadgeKind SeverityKind, string DateText, string StatusText, BadgeKind StatusKind);
-public record RiskRow(Guid PlayerId, string PlayerName, double Risk, string RiskText, BadgeKind RiskKind);
+public record RiskRow(Guid PlayerId, string PlayerName, double Risk, string RiskText, BadgeKind RiskKind, Brush RiskBrush);
 
 public partial class MedicalViewModel : ViewModelBase
 {
@@ -31,6 +32,7 @@ public partial class MedicalViewModel : ViewModelBase
     }
 
     [ObservableProperty] private Option<Guid>? _selectedPlayerOption;
+    [ObservableProperty] private bool _hasActiveInjuries;
     [ObservableProperty] private string _countText = "";
     [ObservableProperty] private string _errorText = "";
 
@@ -66,18 +68,23 @@ public partial class MedicalViewModel : ViewModelBase
         {
             Active.Clear();
             foreach (var i in await _injuries.GetActiveAsync(id.Value)) Active.Add(ToRow(i, true));
+            HasActiveInjuries = Active.Count > 0;
             History.Clear();
             foreach (var i in await _injuries.GetHistoryAsync(id.Value)) History.Add(ToRow(i, false));
             CountText = $"{Active.Count} blessure(s) active(s) · {History.Count} dans l'historique";
 
-            Risks.Clear();
+            var riskRows = new List<RiskRow>();
             foreach (var p in await _players.GetListAsync(new PlayerFilter()))
             {
                 var profile = await _players.GetProfileAsync(p.Id);
                 if (profile == null) continue;
                 var level = profile.Score.RiskLevel;
-                Risks.Add(new RiskRow(p.Id, p.FullName, profile.Score.InjuryRisk, RiskText(level), RiskKind(level)));
+                riskRows.Add(new RiskRow(p.Id, p.FullName, profile.Score.InjuryRisk,
+                    Mappers.RiskShortText(level), Mappers.RiskKind(level), Mappers.BrushFor(Mappers.RiskKind(level))));
             }
+            Risks.Clear();
+            foreach (var row in riskRows.OrderByDescending(r => r.Risk).ThenBy(r => r.PlayerName))
+                Risks.Add(row);
             ErrorText = "";
         }
         catch (Exception ex) { ErrorText = "Chargement impossible : " + ex.Message; }
@@ -102,22 +109,8 @@ public partial class MedicalViewModel : ViewModelBase
 
     private static InjuryRow ToRow(Injury i, bool active) => new(
         i.Id, i.PlayerId, i.Player?.FullName ?? "Joueur", i.Type, i.BodyPart,
-        StatusRules.SeverityText(i.Severity), SeverityKind(i.Severity),
+        StatusRules.SeverityText(i.Severity), Mappers.SeverityKind(i.Severity),
         $"{i.StartDate:dd/MM/yyyy} · retour prévu {i.ExpectedReturn:dd/MM/yyyy}",
         active ? "Active" : i.ActualReturn == null ? "En cours" : $"Rétabli le {i.ActualReturn:dd/MM/yyyy}",
         active ? BadgeKind.Warning : BadgeKind.Success);
-
-    private static BadgeKind SeverityKind(InjurySeverity s) => s switch
-    {
-        InjurySeverity.Minor => BadgeKind.Success, InjurySeverity.Moderate => BadgeKind.Warning,
-        _ => BadgeKind.Danger
-    };
-    private static string RiskText(RiskLevel r) => r switch
-    {
-        RiskLevel.High => "Élevé", RiskLevel.Moderate => "Modéré", _ => "Faible"
-    };
-    private static BadgeKind RiskKind(RiskLevel r) => r switch
-    {
-        RiskLevel.High => BadgeKind.Danger, RiskLevel.Moderate => BadgeKind.Warning, _ => BadgeKind.Success
-    };
 }

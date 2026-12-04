@@ -65,15 +65,15 @@
                                             <TextBlock Text="{Binding JustificationText}" TextWrapping="Wrap" Margin="0,8,0,0"
                                                        Foreground="{StaticResource Brush.TextMuted}" FontSize="12"/>
                                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                                <controls:Badge Text="{Binding RecommendationText}" Kind="Success"/>
+                                                <controls:Badge Text="{Binding RecommendationText}" Kind="{Binding RecommendationKind}"/>
                                                 <controls:Badge Text="{Binding Archetype}" Kind="Neutral" Margin="8,0,0,0"/>
-                                                <controls:Badge Text="{Binding RiskText}" Kind="Warning" Margin="8,0,0,0"/>
+                                                <controls:Badge Text="{Binding RiskText}" Kind="{Binding RiskKind}" Margin="8,0,0,0"/>
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                                <Button Style="{StaticResource RowButton}" Content="Voir la fiche"
+                                                <Button Style="{StaticResource LinkButton}" Content="Voir la fiche"
                                                         Command="{Binding DataContext.OpenPlayerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding PlayerId}"/>
-                                                <Button Style="{StaticResource RowButton}" Content="Ajouter à une shortlist" Margin="8,0,0,0"
+                                                <Button Style="{StaticResource LinkButton}" Content="Ajouter à une shortlist" Margin="8,0,0,0"
                                                         Command="{Binding DataContext.AddToShortlistCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding PlayerId}"/>
                                             </StackPanel>

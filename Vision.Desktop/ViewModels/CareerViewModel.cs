@@ -75,14 +75,14 @@ public partial class CareerViewModel : ViewModelBase
             {
                 var status = StatusRules.ContractStatusOf(c.EndDate, DateTime.Today);
                 Contracts.Add(new ContractRow(c.Id, c.Club?.Name ?? "Club",
-                    $"{c.StartDate:dd/MM/yyyy} – {c.EndDate:dd/MM/yyyy}", StatusText(status), StatusKind(status),
+                    $"{c.StartDate:dd/MM/yyyy} – {c.EndDate:dd/MM/yyyy}", StatusText(status), Mappers.ContractKind(status),
                     c.AnnualSalary == null ? "—" : c.AnnualSalary.Value.ToString("N0", Fr) + " €/an"));
             }
 
             Goals.Clear();
             foreach (var g in await _career.GetGoalsAsync(id.Value))
                 Goals.Add(new GoalRow(g.Id, g.Title, CategoryText(g.Category), g.TargetDate.ToString("dd/MM/yyyy", Fr),
-                    g.Progress, StatusText(g.Status), StatusKind(g.Status)));
+                    g.Progress, StatusText(g.Status), Mappers.GoalKind(g.Status)));
             CountText = $"{Entries.Count} étape(s) · {Contracts.Count} contrat(s) · {Goals.Count} objectif(s)";
             ErrorText = "";
 
@@ -140,18 +140,8 @@ public partial class CareerViewModel : ViewModelBase
     {
         ContractStatus.Expired => "Expiré", ContractStatus.ExpiringSoon => "Expire bientôt", _ => "En cours"
     };
-    private static BadgeKind StatusKind(ContractStatus s) => s switch
-    {
-        ContractStatus.Expired => BadgeKind.Danger, ContractStatus.ExpiringSoon => BadgeKind.Warning,
-        _ => BadgeKind.Success
-    };
     private static string StatusText(GoalStatus s) => s switch
     {
         GoalStatus.Achieved => "Atteint", GoalStatus.Abandoned => "Abandonné", _ => "En cours"
-    };
-    private static BadgeKind StatusKind(GoalStatus s) => s switch
-    {
-        GoalStatus.Achieved => BadgeKind.Success, GoalStatus.Abandoned => BadgeKind.Danger,
-        _ => BadgeKind.Info
     };
 }

@@ -1,24 +1,133 @@
+using System.Windows;
+using System.Windows.Media;
+using Vision.Application.Models;
 using Vision.Application.Scoring;
 using Vision.Desktop.Controls;
 using Vision.Domain.Enums;
 
 namespace Vision.Desktop.ViewModels;
 
-// Correspondances entre le domaine et l'affichage
+// Table unique des couleurs semantiques (BUG-03)
 public static class Mappers
 {
-    public static BadgeKind ProfileKind(PlayerProfile p) => p switch
+    // Score : excellent / bon / moyen / faible
+    public static BadgeKind ScoreKind(double score) => score switch
+    {
+        >= 80 => BadgeKind.Success,
+        >= 65 => BadgeKind.Info,
+        >= 50 => BadgeKind.Warning,
+        _ => BadgeKind.Danger
+    };
+
+    public static string ScoreText(double score) => score switch
+    {
+        >= 80 => "Excellent",
+        >= 65 => "Bon",
+        >= 50 => "Moyen",
+        _ => "Faible"
+    };
+
+    // Risque : faible = vert, modere = orange, eleve = rouge
+    public static BadgeKind RiskKind(RiskLevel risk) => risk switch
+    {
+        RiskLevel.High => BadgeKind.Danger,
+        RiskLevel.Moderate => BadgeKind.Warning,
+        _ => BadgeKind.Success
+    };
+
+    public static string RiskText(RiskLevel risk) => risk switch
+    {
+        RiskLevel.High => "Risque élevé",
+        RiskLevel.Moderate => "Risque modéré",
+        _ => "Risque faible"
+    };
+
+    public static string RiskShortText(RiskLevel risk) => risk switch
+    {
+        RiskLevel.High => "Élevé",
+        RiskLevel.Moderate => "Modéré",
+        _ => "Faible"
+    };
+
+    // Confiance : >= 0,5 vert, sinon orange avec avertissement
+    public static BadgeKind ConfidenceKind(double confidence) =>
+        confidence >= 0.5 ? BadgeKind.Success : BadgeKind.Warning;
+
+    public static string ConfidenceText(double confidence) =>
+        $"{Math.Round(confidence * 100, 0)} %";
+
+    public static string ConfidenceLabel(double confidence) =>
+        confidence >= 0.5 ? "Confiance suffisante" : "Confiance faible — à vérifier";
+
+    // Recommandation
+    public static BadgeKind RecommendationKind(Recommendation recommendation) => recommendation switch
+    {
+        Recommendation.Recruit => BadgeKind.Success,
+        Recommendation.FollowClosely => BadgeKind.Info,
+        Recommendation.CompleteData => BadgeKind.Warning,
+        Recommendation.Discard => BadgeKind.Danger,
+        _ => BadgeKind.Neutral
+    };
+
+    // Profil
+    public static BadgeKind ProfileKind(PlayerProfile profile) => profile switch
     {
         PlayerProfile.Gem => BadgeKind.Success,
         PlayerProfile.ConfirmedElite => BadgeKind.Info,
-        PlayerProfile.RisingProspect => BadgeKind.Info,
-        PlayerProfile.ReliableStarter => BadgeKind.Neutral,
+        PlayerProfile.RisingProspect => BadgeKind.InfoLight,
         PlayerProfile.RotationPlayer => BadgeKind.Warning,
+        PlayerProfile.LimitedProfile => BadgeKind.Danger,
+        _ => BadgeKind.Neutral
+    };
+
+    // Statut de contrat et gravite de blessure
+    public static BadgeKind ContractKind(ContractStatus status) => status switch
+    {
+        ContractStatus.Expired => BadgeKind.Danger,
+        ContractStatus.ExpiringSoon => BadgeKind.Warning,
+        _ => BadgeKind.Success
+    };
+
+    public static BadgeKind SeverityKind(InjurySeverity severity) => severity switch
+    {
+        InjurySeverity.Minor => BadgeKind.Success,
+        InjurySeverity.Moderate => BadgeKind.Warning,
         _ => BadgeKind.Danger
     };
+
+    // Etats divers deja presents dans l'application
+    public static BadgeKind GoalKind(GoalStatus status) => status switch
+    {
+        GoalStatus.Achieved => BadgeKind.Success,
+        GoalStatus.Abandoned => BadgeKind.Danger,
+        _ => BadgeKind.Info
+    };
+
+    public static BadgeKind PlayerStatusKind(PlayerStatus status) => status switch
+    {
+        PlayerStatus.InSquad => BadgeKind.Success,
+        PlayerStatus.Shortlisted => BadgeKind.Info,
+        PlayerStatus.Archived => BadgeKind.Danger,
+        _ => BadgeKind.Neutral
+    };
+
+    // Une seule source de brushes pour tous les badges, anneaux et barres
+    public static Brush BrushFor(BadgeKind kind)
+    {
+        string key = kind switch
+        {
+            BadgeKind.Success => "Brush.Primary",
+            BadgeKind.Info => "Brush.Accent",
+            BadgeKind.InfoLight => "Brush.InfoLight",
+            BadgeKind.Warning => "Brush.Warning",
+            BadgeKind.Danger => "Brush.Danger",
+            _ => "Brush.TextMuted"
+        };
+        return System.Windows.Application.Current?.TryFindResource(key) as Brush ?? Brushes.Gray;
+    }
 
     public static string Initials(string fullName) =>
         string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
 
-    public static string ProfileText(PlayerProfile p) => Labels.Profile(p);
+    public static string ProfileText(PlayerProfile profile) => Labels.Profile(profile);
 }

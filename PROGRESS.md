@@ -1,7 +1,7 @@
 ﻿# PROGRESS.md
 Dernière mise à jour : 04/12/2026
-Phase en cours : 13c terminée (en attente validation / prochaine phase)
-Prochaine action : validation utilisateur de la phase 13c, puis phase suivante du V2 selon VISION_V2_SPEC.md
+Phase en cours : 12a terminée (12b en attente d'accord utilisateur)
+Prochaine action : rapport 12a, accord utilisateur puis phase 12b (correctifs par écran)
 Erreurs connues : aucune (build OK, 84 tests verts) ; avertissements NU1701 liés aux packages OpenTK/SkiaSharp.Views.WPF inutilisés
 
 - [x] Phase 0 - structure
@@ -19,3 +19,4 @@ Erreurs connues : aucune (build OK, 84 tests verts) ; avertissements NU1701 lié
 - [x] Phase 13a - domaine roles et permissions (Option.ToString, 13 roles, User etendu, Permission/IPermissionService/ICurrentUserContext, tests)
 - [x] Phase 13b - infrastructure roles/permissions (migration AddRolesAndPermissions, AuthService lockout/MustChangePassword/LastLoginAt, SeedData.EnsureRolesAsync, filtrage services, AuditLog, tests integration)
 - [x] Phase 13c - interface roles/utilisateurs (libelles roles, menu par permissions, ecran Utilisateurs admin, changement mot de passe obligatoire, tableaux de bord par role, tests)
+- [x] Phase 12a - design system sombre (styles implicites, LinkButton, DateField fr-FR, dialogues sombres, titre DWM, Mappers semantiques uniques, barres de risque colorees, boutons de liste lisibles)
