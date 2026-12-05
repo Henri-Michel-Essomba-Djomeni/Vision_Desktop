@@ -15,6 +15,7 @@ public interface IDialogService
     void ShowMessage(string title, string message);
     bool Confirm(string message);
     void ShowExportResult(string title, string path);
+    void ShowCrash(string message, string? logPath);
 }
 
 public class DialogService : IDialogService
@@ -34,6 +35,22 @@ public class DialogService : IDialogService
     public void ShowMessage(string title, string message)
     {
         ShowDarkDialog(title, message, "OK", null, null);
+    }
+
+    // Dialogue de plantage avec acces direct au journal
+    public void ShowCrash(string message, string? logPath) =>
+        ShowCrashDialog("Erreur inattendue", message, logPath);
+
+    public static void ShowCrashDialog(string title, string message, string? logPath)
+    {
+        var choice = ShowDarkDialog(title, message, "Ouvrir le journal", "Fermer", null);
+        if (choice != DialogChoice.Primary || string.IsNullOrWhiteSpace(logPath) || !File.Exists(logPath)) return;
+
+        try { Process.Start(new ProcessStartInfo(logPath) { UseShellExecute = true }); }
+        catch
+        {
+            // L'ouverture du journal ne doit pas bloquer l'application
+        }
     }
 
     public bool Confirm(string message)
@@ -73,12 +90,13 @@ public class DialogService : IDialogService
         var muted = ThemeBrush("Brush.TextMuted", "#8A9AB8");
         var primary = ThemeBrush("Brush.Primary", "#22C55E");
         var onPrimary = ThemeBrush("Brush.OnPrimary", "#06210F");
+        var owner = System.Windows.Application.Current?.MainWindow;
 
         var window = new Window
         {
             Title = title,
-            Owner = System.Windows.Application.Current.MainWindow,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = owner,
+            WindowStartupLocation = owner != null ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
             ResizeMode = ResizeMode.NoResize,
             SizeToContent = SizeToContent.WidthAndHeight,
             Background = bg,
