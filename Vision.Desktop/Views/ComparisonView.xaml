@@ -51,7 +51,8 @@
                                             BorderThickness="3,0,0,0" CornerRadius="8" Padding="10" Margin="0,0,0,10">
                                         <ComboBox Style="{StaticResource DarkComboBox}"
                                                   ItemsSource="{Binding DataContext.Players, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                  DisplayMemberPath="Label" SelectedItem="{Binding Player, Mode=TwoWay}"/>
+                                                  DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                  SelectedValue="{Binding SelectedValue, Mode=TwoWay}"/>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>

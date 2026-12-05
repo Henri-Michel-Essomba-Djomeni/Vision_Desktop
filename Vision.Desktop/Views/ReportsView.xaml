@@ -8,54 +8,66 @@
             <TextBlock Text="Fiche PDF avec radar et justification · export CSV de la liste des joueurs"
                        Style="{StaticResource Caption}" Margin="0,0,0,18"/>
 
-            <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition Width="320"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-
-                <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+            <!-- Selection du joueur et exports -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Joueur" Style="{StaticResource Caption}" Margin="0,0,0,5"/>
                         <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}"
                                   DisplayMemberPath="Label" SelectedItem="{Binding SelectedPlayerOption, Mode=TwoWay}"/>
-
-                        <TextBlock Text="Aperçu du rapport" Style="{StaticResource CardTitle}" Margin="0,20,0,10"/>
-                        <ItemsControl ItemsSource="{Binding Preview}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Padding="0,7" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}"/>
-                                            <TextBlock Text="{Binding Value}" TextWrapping="Wrap" Margin="0,3,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}"
-                                   TextWrapping="Wrap" Margin="0,12,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button Style="{StaticResource PrimaryButton}" Content="Exporter en PDF"
-                                Command="{Binding ExportPdfCommand}" Margin="0,18,0,8"/>
+                                Command="{Binding ExportPdfCommand}" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource GhostButton}" Content="Exporter la liste en CSV"
                                 Command="{Binding ExportCsvCommand}"/>
                     </StackPanel>
-                </Border>
+                </Grid>
+            </Border>
 
-                <StackPanel Grid.Column="2">
-                    <Border Style="{StaticResource CardStyle}">
-                        <StackPanel>
-                            <TextBlock Text="Radar du joueur" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
-                            <controls:RadarChart Axes="{Binding RadarAxes}" Series="{Binding RadarSeries}"
-                                                 Height="400" HorizontalAlignment="Stretch"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0">
-                        <StackPanel>
-                            <TextBlock Text="Contenu du PDF" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
-                            <TextBlock Text="En-tête Vision · identité · quatre scores · radar · justification · statistiques · date et auteur"
-                                       TextWrapping="Wrap"/>
-                        </StackPanel>
-                    </Border>
+            <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}"
+                       TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+            <!-- Apercu du rapport en pleine largeur -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Aperçu du rapport" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                    <ItemsControl ItemsSource="{Binding Preview}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="0,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                    <StackPanel HorizontalAlignment="Stretch">
+                                        <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontSize="14" LineHeight="21"
+                                                   HorizontalAlignment="Stretch" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
+            </Border>
+
+            <!-- Radar et contenu du PDF -->
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Radar du joueur" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                        <controls:RadarChart Axes="{Binding RadarAxes}" Series="{Binding RadarSeries}"
+                                             Height="360" HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Grid.Column="2">
+                    <StackPanel>
+                        <TextBlock Text="Contenu du PDF" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                        <TextBlock Text="En-tête Vision · identité · quatre scores · radar · justification · statistiques · date et auteur"
+                                   TextWrapping="Wrap" FontSize="14" LineHeight="21"/>
+                    </StackPanel>
+                </Border>
             </Grid>
         </StackPanel>
     </ScrollViewer>

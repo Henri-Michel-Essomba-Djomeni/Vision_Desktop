@@ -38,7 +38,7 @@
                                     <StackPanel>
                                         <Grid>
                                             <TextBlock Text="{Binding ClubName}" FontWeight="SemiBold" FontSize="15"/>
-                                            <controls:Badge Text="{Binding TypeText}" Kind="Info" HorizontalAlignment="Right"/>
+                                            <controls:Badge Text="{Binding TypeText}" Kind="{Binding TypeKind}" HorizontalAlignment="Right"/>
                                         </Grid>
                                         <TextBlock Text="{Binding Period}" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
                                         <TextBlock Text="{Binding Detail}" Margin="0,6,0,0"/>
@@ -85,6 +85,7 @@
                                 Command="{Binding AddContractCommand}"/>
                     </Grid>
                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                        <StackPanel>
                         <ItemsControl ItemsSource="{Binding Contracts}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -103,6 +104,19 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Text="Aucun contrat enregistré">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Contracts.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        </StackPanel>
                     </Border>
 
                     <TextBlock Text="Échéances à surveiller" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>

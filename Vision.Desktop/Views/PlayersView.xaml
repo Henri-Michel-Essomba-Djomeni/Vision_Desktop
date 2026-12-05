@@ -20,8 +20,8 @@
                 <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button Style="{StaticResource GhostButton}" Command="{Binding ExportCsvCommand}" Content="Exporter CSV" Margin="0,0,10,0"/>
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding NewPlayerCommand}" Content="+  Nouveau joueur"/>
+                <!-- Le bouton Nouveau joueur reste uniquement dans la barre du haut -->
+                <Button Style="{StaticResource GhostButton}" Command="{Binding ExportCsvCommand}" Content="Exporter CSV"/>
             </StackPanel>
         </Grid>
 
@@ -57,7 +57,7 @@
 
                 <Grid Margin="10,6,10,8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="50"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/>
+                        <ColumnDefinition Width="50"/><ColumnDefinition Width="*" MinWidth="200"/><ColumnDefinition Width="60"/>
                         <ColumnDefinition Width="150"/><ColumnDefinition Width="150"/><ColumnDefinition Width="80"/>
                         <ColumnDefinition Width="70"/><ColumnDefinition Width="140"/><ColumnDefinition Width="130"/>
                         <ColumnDefinition Width="100"/>
@@ -82,7 +82,7 @@
                                             CommandParameter="{Binding Id}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="50"/><ColumnDefinition Width="*"/><ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="50"/><ColumnDefinition Width="*" MinWidth="200"/><ColumnDefinition Width="60"/>
                                                 <ColumnDefinition Width="150"/><ColumnDefinition Width="150"/><ColumnDefinition Width="80"/>
                                                 <ColumnDefinition Width="70"/><ColumnDefinition Width="140"/><ColumnDefinition Width="130"/>
                                                 <ColumnDefinition Width="100"/>
@@ -92,7 +92,8 @@
                                                 <TextBlock Text="{Binding Initials}" FontWeight="SemiBold" FontSize="12"
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
-                                            <TextBlock Grid.Column="1" Text="{Binding FullName}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding FullName}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding FullName}"/>
                                             <TextBlock Grid.Column="2" Text="{Binding Age}" VerticalAlignment="Center"/>
                                             <TextBlock Grid.Column="3" Text="{Binding PositionText}" VerticalAlignment="Center"/>
                                             <TextBlock Grid.Column="4" Text="{Binding ClubName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>

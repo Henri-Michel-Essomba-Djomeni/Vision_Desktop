@@ -22,8 +22,10 @@
                             <TextBlock Text="{Binding MaxAge}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
                         </Grid>
                         <Slider Minimum="15" Maximum="40" Value="{Binding MaxAge}" Margin="0,6,0,0"/>
-                        <TextBlock Text="15 ans" Style="{StaticResource Caption}"/>
-                        <TextBlock Text="40 ans" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                        <Grid Margin="0,2,0,0">
+                            <TextBlock Text="15 ans" Style="{StaticResource Caption}" HorizontalAlignment="Left"/>
+                            <TextBlock Text="40 ans" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                        </Grid>
 
                         <Grid Margin="0,16,0,0">
                             <TextBlock Text="Score minimum" Style="{StaticResource Caption}"/>

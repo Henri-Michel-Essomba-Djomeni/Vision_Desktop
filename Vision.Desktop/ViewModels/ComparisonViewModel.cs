@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vision.Application.Abstractions;
@@ -13,7 +14,8 @@ public partial class ComparisonSlot : ObservableObject
 {
     public ComparisonSlot(string colorHex) => ColorHex = colorHex;
     public string ColorHex { get; }
-    [ObservableProperty] private Option<Guid>? _player;
+    // SelectedValue (Guid?) pour eviter les problemes de reference des objets Option
+    [ObservableProperty] private Guid? _selectedValue;
 }
 
 public record ComparisonLegendRow(string Name, string ColorHex, string Detail);
@@ -33,16 +35,24 @@ public class ComparisonStatRow
 
 public partial class ComparisonViewModel : ViewModelBase
 {
-    private static readonly string[] SeriesColors = { "#7DD3FC", "#FB923C", "#F87171" };
+    // Couleurs demandees pour les trois series du radar
+    private static readonly string[] SeriesColors = { "#38BDF8", "#F59E0B", "#F43F5E" };
     private readonly IComparisonService _comparison;
     private readonly IPlayerService _players;
+    private bool _suppressAuto;
 
     public ComparisonViewModel(IComparisonService comparison, IPlayerService players)
     {
         _comparison = comparison;
         _players = players;
         Title = "Comparateur";
-        foreach (var color in SeriesColors) Slots.Add(new ComparisonSlot(color));
+        foreach (var color in SeriesColors)
+        {
+            var slot = new ComparisonSlot(color);
+            // Comparaison automatique a chaque changement de selection
+            slot.PropertyChanged += OnSlotChanged;
+            Slots.Add(slot);
+        }
     }
 
     [ObservableProperty] private IReadOnlyList<string> _radarAxes = Array.Empty<string>();
@@ -63,18 +73,50 @@ public partial class ComparisonViewModel : ViewModelBase
         Players.Clear();
         foreach (var p in list) Players.Add(new Option<Guid>(p.FullName, p.Id));
         if (parameter is Guid id && Players.Count > 0)
-            Slots[0].Player = Players.FirstOrDefault(o => o.Value == id) ?? Players[0];
+        {
+            _suppressAuto = true;
+            Slots[0].SelectedValue = Players.FirstOrDefault(o => o.Value == id)?.Value ?? Players[0].Value;
+            _suppressAuto = false;
+        }
         await CompareAsync();
+    }
+
+    // Refuse un joueur deja present dans une autre ligne puis relance la comparaison
+    private void OnSlotChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ComparisonSlot.SelectedValue) || _suppressAuto) return;
+
+        if (sender is ComparisonSlot changed && changed.SelectedValue is Guid id)
+        {
+            var duplicate = Slots.FirstOrDefault(s => !ReferenceEquals(s, changed) && s.SelectedValue == id);
+            if (duplicate != null)
+            {
+                _suppressAuto = true;
+                changed.SelectedValue = null;
+                _suppressAuto = false;
+                // On restaure l'affichage precedent et on signale le refus
+                ErrorText = "Ce joueur est déjà sélectionné dans une autre ligne.";
+                return;
+            }
+        }
+
+        _ = CompareAsync();
     }
 
     [RelayCommand]
     private async Task CompareAsync()
     {
-        var ids = Slots.Select(s => s.Player?.Value ?? Guid.Empty)
-            .Where(id => id != Guid.Empty).Distinct().ToList();
+        var ids = Slots.Select(s => s.SelectedValue ?? Guid.Empty)
+            .Where(id => id != Guid.Empty).ToList();
         if (ids.Count < 2)
         {
             ErrorText = "Sélectionnez au moins deux joueurs pour comparer.";
+            CountText = "";
+            RadarSeries = Array.Empty<RadarSeries>();
+            Legend.Clear();
+            Wins.Clear();
+            Edges.Clear();
+            Stats.Clear();
             return;
         }
 

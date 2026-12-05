@@ -20,7 +20,8 @@
                     <StackPanel>
                         <TextBlock Text="Joueur" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
                         <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedPlayerOption, Mode=TwoWay}"/>
+                                  DisplayMemberPath="Label" TextSearch.TextPath="Label"
+                                  SelectedItem="{Binding SelectedPlayerOption, Mode=TwoWay}"/>
                     </StackPanel>
                     <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Content="+ Blessure"
                             VerticalAlignment="Bottom" Command="{Binding AddInjuryCommand}"/>

@@ -111,8 +111,9 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <StackPanel Grid.Column="1" Margin="10,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                       ToolTip="{Binding UserName}"/>
+                            <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding UserName}"
+                                       ToolTipService.ShowDuration="60000"/>
                             <TextBlock Text="{Binding UserRoleLabel}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding UserRoleLabel}"/>
                         </StackPanel>

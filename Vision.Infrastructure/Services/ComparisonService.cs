@@ -13,7 +13,12 @@ public class ComparisonService : IComparisonService
 
     public async Task<ComparisonResult> CompareAsync(IReadOnlyList<Guid> playerIds)
     {
-        var ids = playerIds.Where(id => id != Guid.Empty).Distinct().Take(3).ToList();
+        var requested = playerIds.Where(id => id != Guid.Empty).ToList();
+        // Refus explicite d'un meme joueur selectionne deux fois
+        if (requested.Count != requested.Distinct().Count())
+            throw new ArgumentException("Un même joueur ne peut pas être comparé deux fois.", nameof(playerIds));
+
+        var ids = requested.Take(3).ToList();
         var data = new List<PlayerProfileData>();
         foreach (var id in ids)
         {

@@ -96,6 +96,7 @@ StyleCopReport.xml
 *.tlh
 *.tmp
 *.tmp_proj
+# Projets temporaires generes par le compilateur XAML WPF
 *_wpftmp.csproj
 *.log
 *.tlog

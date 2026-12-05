@@ -79,14 +79,29 @@ public partial class ReportsViewModel : ViewModelBase
             Add("Talent global", s.TalentScore.ToString("0.0", Labels.Culture));
             Add("Profil", Labels.Profile(s.Profile));
             Add("Recommandation", Labels.Recommendation(s.Recommendation));
-            Add("Justification", s.Justification.Count == 0 ? "—" : string.Join(" · ", s.Justification.Select(j => j.Text)));
+
+            // Sections separees au lieu d'un seul paragraphe separe par des points
+            var items = s.Justification;
+            string Lines(IEnumerable<JustificationItem> src) =>
+                string.Join(Environment.NewLine, src.Select(j => "• " + j.Text));
+            string Section(IEnumerable<JustificationItem> src) =>
+                src.Any() ? Lines(src) : "—";
+
+            Add("Résumé", Section(items.Where(j => j.Kind == JustificationKind.Info && j.Text.StartsWith("Score global"))));
+            Add("Points forts", Section(items.Where(j => j.Kind == JustificationKind.Positive)));
+            Add("Points faibles", Section(items.Where(j => j.Kind == JustificationKind.Warning && j.Text.StartsWith("Point faible"))));
+            Add("Âge et potentiel", Section(items.Where(j => j.Kind == JustificationKind.Info && !j.Text.StartsWith("Score global"))));
+            Add("Style", Section(items.Where(j => j.Kind == JustificationKind.Text && j.Text.StartsWith("Style"))));
+            Add("Alertes", Section(items.Where(j => j.Kind == JustificationKind.Warning && !j.Text.StartsWith("Point faible"))));
+            Add("Conclusion", Section(items.Where(j => j.Kind == JustificationKind.Text && !j.Text.StartsWith("Style"))));
+
             Add("Statistiques", $"{p.MatchStats.Count} match(s) · {p.MatchStats.Sum(m => m.Goals)} but(s) · " +
                                 $"{p.MatchStats.Sum(m => m.Assists)} passe(s) déc. · {minutes} min");
 
             RadarAxes = RadarProfile.Axes(p.PrimaryPosition);
             RadarSeries = new List<RadarSeries>
             {
-                new() { Name = p.FullName, ColorHex = "#7DD3FC", Values = RadarProfile.Values(data.Attributes, p.PrimaryPosition) }
+                new() { Name = p.FullName, ColorHex = "#38BDF8", Values = RadarProfile.Values(data.Attributes, p.PrimaryPosition) }
             };
             ErrorText = "";
         }

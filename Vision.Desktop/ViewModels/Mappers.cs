@@ -103,6 +103,15 @@ public static class Mappers
         _ => BadgeKind.Info
     };
 
+    // Une couleur par type d'etape de carriere
+    public static BadgeKind CareerEntryKind(CareerEntryType type) => type switch
+    {
+        CareerEntryType.Youth => BadgeKind.InfoLight,
+        CareerEntryType.Permanent => BadgeKind.Success,
+        CareerEntryType.Loan => BadgeKind.Warning,
+        _ => BadgeKind.Info
+    };
+
     public static BadgeKind PlayerStatusKind(PlayerStatus status) => status switch
     {
         PlayerStatus.InSquad => BadgeKind.Success,

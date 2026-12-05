@@ -10,7 +10,7 @@ using Vision.Domain.Enums;
 
 namespace Vision.Desktop.ViewModels;
 
-public record CareerRow(Guid Id, string ClubName, string Period, string TypeText, string Detail);
+public record CareerRow(Guid Id, string ClubName, string Period, string TypeText, BadgeKind TypeKind, string Detail);
 public record ContractRow(Guid Id, string ClubName, string Period, string StatusText, BadgeKind StatusKind, string SalaryText);
 public record GoalRow(Guid Id, string Title, string CategoryText, string TargetText, int Progress,
     string StatusText, BadgeKind StatusKind);
@@ -68,7 +68,7 @@ public partial class CareerViewModel : ViewModelBase
             Entries.Clear();
             foreach (var e in await _career.GetEntriesAsync(id.Value))
                 Entries.Add(new CareerRow(e.Id, e.Club?.Name ?? "Club", Period(e.StartDate, e.EndDate),
-                    EntryTypeText(e.Type), $"{e.Appearances} apparitions · {e.Goals} buts"));
+                    EntryTypeText(e.Type), Mappers.CareerEntryKind(e.Type), $"{e.Appearances} apparitions · {e.Goals} buts"));
 
             Contracts.Clear();
             foreach (var c in await _career.GetContractsAsync(id.Value))
@@ -128,8 +128,8 @@ public partial class CareerViewModel : ViewModelBase
         $"{start:MM/yyyy} – {(end == null ? "aujourd'hui" : end.Value.ToString("MM/yyyy"))}";
     private static string EntryTypeText(CareerEntryType t) => t switch
     {
-        CareerEntryType.Youth => "Formation", CareerEntryType.Permanent => "Transfert",
-        CareerEntryType.Loan => "Prêt", _ => "Libre"
+        CareerEntryType.Youth => "Formation", CareerEntryType.Permanent => "Définitif",
+        CareerEntryType.Loan => "Prêt", CareerEntryType.FreeTransfer => "Transfert libre", _ => "Libre"
     };
     private static string CategoryText(GoalCategory c) => c switch
     {

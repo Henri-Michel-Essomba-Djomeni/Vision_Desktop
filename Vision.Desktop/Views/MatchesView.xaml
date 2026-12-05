@@ -7,7 +7,7 @@
             <Grid Margin="0,0,0,16">
                 <StackPanel>
                     <TextBlock Text="Matchs" Style="{StaticResource PageTitle}"/>
-                    <TextBlock Text="Toutes les rencontres enregistrÃ©es" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+                    <TextBlock Text="Toutes les rencontres enregistrées" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
                 </StackPanel>
                 <Button Style="{StaticResource PrimaryButton}" Content="+  Ajouter un match" HorizontalAlignment="Right"
                         Command="{Binding AddMatchCommand}"/>
@@ -33,7 +33,7 @@
                         <TextBlock Text="Jusqu'au" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
                         <controls:DateField SelectedDate="{Binding ToDate}"/>
                     </StackPanel>
-                    <Button Grid.Column="6" Style="{StaticResource GhostButton}" Content="RÃ©initialiser" VerticalAlignment="Bottom"
+                    <Button Grid.Column="6" Style="{StaticResource GhostButton}" Content="Réinitialiser" VerticalAlignment="Bottom"
                             Command="{Binding ResetFiltersCommand}"/>
                 </Grid>
             </Border>
@@ -45,15 +45,18 @@
                         <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
                     </Grid>
                     <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" SelectionMode="Single" MaxHeight="560">
+                              HeadersVisibility="Column" SelectionMode="Single" MaxHeight="560"
+                              EnableRowVirtualization="True" EnableColumnVirtualization="True"
+                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                              ScrollViewer.CanContentScroll="True">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="110"/>
                             <DataGridTextColumn Header="Joueur" Binding="{Binding PlayerName}" Width="*"/>
                             <DataGridTextColumn Header="Adversaire" Binding="{Binding Opponent}" Width="*"/>
-                            <DataGridTextColumn Header="CompÃ©tition" Binding="{Binding Competition}" Width="*"/>
+                            <DataGridTextColumn Header="Compétition" Binding="{Binding Competition}" Width="*"/>
                             <DataGridTextColumn Header="Minutes" Binding="{Binding MinutesText}" Width="90"/>
                             <DataGridTextColumn Header="Buts" Binding="{Binding GoalsText}" Width="70"/>
-                            <DataGridTextColumn Header="Passes dÃ©c." Binding="{Binding AssistsText}" Width="90"/>
+                            <DataGridTextColumn Header="Passes déc." Binding="{Binding AssistsText}" Width="90"/>
                             <DataGridTextColumn Header="Note" Binding="{Binding RatingText}" Width="70"/>
                             <DataGridTemplateColumn Header="Fiche" Width="80">
                                 <DataGridTemplateColumn.CellTemplate>

@@ -14,7 +14,20 @@
                         <TextBlock Text="Mes listes" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
                         <ListBox ItemsSource="{Binding Lists}" DisplayMemberPath="Name"
                                  SelectedItem="{Binding SelectedList, Mode=TwoWay}" Height="260"
-                                 Background="Transparent" BorderThickness="0" Foreground="{StaticResource Brush.Text}"/>
+                                 SelectionMode="Single" BorderThickness="1"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                        <TextBlock Text="Aucune liste. Créez votre première shortlist." Margin="2,8,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Lists.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                             <Button Style="{StaticResource PrimaryButton}" Content="+ Créer" Command="{Binding CreateCommand}"/>
                             <Button Style="{StaticResource GhostButton}" Content="Renommer" Margin="8,0,0,0"
@@ -59,6 +72,18 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Text="Aucun joueur dans cette liste." Margin="2,10,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
             </Grid>

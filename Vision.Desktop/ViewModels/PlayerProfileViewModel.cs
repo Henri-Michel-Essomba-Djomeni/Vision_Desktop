@@ -205,7 +205,7 @@ public partial class PlayerProfileViewModel : ViewModelBase
     private static string ContextText(EvaluationContext c) => c switch
         { EvaluationContext.Match => "Match", EvaluationContext.Training => "Entraînement", _ => "Vidéo" };
     private static string EntryTypeText(CareerEntryType t) => t switch
-        { CareerEntryType.Youth => "Formation", CareerEntryType.Permanent => "Transfert", CareerEntryType.Loan => "Prêt", _ => "Libre" };
+        { CareerEntryType.Youth => "Formation", CareerEntryType.Permanent => "Définitif", CareerEntryType.Loan => "Prêt", _ => "Transfert libre" };
     private static string GoalCategoryText(GoalCategory c) => c switch
         { GoalCategory.Sporting => "Sportif", GoalCategory.Physical => "Physique", GoalCategory.Education => "Formation", _ => "Contrat" };
     private static string SeverityText(InjurySeverity s) => s switch

@@ -1,8 +1,8 @@
 ﻿# PROGRESS.md
-Dernière mise à jour : 04/12/2026
-Phase en cours : 12a terminée (12b en attente d'accord utilisateur)
-Prochaine action : rapport 12a, accord utilisateur puis phase 12b (correctifs par écran)
-Erreurs connues : aucune (build OK, 84 tests verts) ; avertissements NU1701 liés aux packages OpenTK/SkiaSharp.Views.WPF inutilisés
+Dernière mise à jour : 05/12/2026
+Phase en cours : 12b terminée (correctifs par écran)
+Prochaine action : vérification visuelle écran par écran via docs/ui-checklist.md
+Erreurs connues : aucune (build OK, 87 tests verts) ; avertissements NU1701 liés aux packages OpenTK/SkiaSharp.Views.WPF inutilisés
 
 - [x] Phase 0 - structure
 - [x] Phase 1 - domaine et base
@@ -20,3 +20,4 @@ Erreurs connues : aucune (build OK, 84 tests verts) ; avertissements NU1701 lié
 - [x] Phase 13b - infrastructure roles/permissions (migration AddRolesAndPermissions, AuthService lockout/MustChangePassword/LastLoginAt, SeedData.EnsureRolesAsync, filtrage services, AuditLog, tests integration)
 - [x] Phase 13c - interface roles/utilisateurs (libelles roles, menu par permissions, ecran Utilisateurs admin, changement mot de passe obligatoire, tableaux de bord par role, tests)
 - [x] Phase 12a - design system sombre (styles implicites, LinkButton, DateField fr-FR, dialogues sombres, titre DWM, Mappers semantiques uniques, barres de risque colorees, boutons de liste lisibles)
+- [x] Phase 12b - correctifs par ecran (comparateur SelectedValue/auto/doublon + 3 tests, joueurs bouton unique et colonne Nom, slider talents, badges carriere et etat vide contrats, medical, virtualisation matchs, shortlists, sections rapports, sidebar, scripts/run.ps1, docs/ui-checklist.md) (87 tests verts)
