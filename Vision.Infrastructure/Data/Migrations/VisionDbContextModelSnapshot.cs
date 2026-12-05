@@ -617,8 +617,6 @@ namespace Vision.Infrastructure.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsActive")
-                        .ValueGeneratedNever()
-                        .HasDefaultValue(true)
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("LastLoginAt")

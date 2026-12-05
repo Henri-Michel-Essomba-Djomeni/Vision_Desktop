@@ -23,3 +23,6 @@ dotnet ef migrations add Nom --project Vision.Infrastructure --startup-project V
 17. Une migration EF par phase (ex. AddRolesAndPermissions) ; seed idempotent, vérifié par compte/entité.
 18. Après chaque phase : build OK, tests verts (les 41 existants + les nouveaux), commit sur dev, PROGRESS.md à jour,
     captures dans docs/screens/phaseXX/.
+
+19. Après chaque commit, lance `git push origin dev`. Si le push échoue (droits, réseau, sandbox), ne réessaie pas en boucle :
+    dis-le clairement à la fin du rapport en donnant la commande exacte que l'étudiant doit lancer.
