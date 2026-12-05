@@ -26,3 +26,6 @@ dotnet ef migrations add Nom --project Vision.Infrastructure --startup-project V
 
 19. Après chaque commit, lance `git push origin dev`. Si le push échoue (droits, réseau, sandbox), ne réessaie pas en boucle :
     dis-le clairement à la fin du rapport en donnant la commande exacte que l'étudiant doit lancer.
+
+20. Toute modification d'une entité, d'une relation, d'un index ou d'un DbSet exige une migration EF dans le même commit ;
+    ne jamais terminer une phase sans lancer `dotnet ef migrations add` si le modèle a changé, puis lancer l'application.

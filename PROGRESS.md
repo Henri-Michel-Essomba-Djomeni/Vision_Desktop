@@ -2,7 +2,7 @@
 Dernière mise à jour : 05/12/2026
 Phase en cours : 12c terminée (journal de plantage)
 Prochaine action : vérification visuelle écran par écran via docs/ui-checklist.md
-Erreurs connues : aucune (build OK, 93 tests verts) ; avertissements NU1701 liés aux packages OpenTK/SkiaSharp.Views.WPF inutilisés
+Erreurs connues : aucune (build OK, 95 tests verts) ; avertissements NU1701 liés aux packages OpenTK/SkiaSharp.Views.WPF inutilisés
 
 - [x] Phase 0 - structure
 - [x] Phase 1 - domaine et base
@@ -22,3 +22,4 @@ Erreurs connues : aucune (build OK, 93 tests verts) ; avertissements NU1701 lié
 - [x] Phase 12a - design system sombre (styles implicites, LinkButton, DateField fr-FR, dialogues sombres, titre DWM, Mappers semantiques uniques, barres de risque colorees, boutons de liste lisibles)
 - [x] Phase 12b - correctifs par ecran (comparateur SelectedValue/auto/doublon + 3 tests, joueurs bouton unique et colonne Nom, slider talents, badges carriere et etat vide contrats, medical, virtualisation matchs, shortlists, sections rapports, sidebar, scripts/run.ps1, docs/ui-checklist.md) (87 tests verts)
 - [x] Phase 12c - journal de plantage (handlers Dispatcher/AppDomain/TaskScheduler, demarrage protege, journal %LocalAppData%\Vision\logs\crash-AAAA-MM-JJ.log, dialogue sombre avec bouton Ouvrir le journal, + 6 tests du formateur) (93 tests verts)
+- [x] Garde-fou migrations - migration SyncModelChanges + 2 tests (Model_has_no_pending_changes via HasPendingModelChanges, migrations completes sur base SQLite vide puis SeedData/EnsureRoles) + regle 20 dans AGENT.md (95 tests verts)
