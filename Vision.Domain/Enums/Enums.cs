@@ -76,3 +76,7 @@ public enum NotificationTargetKind
 }
 
 public enum NotificationDeliveryStatus { Pending, Sent, Failed, Read }
+
+public enum VideoSource { Import, Cut }
+
+public enum VideoMarkerType { Dribble, Pass, Shot, Defense, Goal, Mistake, Note }

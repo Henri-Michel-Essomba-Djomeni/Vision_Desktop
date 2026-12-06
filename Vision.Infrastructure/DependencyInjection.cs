@@ -43,6 +43,10 @@ public static class DependencyInjection
 
         services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<INotificationGenerator, NotificationGenerator>();
+
+        // Module video (ffmpeg resolu au premier usage)
+        services.AddSingleton<IFfmpegService, FfmpegService>();
+        services.AddSingleton<IVideoService, VideoService>();
         return services;
     }
 }

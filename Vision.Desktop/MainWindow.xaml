@@ -125,6 +125,10 @@
                                          Command="{Binding NavigateCommand}" CommandParameter="reports"
                                          Visibility="{Binding ShowReports, Converter={StaticResource BoolToVis}}"
                                          IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=reports}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Vidéos" Tag="{StaticResource Icon.Video}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="videos"
+                                         Visibility="{Binding ShowVideos, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=videos}"/>
                             <RadioButton Style="{StaticResource NavButton}" Content="Utilisateurs" Tag="{StaticResource Icon.Users}"
                                          Command="{Binding NavigateCommand}" CommandParameter="users"
                                          Visibility="{Binding ShowUsers, Converter={StaticResource BoolToVis}}"

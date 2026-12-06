@@ -28,6 +28,8 @@ public class VisionDbContext : DbContext
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+    public DbSet<VideoClip> VideoClips => Set<VideoClip>();
+    public DbSet<VideoMarker> VideoMarkers => Set<VideoMarker>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -50,6 +52,8 @@ public class VisionDbContext : DbContext
         b.Properties<NotificationPriority>().HaveConversion<string>();
         b.Properties<NotificationTargetKind>().HaveConversion<string>();
         b.Properties<NotificationDeliveryStatus>().HaveConversion<string>();
+        b.Properties<VideoSource>().HaveConversion<string>();
+        b.Properties<VideoMarkerType>().HaveConversion<string>();
     }
 
     protected override void OnModelCreating(ModelBuilder m)
@@ -120,5 +124,21 @@ public class VisionDbContext : DbContext
         m.Entity<AppSetting>().HasIndex(s => new { s.UserId, s.Key }).IsUnique();
         m.Entity<AppSetting>().HasOne(s => s.User).WithMany()
             .HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        // Videos : supprimer un joueur ou un clip supprime ses marqueurs (cascade)
+        m.Entity<VideoClip>().HasOne(c => c.Player).WithMany(p => p.Videos)
+            .HasForeignKey(c => c.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<VideoMarker>().HasOne(x => x.Clip).WithMany(c => c.Markers)
+            .HasForeignKey(x => x.ClipId).OnDelete(DeleteBehavior.Cascade);
+        // Un clip decoupe survit a son parent : le lien est simplement coupe
+        m.Entity<VideoClip>().HasOne(c => c.ParentClip).WithMany()
+            .HasForeignKey(c => c.ParentClipId).OnDelete(DeleteBehavior.SetNull);
+        m.Entity<VideoClip>().HasOne(c => c.UploadedBy).WithMany()
+            .HasForeignKey(c => c.UploadedById).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<VideoMarker>().HasOne(x => x.CreatedBy).WithMany()
+            .HasForeignKey(x => x.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<VideoClip>().HasIndex(c => c.PlayerId);
+        m.Entity<VideoClip>().HasIndex(c => c.RecordedAt);
+        m.Entity<VideoMarker>().HasIndex(x => new { x.ClipId, x.TimeSec });
     }
 }

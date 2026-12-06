@@ -776,6 +776,101 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.VideoClip", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ConsentConfirmed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ConsentNote")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("DurationSec")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsBestMoment")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ParentClipId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ThumbnailPath")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UploadedById")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentClipId");
+
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("RecordedAt");
+
+                    b.HasIndex("UploadedById");
+
+                    b.ToTable("VideoClips");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.VideoMarker", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClipId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("TimeSec")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("ClipId", "TimeSec");
+
+                    b.ToTable("VideoMarkers");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.AppSetting", b =>
                 {
                     b.HasOne("Vision.Domain.Entities.User", "User")
@@ -997,6 +1092,51 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.Navigation("Player");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.VideoClip", b =>
+                {
+                    b.HasOne("Vision.Domain.Entities.VideoClip", "ParentClip")
+                        .WithMany()
+                        .HasForeignKey("ParentClipId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Vision.Domain.Entities.Player", "Player")
+                        .WithMany("Videos")
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Vision.Domain.Entities.User", "UploadedBy")
+                        .WithMany()
+                        .HasForeignKey("UploadedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ParentClip");
+
+                    b.Navigation("Player");
+
+                    b.Navigation("UploadedBy");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.VideoMarker", b =>
+                {
+                    b.HasOne("Vision.Domain.Entities.VideoClip", "Clip")
+                        .WithMany("Markers")
+                        .HasForeignKey("ClipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Vision.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clip");
+
+                    b.Navigation("CreatedBy");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.Evaluation", b =>
                 {
                     b.Navigation("Scores");
@@ -1024,11 +1164,18 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.Navigation("Notes");
 
                     b.Navigation("Reports");
+
+                    b.Navigation("Videos");
                 });
 
             modelBuilder.Entity("Vision.Domain.Entities.Shortlist", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.VideoClip", b =>
+                {
+                    b.Navigation("Markers");
                 });
 #pragma warning restore 612, 618
         }

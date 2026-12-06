@@ -1,0 +1,49 @@
+<UserControl x:Class="Vision.Desktop.Views.VideoImportDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <StackPanel Width="560" Margin="24">
+        <TextBlock Text="Importer une vidéo" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16"/>
+
+        <TextBlock Text="Joueur" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding PlayerOptions}"
+                  DisplayMemberPath="FullName" SelectedValuePath="Id"
+                  SelectedValue="{Binding SelectedPlayerId, Mode=TwoWay}" Margin="0,0,0,12"/>
+
+        <TextBlock Text="Fichier vidéo" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+        <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBox Style="{StaticResource TextInput}" Text="{Binding SourcePath, Mode=OneWay}" IsReadOnly="True"/>
+            <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Choisir..." Command="{Binding PickFileCommand}"/>
+        </Grid>
+
+        <TextBlock Text="Titre" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+        <TextBox Style="{StaticResource TextInput}" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12"/>
+
+        <TextBlock Text="Date de l'enregistrement" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+        <controls:DateField SelectedDate="{Binding RecordedAt, Mode=TwoWay}" Margin="0,0,0,14"/>
+
+        <CheckBox Content="Consentement obtenu (obligatoire)" IsChecked="{Binding ConsentConfirmed, Mode=TwoWay}" Margin="0,0,0,4"/>
+        <TextBlock Text="Joueur mineur : la note de consentement est obligatoire (joueur ou tuteur légal)."
+                   Style="{StaticResource Caption}" TextWrapping="Wrap"
+                   Visibility="{Binding IsMinorSelected, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8"/>
+        <TextBlock Text="Note de consentement" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+        <TextBox Style="{StaticResource TextInput}" Text="{Binding ConsentNote, UpdateSourceTrigger=PropertyChanged}"
+                 TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+        <ProgressBar Value="{Binding ImportProgress}" Minimum="0" Maximum="100" Height="8" Margin="0,0,0,8"
+                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
+        <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap"
+                   Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Style="{StaticResource GhostButton}" Content="Annuler" Command="{Binding CancelCommand}" Margin="0,0,10,0"/>
+            <Button Style="{StaticResource PrimaryButton}" Content="Importer" Command="{Binding ImportCommand}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

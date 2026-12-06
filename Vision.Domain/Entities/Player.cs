@@ -38,4 +38,5 @@ public class Player
     public List<CareerGoal> Goals { get; set; } = new();
     public List<PlayerNote> Notes { get; set; } = new();
     public List<TalentReport> Reports { get; set; } = new();
+    public List<VideoClip> Videos { get; set; } = new();
 }

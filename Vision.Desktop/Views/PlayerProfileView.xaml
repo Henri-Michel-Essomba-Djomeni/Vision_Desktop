@@ -5,6 +5,7 @@
              xmlns:conv="clr-namespace:Vision.Desktop.Converters">
     <UserControl.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:FilePathToImageConverter x:Key="PathToImage"/>
         <DataTemplate x:Key="InfoRowTemplate">
             <Border Padding="4,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
                 <Grid>
@@ -174,6 +175,50 @@
                     </TabItem>
                     <TabItem Header="Médical"><ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"><ItemsControl ItemsSource="{Binding InjuryRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/></ScrollViewer></TabItem>
                     <TabItem Header="Notes"><ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0"><ItemsControl ItemsSource="{Binding NoteRows}" ItemTemplate="{StaticResource InfoRowTemplate}"/></ScrollViewer></TabItem>
+                    <TabItem Header="Vidéos" Visibility="{Binding CanViewVideos, Converter={StaticResource BoolToVis}}">
+                        <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                            <StackPanel>
+                                <Button Style="{StaticResource PrimaryButton}" Content="Importer une vidéo"
+                                        Command="{Binding ImportVideoCommand}" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+                                <ItemsControl ItemsSource="{Binding Videos}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="4,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="150"/>
+                                                        <ColumnDefinition Width="14"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Height="84" CornerRadius="6" Background="{StaticResource Brush.Background}" ClipToBounds="True">
+                                                        <Image Source="{Binding ThumbnailPath, Converter={StaticResource PathToImage}}" Stretch="UniformToFill"/>
+                                                    </Border>
+                                                    <StackPanel Grid.Column="2">
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
+                                                            <Run Text="{Binding DurationText}"/>
+                                                            <Run Text=" · "/>
+                                                            <Run Text="{Binding DateText}"/>
+                                                            <Run Text=" · "/>
+                                                            <Run Text="{Binding MarkerText}"/>
+                                                        </TextBlock>
+                                                        <controls:Badge Text="Meilleur moment" Kind="Success" Margin="0,6,0,0"
+                                                                        Visibility="{Binding IsBestMoment, Converter={StaticResource BoolToVis}}"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="3" Style="{StaticResource GhostButton}" Content="Ouvrir"
+                                                            Command="{Binding DataContext.OpenVideoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Aucune vidéo pour ce joueur pour le moment." Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                           Visibility="{Binding HasVideos, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
                 </TabControl>
             </controls:SectionCard>
         </StackPanel>

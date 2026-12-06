@@ -9,6 +9,7 @@
     <Color x:Key="Color.TextMuted">#8A9AB8</Color>
     <Color x:Key="Color.Primary">#22C55E</Color>
     <Color x:Key="Color.PrimaryHover">#4ADE80</Color>
+    <Color x:Key="Color.Success">#4ADE80</Color>
     <Color x:Key="Color.PrimaryTint">#123524</Color>
     <Color x:Key="Color.OnPrimary">#06210F</Color>
     <Color x:Key="Color.Accent">#3B82F6</Color>
@@ -26,6 +27,7 @@
     <SolidColorBrush x:Key="Brush.TextMuted" Color="{StaticResource Color.TextMuted}"/>
     <SolidColorBrush x:Key="Brush.Primary" Color="{StaticResource Color.Primary}"/>
     <SolidColorBrush x:Key="Brush.PrimaryHover" Color="{StaticResource Color.PrimaryHover}"/>
+    <SolidColorBrush x:Key="Brush.Success" Color="{StaticResource Color.Success}"/>
     <SolidColorBrush x:Key="Brush.PrimaryTint" Color="{StaticResource Color.PrimaryTint}"/>
     <SolidColorBrush x:Key="Brush.OnPrimary" Color="{StaticResource Color.OnPrimary}"/>
     <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Accent}"/>

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Vision.Application.Abstractions;
 using Vision.Application.Models;
 using Vision.Application.Scoring;
+using Vision.Application.Security;
 using Vision.Application.Speech;
 using Vision.Desktop.Controls;
 using Vision.Desktop.Services;
@@ -29,13 +30,14 @@ public partial class PlayerProfileViewModel : ViewModelBase
     private readonly ISessionService _session;
     private readonly ISpeechService _speech;
     private readonly IAppSettingService _appSettings;
+    private readonly IVideoService _videos;
     private Guid _playerId;
     private ScoreResult? _score;
     private bool _loadingSpeech;
 
     public PlayerProfileViewModel(IPlayerService players, INavigationService nav, IDialogService dialogs,
         ISettingsService settings, IReportService reports, IRadarImageService radar, IFileDialogService files,
-        ISessionService session, ISpeechService speech, IAppSettingService appSettings)
+        ISessionService session, ISpeechService speech, IAppSettingService appSettings, IVideoService videos)
     {
         _settings = settings;
         _players = players;
@@ -47,6 +49,7 @@ public partial class PlayerProfileViewModel : ViewModelBase
         _session = session;
         _speech = speech;
         _appSettings = appSettings;
+        _videos = videos;
         _speech.SegmentStarted += OnSpeechSegmentStarted;
         _speech.StateChanged += OnSpeechStateChanged;
     }
@@ -98,6 +101,10 @@ public partial class PlayerProfileViewModel : ViewModelBase
     [ObservableProperty] private SpeechVoice? _selectedVoice;
     [ObservableProperty] private string _highlightedSectionKey = "";
     public ObservableCollection<InfoRow> MatchRows { get; } = new();
+    public ObservableCollection<VideoCardRow> Videos { get; } = new();
+
+    [ObservableProperty] private bool _canViewVideos;
+    [ObservableProperty] private bool _hasVideos;
     public ObservableCollection<InfoRow> EvaluationRows { get; } = new();
     public ObservableCollection<InfoRow> CareerRows { get; } = new();
     public ObservableCollection<InfoRow> ContractRows { get; } = new();
@@ -123,6 +130,7 @@ public partial class PlayerProfileViewModel : ViewModelBase
         var s = data.Score;
         _score = s;
         await LoadSpeechSettingAsync();
+        await LoadVideosAsync();
         var today = DateTime.Today;
         Title = p.FullName;
 
@@ -290,6 +298,37 @@ public partial class PlayerProfileViewModel : ViewModelBase
             _dialogs.ShowExportResult("Export PDF", path);
         }
         catch (Exception ex) { _dialogs.ShowMessage("Export PDF", "Export impossible : " + ex.Message); }
+    }
+
+    // ===== Videos du joueur =====
+
+    private async Task LoadVideosAsync()
+    {
+        CanViewVideos = _session is ICurrentUserContext ctx
+                        && ctx.Can(Permission.UploadVideos)
+                        && ctx.Role != UserRole.Doctor && ctx.Role != UserRole.Player;
+        Videos.Clear();
+        if (!CanViewVideos) return;
+        try
+        {
+            foreach (var item in await _videos.ListForPlayerAsync(_playerId))
+                Videos.Add(new VideoCardRow(item));
+        }
+        catch { Videos.Clear(); } // onglet masque si acces refuse
+        HasVideos = Videos.Count > 0;
+    }
+
+    [RelayCommand]
+    private void OpenVideo(VideoCardRow? row)
+    {
+        if (row != null) _nav.NavigateTo<VideoPlayerViewModel>(row.Item.Id);
+    }
+
+    [RelayCommand]
+    private async Task ImportVideoAsync()
+    {
+        if (await _dialogs.ShowDialogAsync<VideoImportDialogViewModel>(_playerId))
+            await LoadVideosAsync();
     }
 
     // ===== Lecture vocale =====

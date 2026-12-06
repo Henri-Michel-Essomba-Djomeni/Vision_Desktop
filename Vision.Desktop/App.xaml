@@ -38,6 +38,9 @@
             <DataTemplate DataType="{x:Type vm:UsersViewModel}"><views:UsersView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:MySpaceViewModel}"><views:MySpaceView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:VideosViewModel}"><views:VideosView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:VideoPlayerViewModel}"><views:VideoPlayerView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:VideoImportDialogViewModel}"><views:VideoImportDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>
         </ResourceDictionary>

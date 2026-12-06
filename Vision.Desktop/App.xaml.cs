@@ -8,6 +8,7 @@ using Microsoft.Extensions.Hosting;
 using Vision.Application.Abstractions;
 using Vision.Application.Scoring;
 using Vision.Application.Security;
+using Vision.Application.Video;
 using Vision.Desktop.Services;
 using Vision.Desktop.ViewModels;
 using Vision.Infrastructure;
@@ -47,6 +48,7 @@ public partial class App : System.Windows.Application
                 {
                     services.AddInfrastructure();
                     services.AddSingleton<IScoringEngine, ScoringEngine>();
+                    services.AddSingleton<IVideoStatsCalculator, VideoStatsCalculator>();
                     services.AddSingleton<IPermissionService, PermissionService>();
 
                     services.AddSingleton<INavigationService, NavigationService>();
@@ -88,6 +90,9 @@ public partial class App : System.Windows.Application
                     services.AddTransient<UsersViewModel>();
                     services.AddTransient<MySpaceViewModel>();
                     services.AddTransient<ReportsViewModel>();
+                    services.AddTransient<VideosViewModel>();
+                    services.AddTransient<VideoPlayerViewModel>();
+                    services.AddTransient<VideoImportDialogViewModel>();
                     services.AddTransient<SettingsViewModel>();
                     services.AddTransient<PlaceholderViewModel>();
                     services.AddSingleton<MainWindow>();

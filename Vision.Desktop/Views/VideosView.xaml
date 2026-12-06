@@ -1,0 +1,76 @@
+<UserControl x:Class="Vision.Desktop.Views.VideosView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:FilePathToImageConverter x:Key="PathToImage"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <Grid Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Vidéos" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Clips des joueurs visibles selon votre rôle, avec marqueurs et meilleurs moments."
+                               Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button Style="{StaticResource PrimaryButton}" Content="Importer une vidéo"
+                            Command="{Binding ImportVideoCommand}" Margin="0,0,10,0"/>
+                    <Button Style="{StaticResource GhostButton}" Content="Supprimer"
+                            Command="{Binding DeleteVideoCommand}"/>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap"
+                       Margin="0,0,0,8" Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Success}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+            <Border Style="{StaticResource CardStyle}"
+                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Aucune vidéo pour le moment. Importez un premier clip (MP4, MOV, AVI ou MKV) avec le bouton ci-dessus."
+                           Style="{StaticResource Caption}" FontSize="14" TextWrapping="Wrap"/>
+            </Border>
+
+            <ListBox ItemsSource="{Binding Videos}" SelectedItem="{Binding SelectedVideo}"
+                     Background="Transparent" BorderThickness="0" Margin="0,0,0,0"
+                     ScrollViewer.CanContentScroll="False">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="300" Margin="0,0,14,14" Padding="10"
+                                Background="{StaticResource Brush.Surface2}" CornerRadius="10"
+                                BorderBrush="{StaticResource Brush.Border}" BorderThickness="1">
+                            <StackPanel>
+                                <Border Height="150" CornerRadius="6" Background="{StaticResource Brush.Background}" ClipToBounds="True">
+                                    <Image Source="{Binding ThumbnailPath, Converter={StaticResource PathToImage}}"
+                                           Stretch="UniformToFill"/>
+                                </Border>
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15"
+                                           TextWrapping="Wrap" Margin="0,10,0,2"/>
+                                <TextBlock Text="{Binding PlayerName}" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                    <controls:Badge Text="Meilleur moment" Kind="Success"
+                                                    Visibility="{Binding IsBestMoment, Converter={StaticResource BoolToVis}}"/>
+                                    <TextBlock Text="{Binding SourceText}" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding DurationText, StringFormat={}Durée : {0}}" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding DateText, StringFormat={}Enregistré le : {0}}" Style="{StaticResource Caption}"/>
+                                <TextBlock Text="{Binding MarkerText}" Style="{StaticResource Caption}" Margin="0,0,0,10"/>
+                                <Button Style="{StaticResource GhostButton}" Content="Ouvrir"
+                                        Command="{Binding DataContext.OpenVideoCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                        CommandParameter="{Binding}" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

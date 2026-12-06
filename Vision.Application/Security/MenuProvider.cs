@@ -29,6 +29,7 @@ public static class MenuProvider
             new("shortlists", "Shortlists", "Icon.Shortlist", Permission.ViewAllPlayers),
             new("send-notifications", "Envoyer une notification", "Icon.Bell", Permission.SendNotifications),
             new("reports", "Rapports", "Icon.Reports", Permission.ViewAllPlayers),
+            new("videos", "Vidéos", "Icon.Video", Permission.UploadVideos),
             new("users", "Utilisateurs", "Icon.Users", Permission.ManageUsers),
             new("settings", "Paramètres", "Icon.Settings", Permission.ManageUsers)
         };

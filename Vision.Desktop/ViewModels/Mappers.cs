@@ -160,4 +160,31 @@ public static class Mappers
         string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
 
     public static string ProfileText(PlayerProfile profile) => Labels.Profile(profile);
+
+    // Marqueurs video : libelle affiche et couleur semantique (actions positives vertes)
+    public static string MarkerText(VideoMarkerType type) => type switch
+    {
+        VideoMarkerType.Dribble => "Dribble",
+        VideoMarkerType.Pass => "Passe",
+        VideoMarkerType.Shot => "Tir",
+        VideoMarkerType.Defense => "Défense",
+        VideoMarkerType.Goal => "But",
+        VideoMarkerType.Mistake => "Erreur",
+        _ => "Note"
+    };
+
+    public static BadgeKind MarkerKind(VideoMarkerType type) => type switch
+    {
+        VideoMarkerType.Mistake => BadgeKind.Danger,
+        VideoMarkerType.Note => BadgeKind.Info,
+        VideoMarkerType.Goal => BadgeKind.Success,
+        _ => BadgeKind.Success
+    };
+
+    // Duree ou position affichee en mm:ss (arrondi a la seconde)
+    public static string FormatDuration(double seconds)
+    {
+        var total = (int)Math.Round(Math.Max(0, seconds));
+        return $"{total / 60:00}:{total % 60:00}";
+    }
 }
