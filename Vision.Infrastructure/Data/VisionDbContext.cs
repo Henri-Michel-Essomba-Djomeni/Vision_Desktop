@@ -27,6 +27,7 @@ public class VisionDbContext : DbContext
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
+    public DbSet<AppSetting> AppSettings => Set<AppSetting>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -114,5 +115,10 @@ public class VisionDbContext : DbContext
             .HasForeignKey(n => n.SenderId).OnDelete(DeleteBehavior.SetNull);
         m.Entity<NotificationDelivery>().HasOne(d => d.Notification).WithMany(n => n.Deliveries)
             .HasForeignKey(d => d.NotificationId).OnDelete(DeleteBehavior.Cascade);
+
+        // Reglages par utilisateur : une seule valeur par couple utilisateur/cle
+        m.Entity<AppSetting>().HasIndex(s => new { s.UserId, s.Key }).IsUnique();
+        m.Entity<AppSetting>().HasOne(s => s.User).WithMany()
+            .HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

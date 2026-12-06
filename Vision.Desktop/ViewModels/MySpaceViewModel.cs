@@ -4,6 +4,7 @@ using Vision.Application.Abstractions;
 using Vision.Application.Models;
 using Vision.Application.Scoring;
 using Vision.Application.Security;
+using Vision.Application.Speech;
 using Vision.Desktop.Controls;
 using Vision.Desktop.Services;
 using Vision.Domain.Enums;
@@ -17,6 +18,10 @@ public partial class MySpaceViewModel : ViewModelBase
     private readonly ISettingsService _settings;
     private readonly ITelegramLinkService _link;
     private readonly IDialogService _dialogs;
+    private readonly ISpeechService _speech;
+    private readonly IAppSettingService _appSettings;
+    private ScoreResult? _score;
+    private bool _loadingSpeech;
     private static readonly System.Globalization.CultureInfo Fr = Labels.Culture;
 
     [ObservableProperty] private bool _hasPlayer;
@@ -51,6 +56,15 @@ public partial class MySpaceViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<JustificationItem> _justificationItems = Array.Empty<JustificationItem>();
     [ObservableProperty] private IReadOnlyList<TrendPoint> _trendPoints = Array.Empty<TrendPoint>();
 
+    // Lecture vocale de la justification (activee ou non par utilisateur)
+    [ObservableProperty] private bool _speechEnabled = true;
+    [ObservableProperty] private bool _isSpeechSpeaking;
+    [ObservableProperty] private bool _isSpeechPaused;
+    [ObservableProperty] private double _speechRate = 1.0;
+    [ObservableProperty] private IReadOnlyList<SpeechVoice> _frenchVoices = Array.Empty<SpeechVoice>();
+    [ObservableProperty] private SpeechVoice? _selectedVoice;
+    [ObservableProperty] private string _highlightedSectionKey = "";
+
     // Liaison Telegram du compte connecte
     [ObservableProperty] private bool _telegramConfigured;
     [ObservableProperty] private bool _isTelegramLinked;
@@ -61,13 +75,17 @@ public partial class MySpaceViewModel : ViewModelBase
     public bool CanUnlinkTelegram => IsTelegramLinked;
 
     public MySpaceViewModel(IPlayerService players, ICurrentUserContext user, ISettingsService settings,
-        ITelegramLinkService link, IDialogService dialogs)
+        ITelegramLinkService link, IDialogService dialogs, ISpeechService speech, IAppSettingService appSettings)
     {
         _players = players;
         _user = user;
         _settings = settings;
         _link = link;
         _dialogs = dialogs;
+        _speech = speech;
+        _appSettings = appSettings;
+        _speech.SegmentStarted += OnSpeechSegmentStarted;
+        _speech.StateChanged += OnSpeechStateChanged;
         Title = "Mon espace";
     }
 
@@ -134,6 +152,8 @@ public partial class MySpaceViewModel : ViewModelBase
             ];
 
             JustificationItems = s.Justification;
+            _score = s;
+            await LoadSpeechSettingAsync();
             var cfg = await _settings.GetConfigAsync();
             var snapshots = p.Evaluations.OrderBy(e => e.Date).Select(e => new EvaluationSnapshot
             {
@@ -206,5 +226,98 @@ public partial class MySpaceViewModel : ViewModelBase
             TelegramStatusText = "Déliaison impossible : " + TelegramRedaction.Redact(ex.Message);
         }
         finally { TelegramBusy = false; }
+    }
+
+    // ===== Lecture vocale =====
+
+    private async Task LoadSpeechSettingAsync()
+    {
+        try
+        {
+            FrenchVoices = _speech.FrenchVoices;
+            SelectedVoice ??= FrenchVoices.FirstOrDefault();
+            var raw = _user.UserId == Guid.Empty
+                ? null
+                : await _appSettings.GetAsync(_user.UserId, SpeechSettingKeys.Enabled);
+            _loadingSpeech = true;
+            SpeechEnabled = raw == null || raw == "true";
+            _loadingSpeech = false;
+        }
+        catch { SpeechEnabled = true; }
+    }
+
+    partial void OnSpeechEnabledChanged(bool value)
+    {
+        if (!_loadingSpeech && _user.UserId != Guid.Empty)
+            _ = _appSettings.SetAsync(_user.UserId, SpeechSettingKeys.Enabled, value ? "true" : "false");
+        if (!value) _speech.Stop();
+        ListenSpeechCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSpeechRateChanged(double value) => _speech.Rate = value;
+
+    partial void OnSelectedVoiceChanged(SpeechVoice? value)
+    {
+        if (value != null) _speech.SelectedVoice = value;
+    }
+
+    private void OnSpeechSegmentStarted(object? sender, string key) =>
+        UiInvoke(() => HighlightedSectionKey = key);
+
+    private void OnSpeechStateChanged(object? sender, EventArgs e) => UiInvoke(() =>
+    {
+        IsSpeechSpeaking = _speech.IsSpeaking;
+        IsSpeechPaused = _speech.IsPaused;
+        if (!_speech.IsSpeaking) HighlightedSectionKey = "";
+        ListenSpeechCommand.NotifyCanExecuteChanged();
+        PauseResumeSpeechCommand.NotifyCanExecuteChanged();
+        StopSpeechCommand.NotifyCanExecuteChanged();
+    });
+
+    private static void UiInvoke(Action action)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher == null || dispatcher.CheckAccess()) action();
+        else dispatcher.InvokeAsync(action);
+    }
+
+    private bool CanListenSpeech() => SpeechEnabled && !IsSpeechSpeaking && _score != null;
+    private bool CanPauseResumeSpeech() => IsSpeechSpeaking;
+    private bool CanStopSpeech() => IsSpeechSpeaking;
+
+    [RelayCommand(CanExecute = nameof(CanListenSpeech))]
+    private async Task ListenSpeechAsync()
+    {
+        if (_score == null) return;
+        if (!SpeechEnabled)
+        {
+            _dialogs.ShowMessage("Lecture vocale",
+                "La lecture vocale est désactivée pour votre compte. Cochez la case « Lecture vocale » pour l'activer.");
+            return;
+        }
+        if (!_speech.HasFrenchVoice)
+        {
+            _dialogs.ShowMessage("Lecture vocale",
+                "Aucune voix française installée. Ouvrez Paramètres Windows > Heure et langue > Voix pour en ajouter une.");
+            return;
+        }
+
+        _speech.SelectedVoice = SelectedVoice;
+        _speech.Rate = SpeechRate;
+        await _speech.SpeakAsync(SpokenTextBuilder.Build(_score));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPauseResumeSpeech))]
+    private void PauseResumeSpeech()
+    {
+        if (_speech.IsPaused) _speech.Resume();
+        else _speech.Pause();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanStopSpeech))]
+    private void StopSpeech()
+    {
+        _speech.Stop();
+        HighlightedSectionKey = "";
     }
 }

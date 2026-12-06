@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddSingleton<IAuthService, AuthService>();
         services.AddSingleton<IUserService, UserService>();
         services.AddSingleton<ISettingsService, SettingsService>();
+        services.AddSingleton<IAppSettingService, AppSettingService>();
         services.AddSingleton<IDashboardService, DashboardService>();
         services.AddSingleton<IPlayerService, PlayerService>();
         services.AddSingleton<IEvaluationService, EvaluationService>();

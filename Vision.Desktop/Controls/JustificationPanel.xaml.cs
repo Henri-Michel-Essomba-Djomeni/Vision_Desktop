@@ -42,6 +42,10 @@ public partial class JustificationPanel : UserControl
     public static readonly DependencyProperty TrendPointsProperty = DependencyProperty.Register(
         nameof(TrendPoints), typeof(IReadOnlyList<TrendPoint>), typeof(JustificationPanel),
         new PropertyMetadata(null, (sender, _) => ((JustificationPanel)sender).Rebuild()));
+    // Section en cours de lecture vocale (nom de JustificationSection), vide sinon
+    public static readonly DependencyProperty HighlightedSectionKeyProperty = DependencyProperty.Register(
+        nameof(HighlightedSectionKey), typeof(string), typeof(JustificationPanel),
+        new PropertyMetadata("", (sender, _) => ((JustificationPanel)sender).Rebuild()));
 
     public IReadOnlyList<JustificationItem>? Items { get => (IReadOnlyList<JustificationItem>?)GetValue(ItemsProperty); set => SetValue(ItemsProperty, value); }
     public double TalentScore { get => (double)GetValue(TalentScoreProperty); set => SetValue(TalentScoreProperty, value); }
@@ -52,6 +56,7 @@ public partial class JustificationPanel : UserControl
     public string RecommendationText { get => (string)GetValue(RecommendationTextProperty); set => SetValue(RecommendationTextProperty, value); }
     public BadgeKind RecommendationKind { get => (BadgeKind)GetValue(RecommendationKindProperty); set => SetValue(RecommendationKindProperty, value); }
     public IReadOnlyList<TrendPoint>? TrendPoints { get => (IReadOnlyList<TrendPoint>?)GetValue(TrendPointsProperty); set => SetValue(TrendPointsProperty, value); }
+    public string HighlightedSectionKey { get => (string)GetValue(HighlightedSectionKeyProperty); set => SetValue(HighlightedSectionKeyProperty, value); }
 
     public JustificationPanel()
     {
@@ -101,6 +106,7 @@ public partial class JustificationPanel : UserControl
         var cards = buildCards().ToList();
         if (cards.Count == 0) return;
         var card = Card();
+        Highlight(card, section);
         card.Child = SectionStack(title, glyph, kind, cards);
         Root.Children.Add(card);
     }
@@ -117,6 +123,7 @@ public partial class JustificationPanel : UserControl
     private UIElement BuildSummary(List<JustificationItem> summaryItems)
     {
         var card = Card();
+        Highlight(card, JustificationSection.Summary);
         var stack = new StackPanel();
         stack.Children.Add(SectionTitle("Résumé", "ℹ", BadgeKind.Info));
 
@@ -386,6 +393,7 @@ public partial class JustificationPanel : UserControl
                 });
         }
         var card = Card();
+        Highlight(card, JustificationSection.Style);
         card.Child = stack;
         Root.Children.Add(card);
     }
@@ -472,11 +480,21 @@ public partial class JustificationPanel : UserControl
             });
 
         var card = Card();
+        Highlight(card, JustificationSection.Conclusion);
         card.Child = stack;
         Root.Children.Add(card);
     }
 
     // ===== Helpers visuels =====
+
+    // Bordure accent sur la section en cours de lecture vocale
+    private void Highlight(Border card, JustificationSection section)
+    {
+        if (!string.Equals(HighlightedSectionKey, section.ToString(), StringComparison.OrdinalIgnoreCase))
+            return;
+        card.BorderBrush = BrushRes("Brush.Accent");
+        card.BorderThickness = new Thickness(2);
+    }
 
     private Border Card(UIElement? content = null)
     {

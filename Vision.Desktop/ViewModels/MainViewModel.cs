@@ -14,6 +14,7 @@ public partial class MainViewModel : ObservableObject
     private readonly NotificationCenterViewModel _notifications;
     private readonly IDialogService _dialogs;
     private readonly IPermissionService _permissions;
+    private readonly ISpeechService _speech;
 
     [ObservableProperty] private ViewModelBase? _currentViewModel;
     [ObservableProperty] private string _currentKey = "";
@@ -48,17 +49,21 @@ public partial class MainViewModel : ObservableObject
     };
 
     public MainViewModel(INavigationService nav, ISessionService session, NotificationCenterViewModel notifications,
-        IDialogService dialogs, IPermissionService permissions)
+        IDialogService dialogs, IPermissionService permissions, ISpeechService speech)
     {
         _dialogs = dialogs;
         _nav = nav;
         _session = session;
         _notifications = notifications;
         _permissions = permissions;
+        _speech = speech;
         _nav.CurrentChanged += (_, _) => CurrentViewModel = _nav.Current;
         _session.Changed += (_, _) => OnSessionChanged();
         _nav.NavigateTo<LoginViewModel>();
     }
+
+    // Changement d'ecran : la lecture vocale en cours s'arrete toujours
+    partial void OnCurrentViewModelChanged(ViewModelBase? value) => _speech.Stop();
 
     // Panneau de notifications expose a la fenetre principale
     public NotificationCenterViewModel Notifications => _notifications;

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Vision.Application.Abstractions;
 using Vision.Application.Models;
 using Vision.Application.Scoring;
+using Vision.Application.Speech;
 using Vision.Desktop.Controls;
 using Vision.Desktop.Services;
 using Vision.Domain.Entities;
@@ -26,11 +27,15 @@ public partial class PlayerProfileViewModel : ViewModelBase
     private readonly IRadarImageService _radar;
     private readonly IFileDialogService _files;
     private readonly ISessionService _session;
+    private readonly ISpeechService _speech;
+    private readonly IAppSettingService _appSettings;
     private Guid _playerId;
+    private ScoreResult? _score;
+    private bool _loadingSpeech;
 
     public PlayerProfileViewModel(IPlayerService players, INavigationService nav, IDialogService dialogs,
         ISettingsService settings, IReportService reports, IRadarImageService radar, IFileDialogService files,
-        ISessionService session)
+        ISessionService session, ISpeechService speech, IAppSettingService appSettings)
     {
         _settings = settings;
         _players = players;
@@ -40,6 +45,10 @@ public partial class PlayerProfileViewModel : ViewModelBase
         _radar = radar;
         _files = files;
         _session = session;
+        _speech = speech;
+        _appSettings = appSettings;
+        _speech.SegmentStarted += OnSpeechSegmentStarted;
+        _speech.StateChanged += OnSpeechStateChanged;
     }
 
     [ObservableProperty] private string _fullName = "";
@@ -79,6 +88,15 @@ public partial class PlayerProfileViewModel : ViewModelBase
     // Justification structuree affichee par JustificationPanel
     [ObservableProperty] private IReadOnlyList<JustificationItem> _justificationItems = Array.Empty<JustificationItem>();
     [ObservableProperty] private IReadOnlyList<TrendPoint> _trendPoints = Array.Empty<TrendPoint>();
+
+    // Lecture vocale de la justification (activee ou non par utilisateur)
+    [ObservableProperty] private bool _speechEnabled = true;
+    [ObservableProperty] private bool _isSpeechSpeaking;
+    [ObservableProperty] private bool _isSpeechPaused;
+    [ObservableProperty] private double _speechRate = 1.0;
+    [ObservableProperty] private IReadOnlyList<SpeechVoice> _frenchVoices = Array.Empty<SpeechVoice>();
+    [ObservableProperty] private SpeechVoice? _selectedVoice;
+    [ObservableProperty] private string _highlightedSectionKey = "";
     public ObservableCollection<InfoRow> MatchRows { get; } = new();
     public ObservableCollection<InfoRow> EvaluationRows { get; } = new();
     public ObservableCollection<InfoRow> CareerRows { get; } = new();
@@ -103,6 +121,8 @@ public partial class PlayerProfileViewModel : ViewModelBase
         if (data == null) { _nav.NavigateTo<PlayersViewModel>(); return; }
         var p = data.Player;
         var s = data.Score;
+        _score = s;
+        await LoadSpeechSettingAsync();
         var today = DateTime.Today;
         Title = p.FullName;
 
@@ -270,5 +290,100 @@ public partial class PlayerProfileViewModel : ViewModelBase
             _dialogs.ShowExportResult("Export PDF", path);
         }
         catch (Exception ex) { _dialogs.ShowMessage("Export PDF", "Export impossible : " + ex.Message); }
+    }
+
+    // ===== Lecture vocale =====
+
+    private Guid CurrentUserId => _session.CurrentUser?.Id ?? Guid.Empty;
+
+    private async Task LoadSpeechSettingAsync()
+    {
+        try
+        {
+            FrenchVoices = _speech.FrenchVoices;
+            SelectedVoice ??= FrenchVoices.FirstOrDefault();
+            var raw = CurrentUserId == Guid.Empty
+                ? null
+                : await _appSettings.GetAsync(CurrentUserId, SpeechSettingKeys.Enabled);
+            _loadingSpeech = true;
+            SpeechEnabled = raw == null || raw == "true";
+            _loadingSpeech = false;
+        }
+        catch { SpeechEnabled = true; }
+    }
+
+    partial void OnSpeechEnabledChanged(bool value)
+    {
+        if (!_loadingSpeech && CurrentUserId != Guid.Empty)
+            _ = _appSettings.SetAsync(CurrentUserId, SpeechSettingKeys.Enabled, value ? "true" : "false");
+        if (!value) _speech.Stop();
+        ListenSpeechCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnSpeechRateChanged(double value) => _speech.Rate = value;
+
+    partial void OnSelectedVoiceChanged(SpeechVoice? value)
+    {
+        if (value != null) _speech.SelectedVoice = value;
+    }
+
+    private void OnSpeechSegmentStarted(object? sender, string key) =>
+        UiInvoke(() => HighlightedSectionKey = key);
+
+    private void OnSpeechStateChanged(object? sender, EventArgs e) => UiInvoke(() =>
+    {
+        IsSpeechSpeaking = _speech.IsSpeaking;
+        IsSpeechPaused = _speech.IsPaused;
+        if (!_speech.IsSpeaking) HighlightedSectionKey = "";
+        ListenSpeechCommand.NotifyCanExecuteChanged();
+        PauseResumeSpeechCommand.NotifyCanExecuteChanged();
+        StopSpeechCommand.NotifyCanExecuteChanged();
+    });
+
+    private static void UiInvoke(Action action)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher == null || dispatcher.CheckAccess()) action();
+        else dispatcher.InvokeAsync(action);
+    }
+
+    private bool CanListenSpeech() => SpeechEnabled && !IsSpeechSpeaking && _score != null;
+    private bool CanPauseResumeSpeech() => IsSpeechSpeaking;
+    private bool CanStopSpeech() => IsSpeechSpeaking;
+
+    [RelayCommand(CanExecute = nameof(CanListenSpeech))]
+    private async Task ListenSpeechAsync()
+    {
+        if (_score == null) return;
+        if (!SpeechEnabled)
+        {
+            _dialogs.ShowMessage("Lecture vocale",
+                "La lecture vocale est désactivée pour votre compte. Cochez la case « Lecture vocale » pour l'activer.");
+            return;
+        }
+        if (!_speech.HasFrenchVoice)
+        {
+            _dialogs.ShowMessage("Lecture vocale",
+                "Aucune voix française installée. Ouvrez Paramètres Windows > Heure et langue > Voix pour en ajouter une.");
+            return;
+        }
+
+        _speech.SelectedVoice = SelectedVoice;
+        _speech.Rate = SpeechRate;
+        await _speech.SpeakAsync(SpokenTextBuilder.Build(_score));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPauseResumeSpeech))]
+    private void PauseResumeSpeech()
+    {
+        if (_speech.IsPaused) _speech.Resume();
+        else _speech.Pause();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanStopSpeech))]
+    private void StopSpeech()
+    {
+        _speech.Stop();
+        HighlightedSectionKey = "";
     }
 }

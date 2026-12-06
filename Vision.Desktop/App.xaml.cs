@@ -57,6 +57,7 @@ public partial class App : System.Windows.Application
                     services.AddSingleton<NotificationCenterViewModel>();
                     services.AddSingleton<IFileDialogService, FileDialogService>();
                     services.AddSingleton<IRadarImageService, RadarImageService>();
+                    services.AddSingleton<ISpeechService, SpeechService>();
 
                     services.AddSingleton<MainViewModel>();
                     services.AddTransient<LoginViewModel>();
@@ -113,6 +114,7 @@ public partial class App : System.Windows.Application
         }
     }
 
+    // Fermeture de la fenetre : la lecture vocale s'arrete proprement
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         HandleCrash(e.Exception, "Exception non gérée (interface)");
@@ -182,6 +184,9 @@ public partial class App : System.Windows.Application
 
     protected override async void OnExit(ExitEventArgs e)
     {
+        // Arret de la lecture vocale avant la fermeture de l'hote
+        try { _host?.Services.GetService<ISpeechService>()?.Stop(); }
+        catch { /* fermeture en cours : rien a signaler */ }
         if (_host is not null) { await _host.StopAsync(); _host.Dispose(); }
         base.OnExit(e);
     }

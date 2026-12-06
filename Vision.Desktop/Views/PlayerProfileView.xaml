@@ -133,8 +133,20 @@
                 </StackPanel>
             </Grid>
 
+            <!-- Lecture vocale de la justification -->
+            <controls:SpeechControls Margin="0,16,0,12"
+                                     SpeechEnabled="{Binding SpeechEnabled, Mode=TwoWay}"
+                                     IsSpeaking="{Binding IsSpeechSpeaking}"
+                                     IsPaused="{Binding IsSpeechPaused}"
+                                     Rate="{Binding SpeechRate, Mode=TwoWay}"
+                                     Voices="{Binding FrenchVoices}"
+                                     SelectedVoice="{Binding SelectedVoice, Mode=TwoWay}"
+                                     ListenCommand="{Binding ListenSpeechCommand}"
+                                     PauseResumeCommand="{Binding PauseResumeSpeechCommand}"
+                                     StopCommand="{Binding StopSpeechCommand}"/>
+
             <!-- Justification structuree en pleine largeur -->
-            <controls:JustificationPanel Margin="0,16,0,0"
+            <controls:JustificationPanel Margin="0,0,0,0"
                                          Items="{Binding JustificationItems}"
                                          TalentScore="{Binding TalentScore}"
                                          CurrentAbility="{Binding CurrentAbility}"
@@ -143,7 +155,8 @@
                                          HasPerformance="{Binding HasPerformance}"
                                          RecommendationText="{Binding RecommendationText}"
                                          RecommendationKind="{Binding RecommendationKind}"
-                                         TrendPoints="{Binding TrendPoints}"/>
+                                         TrendPoints="{Binding TrendPoints}"
+                                         HighlightedSectionKey="{Binding HighlightedSectionKey}"/>
 
             <!-- Onglets du bas -->
             <controls:SectionCard Title="Détail du dossier" Margin="0,16,0,0">
