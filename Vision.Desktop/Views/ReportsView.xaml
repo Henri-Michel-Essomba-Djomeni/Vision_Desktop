@@ -23,7 +23,10 @@
                         <Button Style="{StaticResource PrimaryButton}" Content="Exporter en PDF"
                                 Command="{Binding ExportPdfCommand}" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource GhostButton}" Content="Exporter la liste en CSV"
-                                Command="{Binding ExportCsvCommand}"/>
+                                Command="{Binding ExportCsvCommand}" Margin="0,0,8,0"/>
+                        <!-- Lecture vocale : phase 15b -->
+                        <Button Style="{StaticResource GhostButton}" Content="Écouter" IsEnabled="False"
+                                ToolTip="Bientôt disponible"/>
                     </StackPanel>
                 </Grid>
             </Border>
@@ -31,10 +34,40 @@
             <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}"
                        TextWrapping="Wrap" Margin="0,0,0,12"/>
 
-            <!-- Apercu du rapport en pleine largeur -->
-            <Border Style="{StaticResource CardStyle}">
+            <!-- Apercu en pleine largeur : justification a gauche, radar a droite -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+
+                <controls:JustificationPanel Grid.Column="0" VerticalAlignment="Top"
+                                             Items="{Binding JustificationItems}"
+                                             TalentScore="{Binding TalentScore}"
+                                             CurrentAbility="{Binding CurrentAbility}"
+                                             Potential="{Binding PotentialScore}"
+                                             Performance="{Binding PerformanceValue}"
+                                             HasPerformance="{Binding HasPerformance}"
+                                             RecommendationText="{Binding RecommendationText}"
+                                             RecommendationKind="{Binding RecommendationKind}"
+                                             TrendPoints="{Binding TrendPoints}"/>
+
+                <Border Style="{StaticResource CardStyle}" Grid.Column="2" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Radar du joueur" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                        <controls:RadarChart Axes="{Binding RadarAxes}" Series="{Binding RadarSeries}"
+                                             Height="360" HorizontalAlignment="Stretch"/>
+                        <TextBlock Text="Le PDF reprend l'en-tête, l'identité, les quatre scores, le radar, la justification structurée puis les statistiques."
+                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Statistiques en dessous -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0">
                 <StackPanel>
-                    <TextBlock Text="Aperçu du rapport" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                    <TextBlock Text="Statistiques et identité" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
                     <ItemsControl ItemsSource="{Binding Preview}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -50,25 +83,6 @@
                     </ItemsControl>
                 </StackPanel>
             </Border>
-
-            <!-- Radar et contenu du PDF -->
-            <Grid Margin="0,16,0,0">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border Style="{StaticResource CardStyle}">
-                    <StackPanel>
-                        <TextBlock Text="Radar du joueur" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
-                        <controls:RadarChart Axes="{Binding RadarAxes}" Series="{Binding RadarSeries}"
-                                             Height="360" HorizontalAlignment="Stretch"/>
-                    </StackPanel>
-                </Border>
-                <Border Style="{StaticResource CardStyle}" Grid.Column="2">
-                    <StackPanel>
-                        <TextBlock Text="Contenu du PDF" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
-                        <TextBlock Text="En-tête Vision · identité · quatre scores · radar · justification · statistiques · date et auteur"
-                                   TextWrapping="Wrap" FontSize="14" LineHeight="21"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

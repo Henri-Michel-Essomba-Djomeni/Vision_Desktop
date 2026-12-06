@@ -1,0 +1,6 @@
+<UserControl x:Class="Vision.Desktop.Controls.JustificationPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Aucune zone de defilement interne : la page defile, le panneau prend toute la largeur -->
+    <StackPanel x:Name="Root" HorizontalAlignment="Stretch"/>
+</UserControl>

@@ -3,7 +3,19 @@ namespace Vision.Application.Models;
 
 public enum JustificationKind { Info, Positive, Warning, Text }
 
-public record JustificationItem(JustificationKind Kind, string Text);
+// Sections affichees par JustificationPanel et le PDF (ordre d'affichage stable)
+public enum JustificationSection { Summary, Strengths, Weaknesses, Potential, Style, Warnings, Conclusion }
+
+// Text reste la phrase complete (PDF/lecture vocale) ; les champs optionnels portent les chiffres structures
+public record JustificationItem(
+    JustificationKind Kind,
+    string Text,
+    JustificationSection Section = JustificationSection.Summary,
+    string? Title = null,
+    string? Value = null,
+    string? Delta = null,
+    string? Detail = null,
+    double? PeerValue = null);
 public record AttributeDelta(AttributeKey Attribute, double Value, double DeltaVsPeers);
 
 public class ScoreResult

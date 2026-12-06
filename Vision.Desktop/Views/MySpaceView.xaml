@@ -120,6 +120,16 @@
                         </StackPanel>
                     </Border>
                 </Grid>
+
+                <!-- Justification structuree en pleine largeur -->
+                <controls:JustificationPanel Margin="0,16,0,0"
+                                             Items="{Binding JustificationItems}"
+                                             TalentScore="{Binding TalentScore}"
+                                             CurrentAbility="{Binding CurrentAbility}"
+                                             Potential="{Binding Potential}"
+                                             Performance="{Binding Performance}"
+                                             HasPerformance="{Binding HasPerformance}"
+                                             TrendPoints="{Binding TrendPoints}"/>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

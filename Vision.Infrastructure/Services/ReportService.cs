@@ -112,24 +112,198 @@ public class ReportService : IReportService
                         body.Item().AlignCenter().Width(380).Image(radarPng).FitWidth());
                 }
 
-                Section(col, "Justification", body =>
+                // Justification structuree par sections, puis synthese en un paragraphe
+                if (s.Justification.Count == 0)
                 {
-                    if (s.Justification.Count == 0)
+                    Section(col, "Justification", body => body.Item().Text("Aucune justification disponible."));
+                }
+                else
+                {
+                    List<JustificationItem> Of(JustificationSection section) =>
+                        s.Justification.Where(j => JustificationBuilder.SectionOf(j) == section).ToList();
+
+                    // Resume : grand score colore + interpretation
+                    var summary = Of(JustificationSection.Summary).FirstOrDefault();
+                    SectionColored(col, "Résumé", "#2563EB", body =>
                     {
-                        body.Item().Text("Aucune justification disponible.");
-                    }
-                    else
-                    {
-                        foreach (var item in s.Justification)
+                        body.Item().Row(row =>
                         {
-                            body.Item().Row(r =>
+                            row.ConstantItem(140).Column(c =>
                             {
-                                r.ConstantItem(14).Text(Marker(item.Kind)).FontColor(MarkerColor(item.Kind));
-                                r.RelativeItem().Text(item.Text);
+                                c.Item().Text(N0(s.TalentScore)).FontSize(28).Bold().FontColor(ScoreColorHex(s.TalentScore));
+                                c.Item().Text("Score global /100").FontSize(8).FontColor(Colors.Grey.Darken1);
                             });
-                        }
+                            void Mini(string label, string value) => row.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text(value).FontSize(16).Bold().FontColor(Colors.Grey.Darken3);
+                                c.Item().Text(label).FontSize(8).FontColor(Colors.Grey.Darken1);
+                            });
+                            Mini("Niveau", N0(s.CurrentAbility));
+                            Mini("Potentiel", N0(s.Potential));
+                            Mini("Performance", s.Performance is null ? "—" : N0(s.Performance.Value));
+                        });
+                        var interpretation = summary?.Detail ?? summary?.Text;
+                        if (!string.IsNullOrWhiteSpace(interpretation))
+                            body.Item().PaddingTop(4).Text(interpretation);
+                    });
+
+                    // Points forts (vert) et points faibles (orange) : valeur en gros + barres comparatives
+                    foreach (var (section, title, marker, color) in new[]
+                    {
+                        (JustificationSection.Strengths, "Points forts", "+", "#16A34A"),
+                        (JustificationSection.Weaknesses, "Points faibles", "!", "#D97706")
+                    })
+                    {
+                        var items = Of(section);
+                        if (items.Count == 0) continue;
+                        SectionColored(col, title, color, body =>
+                        {
+                            foreach (var item in items)
+                            {
+                                if (string.IsNullOrWhiteSpace(item.Title) || string.IsNullOrWhiteSpace(item.Value))
+                                {
+                                    body.Item().PaddingBottom(4).Row(r =>
+                                    {
+                                        r.ConstantItem(14).Text(marker).FontColor(color);
+                                        r.RelativeItem().Text(item.Text);
+                                    });
+                                    continue;
+                                }
+
+                                body.Item().PaddingBottom(8).Column(c =>
+                                {
+                                    c.Item().Row(r =>
+                                    {
+                                        r.ConstantItem(14).Text(marker).FontColor(color);
+                                        r.RelativeItem().Column(cc =>
+                                        {
+                                            cc.Item().Text(item.Title).FontSize(11).SemiBold();
+                                            if (!string.IsNullOrWhiteSpace(item.Delta))
+                                                cc.Item().Text(DeltaPillText(item)).FontSize(9).FontColor(color);
+                                        });
+                                        r.ConstantItem(54).AlignRight().Text(item.Value).FontSize(20).Bold().FontColor(color);
+                                    });
+                                    if (TryParseScore(item.Value, out var playerValue))
+                                    {
+                                        c.Item().PaddingTop(3).Row(r =>
+                                        {
+                                            r.RelativeItem((float)Math.Max(0.5, playerValue)).Background(color).Height(7);
+                                            r.RelativeItem((float)Math.Max(0.5, 100 - playerValue)).Background(Colors.Grey.Lighten2).Height(7);
+                                        });
+                                        if (item.PeerValue.HasValue)
+                                        {
+                                            var peer = item.PeerValue.Value;
+                                            c.Item().PaddingTop(2).Row(r =>
+                                            {
+                                                r.RelativeItem((float)Math.Max(0.5, peer)).Background(Colors.Grey.Medium).Height(5);
+                                                r.RelativeItem((float)Math.Max(0.5, 100 - peer)).Background(Colors.Grey.Lighten2).Height(5);
+                                            });
+                                            c.Item().PaddingTop(2).Text($"Joueur vs moyenne du poste ({N0(peer)})")
+                                                .FontSize(8).FontColor(Colors.Grey.Darken1);
+                                        }
+                                    }
+                                });
+                            }
+                        });
                     }
-                });
+
+                    // Age et potentiel : marge, fleche de tendance, phrase complete
+                    var potential = Of(JustificationSection.Potential);
+                    if (potential.Count > 0)
+                    {
+                        SectionColored(col, "Âge et potentiel", "#2563EB", body =>
+                        {
+                            foreach (var item in potential)
+                            {
+                                body.Item().PaddingBottom(4).Row(r =>
+                                {
+                                    r.ConstantItem(14).Text("i").FontColor("#2563EB");
+                                    r.RelativeItem().Column(cc =>
+                                    {
+                                        var heading = string.Join(" : ", new[] { item.Title, item.Value }
+                                            .Where(x => !string.IsNullOrWhiteSpace(x)));
+                                        if (!string.IsNullOrWhiteSpace(heading))
+                                            cc.Item().Text(heading).FontSize(11).SemiBold();
+                                        if (!string.IsNullOrWhiteSpace(item.Delta))
+                                            cc.Item().Text(item.Delta).FontSize(10).SemiBold()
+                                                .FontColor(ArrowColorHex(item.Delta));
+                                        cc.Item().Text(item.Detail ?? item.Text);
+                                    });
+                                });
+                            }
+                        });
+                    }
+
+                    // Style de jeu
+                    var style = Of(JustificationSection.Style);
+                    if (style.Count > 0)
+                    {
+                        SectionColored(col, "Style de jeu", "#2563EB", body =>
+                        {
+                            foreach (var item in style)
+                                body.Item().Text(item.Text).FontSize(10.5f);
+                        });
+                    }
+
+                    // Alertes : encadres colores selon le risque
+                    var warnings = Of(JustificationSection.Warnings);
+                    if (warnings.Count > 0)
+                    {
+                        SectionColored(col, "Alertes", "#DC2626", body =>
+                        {
+                            foreach (var item in warnings)
+                            {
+                                var title = item.Title ?? item.Text;
+                                var danger = title.Contains("Risque", StringComparison.OrdinalIgnoreCase)
+                                             || title.Contains("Blessure active", StringComparison.OrdinalIgnoreCase);
+                                var color = danger ? "#DC2626" : "#D97706";
+                                body.Item().PaddingBottom(6).Border(1).BorderColor(color)
+                                    .Background(danger ? "#FEF2F2" : "#FFFBEB").Padding(8).Column(c =>
+                                    {
+                                        c.Item().Row(r =>
+                                        {
+                                            r.ConstantItem(14).Text("!").FontColor(color);
+                                            r.RelativeItem().Text(title).FontSize(11).SemiBold();
+                                            if (!string.IsNullOrWhiteSpace(item.Value))
+                                                r.ConstantItem(80).AlignRight().Text(item.Value).FontSize(12).Bold().FontColor(color);
+                                        });
+                                        var text = item.Detail ?? item.Text;
+                                        if (!string.Equals(text, title, StringComparison.Ordinal))
+                                            c.Item().PaddingTop(2).Text(text).FontSize(9.5f);
+                                    });
+                            }
+                        });
+                    }
+
+                    // Conclusion : recommandation en evidence
+                    var conclusion = Of(JustificationSection.Conclusion).FirstOrDefault();
+                    if (conclusion != null)
+                    {
+                        SectionColored(col, "Conclusion", "#2563EB", body =>
+                        {
+                            body.Item().Background("#EFF6FF").Padding(10).Column(c =>
+                            {
+                                c.Item().Row(r =>
+                                {
+                                    r.ConstantItem(14).Text("i").FontColor("#2563EB");
+                                    var reco = !string.IsNullOrWhiteSpace(conclusion.Value)
+                                        ? $"Recommandation : {conclusion.Value}"
+                                        : conclusion.Text;
+                                    r.RelativeItem().Text(reco).FontSize(12).SemiBold().FontColor("#1D4ED8");
+                                });
+                                var text = conclusion.Detail ?? conclusion.Text;
+                                if (!string.IsNullOrWhiteSpace(text) &&
+                                    !string.Equals(text, conclusion.Value, StringComparison.Ordinal))
+                                    c.Item().PaddingTop(3).Text(text).FontSize(10);
+                            });
+                        });
+                    }
+
+                    // Synthèse : paragraphe unique reprenant toutes les phrases (copie et lecture vocale)
+                    Section(col, "Synthèse", body =>
+                        body.Item().Text(string.Join(" · ", s.Justification.Select(j => j.Text)))
+                            .FontSize(8.5f).FontColor(Colors.Grey.Darken1));
+                }
 
                 Section(col, "Statistiques", body =>
                 {
@@ -236,12 +410,43 @@ public class ReportService : IReportService
     private static string Author(string author) => string.IsNullOrWhiteSpace(author) ? "Système" : author.Trim();
     private static string RiskText(RiskLevel r) => r switch
         { RiskLevel.High => "Élevé", RiskLevel.Moderate => "Modéré", _ => "Faible" };
-    private static string Marker(JustificationKind kind) => kind switch
+    // Titre de section colore (sections structurees de la justification)
+    private static void SectionColored(ColumnDescriptor col, string title, string color, Action<ColumnDescriptor> body)
     {
-        JustificationKind.Positive => "+", JustificationKind.Warning => "!", JustificationKind.Info => "i", _ => "•"
-    };
-    private static string MarkerColor(JustificationKind kind) => kind switch
+        col.Item().PaddingTop(14).Text(title).FontSize(12).SemiBold().FontColor(color);
+        body(col);
+    }
+
+    private static string N0(double value) =>
+        Math.Round(value, MidpointRounding.AwayFromZero).ToString("0", Fr);
+
+    // Meme table semantique que l'ecran : excellent, bon, moyen, faible
+    private static string ScoreColorHex(double score) => score switch
     {
-        JustificationKind.Positive => "#16A34A", JustificationKind.Warning => "#D97706", _ => "#6B7280"
+        >= 80 => "#16A34A",
+        >= 65 => "#2563EB",
+        >= 50 => "#D97706",
+        _ => "#DC2626"
     };
+
+    private static string ArrowColorHex(string delta) => delta.TrimStart().StartsWith("↑") ? "#16A34A"
+        : delta.TrimStart().StartsWith("↓") ? "#DC2626"
+        : "#475569";
+
+    private static string DeltaPillText(JustificationItem item)
+    {
+        var detail = item.Detail?.Trim() ?? "";
+        const string prefix = "par rapport à ";
+        if (detail.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            detail = detail[prefix.Length..];
+        return string.IsNullOrWhiteSpace(detail) ? item.Delta ?? "" : $"{item.Delta} vs {detail}";
+    }
+
+    private static bool TryParseScore(string? text, out double value)
+    {
+        value = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        return double.TryParse(text, NumberStyles.Any, Fr, out value)
+               || double.TryParse(text, NumberStyles.Any, CultureInfo.InvariantCulture, out value);
+    }
 }

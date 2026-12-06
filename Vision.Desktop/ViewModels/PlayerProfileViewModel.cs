@@ -76,7 +76,9 @@ public partial class PlayerProfileViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<RadarSeries> _radarSeries = Array.Empty<RadarSeries>();
     [ObservableProperty] private string _selectedTab = "stats";
 
-    public ObservableCollection<JustificationRow> Justification { get; } = new();
+    // Justification structuree affichee par JustificationPanel
+    [ObservableProperty] private IReadOnlyList<JustificationItem> _justificationItems = Array.Empty<JustificationItem>();
+    [ObservableProperty] private IReadOnlyList<TrendPoint> _trendPoints = Array.Empty<TrendPoint>();
     public ObservableCollection<InfoRow> MatchRows { get; } = new();
     public ObservableCollection<InfoRow> EvaluationRows { get; } = new();
     public ObservableCollection<InfoRow> CareerRows { get; } = new();
@@ -140,8 +142,7 @@ public partial class PlayerProfileViewModel : ViewModelBase
             new() { Name = p.FullName, ColorHex = "#38BDF8", Values = RadarProfile.Values(data.Attributes, p.PrimaryPosition) }
         };
 
-        Justification.Clear();
-        foreach (var j in s.Justification) Justification.Add(new JustificationRow(j.Text, j.Kind));
+        JustificationItems = s.Justification;
 
         FillTabs(p, await _settings.GetConfigAsync());
     }
@@ -168,6 +169,14 @@ public partial class PlayerProfileViewModel : ViewModelBase
                 ca == null ? "–" : $"{Math.Round(ca.Value)}{delta}"));
         }
         Fill(EvaluationRows, rows, "Aucune évaluation enregistrée.");
+
+        // Mini-courbe de tendance pour la section Age et potentiel du panneau
+        var snapshots = evals.OrderBy(e => e.Date).Select(e => new EvaluationSnapshot
+        {
+            Date = e.Date, Values = e.Scores.ToDictionary(x => x.Attribute, x => x.Value)
+        });
+        TrendPoints = CurrentAbilityCalculator.Series(snapshots, position, cfg)
+            .Select(pt => new TrendPoint(pt.Date.ToString("MM/yy", Fr), pt.Score)).ToList();
 
         Fill(CareerRows, p.CareerEntries.OrderByDescending(c => c.StartDate).Select(c => new InfoRow(
             c.Club?.Name ?? "Club",

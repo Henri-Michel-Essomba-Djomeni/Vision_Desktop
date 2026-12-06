@@ -49,4 +49,69 @@ public class JustificationTests
         var b = _engine.Compute(WingerInput(), _config).Justification.Select(j => j.Text);
         a.Should().Equal(b);
     }
+
+    [Fact]
+    public void EveryItem_CarriesItsSection_InStableOrder()
+    {
+        var r = _engine.Compute(WingerInput(), _config);
+
+        r.Justification.Should().AllSatisfy(j => Enum.IsDefined(j.Section));
+        var sections = r.Justification.Select(j => j.Section).ToList();
+        sections.Should().BeInAscendingOrder();
+        sections.Distinct().Should().Equal(
+            JustificationSection.Summary,
+            JustificationSection.Strengths,
+            JustificationSection.Weaknesses,
+            JustificationSection.Potential,
+            JustificationSection.Style,
+            JustificationSection.Warnings,
+            JustificationSection.Conclusion);
+    }
+
+    [Fact]
+    public void Strengths_AndWeaknesses_HaveValueDeltaAndPeer()
+    {
+        var r = _engine.Compute(WingerInput(), _config);
+
+        var first = r.Justification.First(j => j.Section == JustificationSection.Strengths);
+        first.Title.Should().Be("Vitesse");
+        first.Value.Should().Be("88");
+        first.Delta.Should().Be("+28"); // 88 - repli 60
+        first.PeerValue.Should().BeApproximately(60, 0.001);
+        first.Detail.Should().Be("par rapport à la référence (60)");
+
+        var weak = r.Justification.Where(j => j.Section == JustificationSection.Weaknesses).ToList();
+        weak.Should().HaveCount(2);
+        weak.Should().AllSatisfy(j =>
+        {
+            j.Title.Should().NotBeNullOrWhiteSpace();
+            j.Value.Should().NotBeNullOrWhiteSpace();
+            j.Delta.Should().NotBeNullOrWhiteSpace();
+            j.PeerValue.Should().HaveValue();
+        });
+    }
+
+    [Fact]
+    public void WithPeerAverages_StrengthCarriesRealPeerValue()
+    {
+        var input = WingerInput();
+        input.PeerAverages = Enum.GetValues<AttributeKey>().ToDictionary(k => k, _ => 66.0);
+
+        var r = _engine.Compute(input, _config);
+        var first = r.Justification.First(j => j.Section == JustificationSection.Strengths);
+
+        first.Title.Should().Be("Vitesse");
+        first.Value.Should().Be("88");
+        first.Delta.Should().Be("+22");
+        first.PeerValue.Should().BeApproximately(66, 0.001);
+        first.Detail.Should().Be("par rapport à la moyenne des ailiers");
+    }
+
+    [Fact]
+    public void StructuredItems_AreDeterministic()
+    {
+        var a = _engine.Compute(WingerInput(), _config).Justification;
+        var b = _engine.Compute(WingerInput(), _config).Justification;
+        a.Should().Equal(b);
+    }
 }

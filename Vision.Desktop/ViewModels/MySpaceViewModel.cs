@@ -47,6 +47,10 @@ public partial class MySpaceViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<string> _radarAxes = Array.Empty<string>();
     [ObservableProperty] private IReadOnlyList<RadarSeries> _radarSeries = Array.Empty<RadarSeries>();
 
+    // Justification structuree affichee par JustificationPanel
+    [ObservableProperty] private IReadOnlyList<JustificationItem> _justificationItems = Array.Empty<JustificationItem>();
+    [ObservableProperty] private IReadOnlyList<TrendPoint> _trendPoints = Array.Empty<TrendPoint>();
+
     // Liaison Telegram du compte connecte
     [ObservableProperty] private bool _telegramConfigured;
     [ObservableProperty] private bool _isTelegramLinked;
@@ -128,6 +132,15 @@ public partial class MySpaceViewModel : ViewModelBase
                     ColorHex = "#2D7FF9"
                 }
             ];
+
+            JustificationItems = s.Justification;
+            var cfg = await _settings.GetConfigAsync();
+            var snapshots = p.Evaluations.OrderBy(e => e.Date).Select(e => new EvaluationSnapshot
+            {
+                Date = e.Date, Values = e.Scores.ToDictionary(x => x.Attribute, x => x.Value)
+            });
+            TrendPoints = CurrentAbilityCalculator.Series(snapshots, p.PrimaryPosition, cfg)
+                .Select(pt => new TrendPoint(pt.Date.ToString("MM/yy", Fr), pt.Score)).ToList();
         }
         catch (Exception ex)
         {

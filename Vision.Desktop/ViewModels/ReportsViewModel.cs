@@ -20,10 +20,11 @@ public partial class ReportsViewModel : ViewModelBase
     private readonly IFileDialogService _files;
     private readonly IDialogService _dialogs;
     private readonly ISessionService _session;
+    private readonly ISettingsService _settings;
     private IReadOnlyList<PlayerListItem> _allPlayers = Array.Empty<PlayerListItem>();
 
     public ReportsViewModel(IPlayerService players, IReportService reports, IRadarImageService radar,
-        IFileDialogService files, IDialogService dialogs, ISessionService session)
+        IFileDialogService files, IDialogService dialogs, ISessionService session, ISettingsService settings)
     {
         _players = players;
         _reports = reports;
@@ -31,6 +32,7 @@ public partial class ReportsViewModel : ViewModelBase
         _files = files;
         _dialogs = dialogs;
         _session = session;
+        _settings = settings;
         Title = "Rapports";
     }
 
@@ -38,6 +40,17 @@ public partial class ReportsViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<string> _radarAxes = Array.Empty<string>();
     [ObservableProperty] private IReadOnlyList<RadarSeries> _radarSeries = Array.Empty<RadarSeries>();
     [ObservableProperty] private string _errorText = "";
+
+    // Donnees du JustificationPanel (aperçu en pleine largeur)
+    [ObservableProperty] private IReadOnlyList<JustificationItem> _justificationItems = Array.Empty<JustificationItem>();
+    [ObservableProperty] private IReadOnlyList<TrendPoint> _trendPoints = Array.Empty<TrendPoint>();
+    [ObservableProperty] private double _talentScore;
+    [ObservableProperty] private double _currentAbility;
+    [ObservableProperty] private double _potentialScore;
+    [ObservableProperty] private double _performanceValue;
+    [ObservableProperty] private bool _hasPerformance;
+    [ObservableProperty] private string _recommendationText = "";
+    [ObservableProperty] private BadgeKind _recommendationKind;
 
     public ObservableCollection<Option<Guid>> Players { get; } = new();
     public ObservableCollection<ReportPreviewRow> Preview { get; } = new();
@@ -80,20 +93,23 @@ public partial class ReportsViewModel : ViewModelBase
             Add("Profil", Labels.Profile(s.Profile));
             Add("Recommandation", Labels.Recommendation(s.Recommendation));
 
-            // Sections separees au lieu d'un seul paragraphe separe par des points
-            var items = s.Justification;
-            string Lines(IEnumerable<JustificationItem> src) =>
-                string.Join(Environment.NewLine, src.Select(j => "• " + j.Text));
-            string Section(IEnumerable<JustificationItem> src) =>
-                src.Any() ? Lines(src) : "—";
+            // Justification structuree : affichee par le panneau, plus en paragraphes
+            TalentScore = s.TalentScore;
+            CurrentAbility = s.CurrentAbility;
+            PotentialScore = s.Potential;
+            HasPerformance = s.Performance != null;
+            PerformanceValue = s.Performance ?? 0;
+            RecommendationText = Labels.Recommendation(s.Recommendation);
+            RecommendationKind = Mappers.RecommendationKind(s.Recommendation);
+            JustificationItems = s.Justification;
 
-            Add("Résumé", Section(items.Where(j => j.Kind == JustificationKind.Info && j.Text.StartsWith("Score global"))));
-            Add("Points forts", Section(items.Where(j => j.Kind == JustificationKind.Positive)));
-            Add("Points faibles", Section(items.Where(j => j.Kind == JustificationKind.Warning && j.Text.StartsWith("Point faible"))));
-            Add("Âge et potentiel", Section(items.Where(j => j.Kind == JustificationKind.Info && !j.Text.StartsWith("Score global"))));
-            Add("Style", Section(items.Where(j => j.Kind == JustificationKind.Text && j.Text.StartsWith("Style"))));
-            Add("Alertes", Section(items.Where(j => j.Kind == JustificationKind.Warning && !j.Text.StartsWith("Point faible"))));
-            Add("Conclusion", Section(items.Where(j => j.Kind == JustificationKind.Text && !j.Text.StartsWith("Style"))));
+            var cfg = await _settings.GetConfigAsync();
+            var snapshots = p.Evaluations.OrderBy(e => e.Date).Select(e => new EvaluationSnapshot
+            {
+                Date = e.Date, Values = e.Scores.ToDictionary(x => x.Attribute, x => x.Value)
+            });
+            TrendPoints = CurrentAbilityCalculator.Series(snapshots, p.PrimaryPosition, cfg)
+                .Select(pt => new TrendPoint(pt.Date.ToString("MM/yy", Labels.Culture), pt.Score)).ToList();
 
             Add("Statistiques", $"{p.MatchStats.Count} match(s) · {p.MatchStats.Sum(m => m.Goals)} but(s) · " +
                                 $"{p.MatchStats.Sum(m => m.Assists)} passe(s) déc. · {minutes} min");

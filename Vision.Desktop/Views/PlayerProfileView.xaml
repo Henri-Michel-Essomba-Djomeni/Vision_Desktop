@@ -130,25 +130,20 @@
                         </StackPanel>
                     </controls:SectionCard>
 
-                    <controls:SectionCard Title="Justification">
-                        <ItemsControl ItemsSource="{Binding Justification}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="0,0,0,10">
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                        <Ellipse x:Name="Dot" Width="8" Height="8" Fill="{StaticResource Brush.TextMuted}" VerticalAlignment="Top" Margin="0,6,10,0"/>
-                                        <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap"/>
-                                    </Grid>
-                                    <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding Kind}" Value="Positive"><Setter TargetName="Dot" Property="Fill" Value="{StaticResource Brush.Primary}"/></DataTrigger>
-                                        <DataTrigger Binding="{Binding Kind}" Value="Warning"><Setter TargetName="Dot" Property="Fill" Value="{StaticResource Brush.Warning}"/></DataTrigger>
-                                    </DataTemplate.Triggers>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </controls:SectionCard>
                 </StackPanel>
             </Grid>
+
+            <!-- Justification structuree en pleine largeur -->
+            <controls:JustificationPanel Margin="0,16,0,0"
+                                         Items="{Binding JustificationItems}"
+                                         TalentScore="{Binding TalentScore}"
+                                         CurrentAbility="{Binding CurrentAbility}"
+                                         Potential="{Binding Potential}"
+                                         Performance="{Binding Performance}"
+                                         HasPerformance="{Binding HasPerformance}"
+                                         RecommendationText="{Binding RecommendationText}"
+                                         RecommendationKind="{Binding RecommendationKind}"
+                                         TrendPoints="{Binding TrendPoints}"/>
 
             <!-- Onglets du bas -->
             <controls:SectionCard Title="Détail du dossier" Margin="0,16,0,0">
