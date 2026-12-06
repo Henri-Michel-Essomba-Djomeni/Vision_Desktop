@@ -25,6 +25,8 @@ public class VisionDbContext : DbContext
     public DbSet<ScoringSetting> ScoringSettings => Set<ScoringSetting>();
     public DbSet<TalentReport> TalentReports => Set<TalentReport>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -42,6 +44,11 @@ public class VisionDbContext : DbContext
         b.Properties<UserRole>().HaveConversion<string>();
         b.Properties<Recommendation>().HaveConversion<string>();
         b.Properties<PlayerProfile>().HaveConversion<string>();
+        b.Properties<NotificationType>().HaveConversion<string>();
+        b.Properties<NotificationChannel>().HaveConversion<string>();
+        b.Properties<NotificationPriority>().HaveConversion<string>();
+        b.Properties<NotificationTargetKind>().HaveConversion<string>();
+        b.Properties<NotificationDeliveryStatus>().HaveConversion<string>();
     }
 
     protected override void OnModelCreating(ModelBuilder m)
@@ -94,5 +101,13 @@ public class VisionDbContext : DbContext
         m.Entity<User>().HasOne(u => u.Player).WithMany()
             .HasForeignKey(u => u.PlayerId).OnDelete(DeleteBehavior.SetNull);
         m.Entity<AuditLog>().HasIndex(a => a.At);
+
+        // Notifications : une DedupKey n'apparait qu'une fois par destinataire
+        m.Entity<Notification>().HasIndex(n => new { n.RecipientId, n.DedupKey }).IsUnique();
+        m.Entity<Notification>().HasIndex(n => n.CreatedAt);
+        m.Entity<Notification>().HasOne(n => n.Recipient).WithMany()
+            .HasForeignKey(n => n.RecipientId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<NotificationDelivery>().HasOne(d => d.Notification).WithMany(n => n.Deliveries)
+            .HasForeignKey(d => d.NotificationId).OnDelete(DeleteBehavior.Cascade);
     }
 }

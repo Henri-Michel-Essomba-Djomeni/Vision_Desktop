@@ -54,7 +54,7 @@ public partial class App : System.Windows.Application
                     services.AddSingleton<SessionService>();
                     services.AddSingleton<ISessionService>(sp => sp.GetRequiredService<SessionService>());
                     services.AddSingleton<ICurrentUserContext>(sp => sp.GetRequiredService<SessionService>());
-                    services.AddSingleton<IAlertService, AlertService>();
+                    services.AddSingleton<NotificationCenterViewModel>();
                     services.AddSingleton<IFileDialogService, FileDialogService>();
                     services.AddSingleton<IRadarImageService, RadarImageService>();
 

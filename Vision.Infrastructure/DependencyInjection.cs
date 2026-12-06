@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddSingleton<ICareerService, CareerService>();
         services.AddSingleton<IInjuryService, InjuryService>();
         services.AddSingleton<IReportService, ReportService>();
+        services.AddSingleton<INotificationService, NotificationService>();
+        services.AddSingleton<INotificationGenerator, NotificationGenerator>();
         return services;
     }
 }

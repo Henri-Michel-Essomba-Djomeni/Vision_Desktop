@@ -11,13 +11,12 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly INavigationService _nav;
     private readonly ISessionService _session;
-    private readonly IAlertService _alerts;
+    private readonly NotificationCenterViewModel _notifications;
     private readonly IDialogService _dialogs;
     private readonly IPermissionService _permissions;
 
     [ObservableProperty] private ViewModelBase? _currentViewModel;
     [ObservableProperty] private string _currentKey = "";
-    [ObservableProperty] private int _alertCount;
     [ObservableProperty] private bool _isLoggedIn;
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private string _userName = "";
@@ -46,19 +45,21 @@ public partial class MainViewModel : ObservableObject
         ["users"] = "Utilisateurs", ["my-space"] = "Mon espace", ["my-matches"] = "Mes matchs", ["my-goals"] = "Mes objectifs"
     };
 
-    public MainViewModel(INavigationService nav, ISessionService session, IAlertService alerts, IDialogService dialogs,
-        IPermissionService permissions)
+    public MainViewModel(INavigationService nav, ISessionService session, NotificationCenterViewModel notifications,
+        IDialogService dialogs, IPermissionService permissions)
     {
         _dialogs = dialogs;
         _nav = nav;
         _session = session;
-        _alerts = alerts;
+        _notifications = notifications;
         _permissions = permissions;
         _nav.CurrentChanged += (_, _) => CurrentViewModel = _nav.Current;
         _session.Changed += (_, _) => OnSessionChanged();
-        _alerts.Changed += (_, _) => AlertCount = _alerts.Count;
         _nav.NavigateTo<LoginViewModel>();
     }
+
+    // Panneau de notifications expose a la fenetre principale
+    public NotificationCenterViewModel Notifications => _notifications;
 
     private void OnSessionChanged()
     {
@@ -69,7 +70,7 @@ public partial class MainViewModel : ObservableObject
             CurrentKey = "";
             UserName = UserRoleLabel = UserInitials = "";
             ResetMenu();
-            _alerts.Set(0);
+            _notifications.Stop();
             _nav.NavigateTo<LoginViewModel>();
             return;
         }
@@ -79,6 +80,7 @@ public partial class MainViewModel : ObservableObject
         UserInitials = Mappers.Initials(user.DisplayName);
         ApplyMenu(user.Role);
         Navigate(DefaultKey(user.Role));
+        _ = _notifications.StartAsync();
     }
 
     private void ApplyMenu(UserRole role)

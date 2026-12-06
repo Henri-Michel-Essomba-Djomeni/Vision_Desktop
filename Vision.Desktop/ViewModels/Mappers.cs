@@ -135,6 +135,27 @@ public static class Mappers
         return System.Windows.Application.Current?.TryFindResource(key) as Brush ?? Brushes.Gray;
     }
 
+    // Priorite d'une notification : couleur semantique unique
+    public static BadgeKind NotificationPriorityKind(NotificationPriority priority) => priority switch
+    {
+        NotificationPriority.Urgent => BadgeKind.Danger,
+        NotificationPriority.High => BadgeKind.Warning,
+        NotificationPriority.Normal => BadgeKind.Info,
+        _ => BadgeKind.Neutral
+    };
+
+    // Heure relative lisible en francais
+    public static string RelativeTime(DateTime date, DateTime now)
+    {
+        var delta = now - date;
+        if (delta < TimeSpan.Zero) delta = TimeSpan.Zero;
+        if (delta.TotalMinutes < 1) return "à l'instant";
+        if (delta.TotalMinutes < 60) return $"il y a {(int)delta.TotalMinutes} min";
+        if (delta.TotalHours < 24) return $"il y a {(int)delta.TotalHours} h";
+        if (delta.TotalDays < 7) return $"il y a {(int)delta.TotalDays} j";
+        return date.ToString("dd/MM/yyyy", Labels.Culture);
+    }
+
     public static string Initials(string fullName) =>
         string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
 

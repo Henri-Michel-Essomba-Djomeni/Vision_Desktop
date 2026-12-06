@@ -20,14 +20,12 @@ public partial class DashboardViewModel : ViewModelBase
 {
     private readonly IDashboardService _service;
     private readonly INavigationService _nav;
-    private readonly IAlertService _alerts;
     private readonly ISessionService _session;
 
-    public DashboardViewModel(IDashboardService service, INavigationService nav, IAlertService alerts, ISessionService session)
+    public DashboardViewModel(IDashboardService service, INavigationService nav, ISessionService session)
     {
         _service = service;
         _nav = nav;
-        _alerts = alerts;
         _session = session;
         Title = "Tableau de bord";
         _session.Changed += (_, _) => Greeting = BuildGreeting();
@@ -110,7 +108,6 @@ public partial class DashboardViewModel : ViewModelBase
             Alerts.Clear();
             foreach (var a in s.Alerts)
                 Alerts.Add(new AlertRow(a.PlayerId, a.Message, a.Kind, a.IsUrgent));
-            _alerts.Set(s.Alerts.Count);
             OnPropertyChanged(nameof(HasNoAlerts));
 
             ScoreTrend.Clear();

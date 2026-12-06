@@ -42,3 +42,36 @@ public enum AttributeKey
     // Gardien
     Reflexes, Handling, AerialCommand, Distribution
 }
+
+public enum NotificationType
+{
+    ContractExpiring,
+    InjuryReturn,
+    LowConfidence,
+    NewEvaluation,
+    TrainingSession,
+    LineupPublished,
+    VideoAnalysisDone,
+    PollOpened,
+    Message
+}
+
+public enum NotificationChannel { InApp, Telegram, Email }
+
+public enum NotificationPriority { Low, Normal, High, Urgent }
+
+public enum NotificationTargetKind
+{
+    None,
+    Player,
+    Contract,
+    Injury,
+    Evaluation,
+    Match,
+    TrainingSession,
+    Lineup,
+    Video,
+    Poll
+}
+
+public enum NotificationDeliveryStatus { Pending, Sent, Failed, Read }

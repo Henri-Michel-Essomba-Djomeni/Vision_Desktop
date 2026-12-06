@@ -9,9 +9,40 @@
     <Window.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
         <conv:StringEqualsConverter x:Key="StringEquals"/>
+        <conv:BadgeKindToBrushConverter x:Key="BadgeBrush"/>
+
+        <!-- Filtres du centre de notifications -->
+        <Style x:Key="NotifFilterButton" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource Brush.TextMuted}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="999" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.Surface2}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.PrimaryTint}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Brush.PrimaryHover}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="K" Modifiers="Ctrl" Command="{Binding FocusSearchCommand}"/>
+        <KeyBinding Key="Escape" Command="{Binding Notifications.CloseCommand}"/>
     </Window.InputBindings>
 
     <Grid>
@@ -144,16 +175,17 @@
                         </StackPanel>
                     </Button>
                     <Grid>
-                        <Button Style="{StaticResource IconButton}" ToolTip="Alertes">
+                        <Button Style="{StaticResource IconButton}" ToolTip="Notifications"
+                                Command="{Binding Notifications.ToggleCommand}">
                             <Path Data="{StaticResource Icon.Bell}" Style="{StaticResource IconPath}"/>
                         </Button>
                         <Border Background="{StaticResource Brush.Danger}" CornerRadius="8" MinWidth="16" Height="16" Padding="4,0"
                                 HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False">
-                            <TextBlock Text="{Binding AlertCount}" FontSize="10" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding Notifications.UnreadCount}" FontSize="10" FontWeight="Bold" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding AlertCount}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding Notifications.UnreadCount}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
@@ -178,6 +210,184 @@
                     </EventTrigger>
                 </ContentControl.Triggers>
             </ContentControl>
+        </Grid>
+
+        <!-- Centre de notifications : panneau lateral droit -->
+        <Grid Grid.ColumnSpan="2" Panel.ZIndex="100"
+              Visibility="{Binding Notifications.IsOpen, Converter={StaticResource BoolToVis}}">
+            <!-- Clic exterieur : ferme le panneau -->
+            <Button Command="{Binding Notifications.CloseCommand}" Focusable="False">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="#66000000"/>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <Border Width="380" HorizontalAlignment="Right" Background="{StaticResource Brush.Surface}"
+                    BorderBrush="{StaticResource Brush.Border}" BorderThickness="1,0,0,0">
+                <Border.RenderTransform><TranslateTransform X="0"/></Border.RenderTransform>
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Notifications.IsOpen}" Value="True">
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.22"/>
+                                            <DoubleAnimation Storyboard.TargetProperty="RenderTransform.X" From="40" To="0" Duration="0:0:0.22">
+                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- En-tete -->
+                    <Grid Margin="20,18,12,10">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Notifications" Style="{StaticResource CardTitle}" FontSize="18"/>
+                            <Border Background="{StaticResource Brush.Danger}" CornerRadius="10" MinWidth="20" Height="20" Padding="6,0"
+                                    Margin="8,0,0,0" VerticalAlignment="Center"
+                                    Visibility="{Binding Notifications.HasUnread, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding Notifications.UnreadCount}" FontSize="11" FontWeight="Bold" Foreground="White"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource IconButton}" ToolTip="Fermer"
+                                Command="{Binding Notifications.CloseCommand}">
+                            <Path Data="M6,6 L18,18 M18,6 L6,18" Style="{StaticResource IconPath}"/>
+                        </Button>
+                        <Button Grid.Row="1" Grid.ColumnSpan="2" Content="Tout marquer comme lu" Style="{StaticResource LinkButton}"
+                                HorizontalAlignment="Left" Margin="-4,4,0,0" Command="{Binding Notifications.MarkAllReadCommand}"/>
+                    </Grid>
+
+                    <!-- Filtres -->
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="20,0,20,12">
+                        <RadioButton Style="{StaticResource NotifFilterButton}" Content="Toutes" GroupName="NotifFilters"
+                                     Command="{Binding Notifications.SetFilterCommand}" CommandParameter="all"
+                                     IsChecked="{Binding Notifications.FilterKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=all}"/>
+                        <RadioButton Style="{StaticResource NotifFilterButton}" Content="Non lues" GroupName="NotifFilters"
+                                     Command="{Binding Notifications.SetFilterCommand}" CommandParameter="unread"
+                                     IsChecked="{Binding Notifications.FilterKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=unread}"/>
+                        <RadioButton Style="{StaticResource NotifFilterButton}" Content="Alertes" GroupName="NotifFilters"
+                                     Command="{Binding Notifications.SetFilterCommand}" CommandParameter="alerts"
+                                     IsChecked="{Binding Notifications.FilterKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=alerts}"/>
+                    </StackPanel>
+
+                    <Border Grid.Row="2" Height="1" Background="{StaticResource Brush.Border}"/>
+
+                    <!-- Liste groupee ou etat vide -->
+                    <Grid Grid.Row="3">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="12,6,12,12"
+                                      Visibility="{Binding Notifications.IsEmpty, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                            <ItemsControl ItemsSource="{Binding Notifications.Groups}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,10">
+                                            <TextBlock Text="{Binding Label}" Style="{StaticResource Caption}" FontWeight="SemiBold"
+                                                       Margin="6,4,0,4"/>
+                                            <ItemsControl ItemsSource="{Binding Items}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button x:Name="Root" Style="{StaticResource RowButton}" Margin="0,0,0,2"
+                                                                Background="Transparent"
+                                                                Command="{Binding DataContext.Notifications.OpenCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="3"/><ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Width="3" CornerRadius="2" Margin="0,2"
+                                                                        Background="{Binding PriorityKind, Converter={StaticResource BadgeBrush}}"/>
+                                                                <Border Grid.Column="1" Style="{StaticResource IconTile}" Margin="10,0,0,0">
+                                                                    <Path x:Name="TypeIcon" Style="{StaticResource IconPath}"
+                                                                          Data="{StaticResource Icon.Bell}"
+                                                                          Stroke="{Binding PriorityKind, Converter={StaticResource BadgeBrush}}"/>
+                                                                </Border>
+                                                                <StackPanel Grid.Column="2" Margin="12,0,8,0" VerticalAlignment="Center">
+                                                                    <TextBlock x:Name="TitleText" Text="{Binding Title}" FontWeight="SemiBold"
+                                                                               TextTrimming="CharacterEllipsis"/>
+                                                                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}"
+                                                                               TextWrapping="Wrap" MaxHeight="34" TextTrimming="CharacterEllipsis"/>
+                                                                    <TextBlock Text="{Binding TimeText}" Style="{StaticResource Caption}"
+                                                                               Margin="0,2,0,0"/>
+                                                                </StackPanel>
+                                                                <Ellipse Grid.Column="3" Width="8" Height="8" Fill="{StaticResource Brush.Accent}"
+                                                                         VerticalAlignment="Center"
+                                                                         Visibility="{Binding IsUnread, Converter={StaticResource BoolToVis}}"/>
+                                                            </Grid>
+                                                        </Button>
+                                                        <DataTemplate.Triggers>
+                                                            <DataTrigger Binding="{Binding IsUnread}" Value="True">
+                                                                <Setter TargetName="TitleText" Property="FontWeight" Value="Bold"/>
+                                                                <Setter TargetName="Root" Property="Background" Value="#1222C55E"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="ContractExpiring">
+                                                                <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Calendar}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="InjuryReturn">
+                                                                <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Medical}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="LowConfidence">
+                                                                <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Alert}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="NewEvaluation">
+                                                                <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Target}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="TrainingSession">
+                                                                <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Matches}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="LineupPublished">
+                                                                <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Users}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="VideoAnalysisDone">
+                                                                <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Players}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="PollOpened">
+                                                                <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Reports}"/>
+                                                            </DataTrigger>
+                                                        </DataTemplate.Triggers>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="28,40"
+                                    Visibility="{Binding Notifications.IsEmpty, Converter={StaticResource BoolToVis}}">
+                            <Border Width="58" Height="58" CornerRadius="29" Background="{StaticResource Brush.PrimaryTint}"
+                                    HorizontalAlignment="Center">
+                                <Path Data="{StaticResource Icon.Check}" Style="{StaticResource IconPath}"
+                                      Stroke="{StaticResource Brush.PrimaryHover}" Width="26" Height="26"/>
+                            </Border>
+                            <TextBlock Text="{Binding Notifications.EmptyTitle}" FontSize="16" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" Margin="0,14,0,4"/>
+                            <TextBlock Text="{Binding Notifications.EmptyText}" Style="{StaticResource Caption}" FontSize="12"
+                                       HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="260"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Grid.Row="4" Padding="20,8" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,1,0,0">
+                        <TextBlock Text="Actualisation automatique toutes les 15 minutes" Style="{StaticResource Caption}"/>
+                    </Border>
+                </Grid>
+            </Border>
         </Grid>
     </Grid>
 </Window>
