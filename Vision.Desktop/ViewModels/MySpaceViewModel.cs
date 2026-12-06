@@ -1,9 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vision.Application.Abstractions;
+using Vision.Application.Models;
 using Vision.Application.Scoring;
 using Vision.Application.Security;
 using Vision.Desktop.Controls;
+using Vision.Desktop.Services;
 using Vision.Domain.Enums;
 
 namespace Vision.Desktop.ViewModels;
@@ -13,6 +15,8 @@ public partial class MySpaceViewModel : ViewModelBase
     private readonly IPlayerService _players;
     private readonly ICurrentUserContext _user;
     private readonly ISettingsService _settings;
+    private readonly ITelegramLinkService _link;
+    private readonly IDialogService _dialogs;
     private static readonly System.Globalization.CultureInfo Fr = Labels.Culture;
 
     [ObservableProperty] private bool _hasPlayer;
@@ -43,11 +47,23 @@ public partial class MySpaceViewModel : ViewModelBase
     [ObservableProperty] private IReadOnlyList<string> _radarAxes = Array.Empty<string>();
     [ObservableProperty] private IReadOnlyList<RadarSeries> _radarSeries = Array.Empty<RadarSeries>();
 
-    public MySpaceViewModel(IPlayerService players, ICurrentUserContext user, ISettingsService settings)
+    // Liaison Telegram du compte connecte
+    [ObservableProperty] private bool _telegramConfigured;
+    [ObservableProperty] private bool _isTelegramLinked;
+    [ObservableProperty] private string _telegramStatusText = "Vérification du canal Telegram...";
+    [ObservableProperty] private bool _telegramBusy;
+
+    public bool CanLinkTelegram => TelegramConfigured && !IsTelegramLinked;
+    public bool CanUnlinkTelegram => IsTelegramLinked;
+
+    public MySpaceViewModel(IPlayerService players, ICurrentUserContext user, ISettingsService settings,
+        ITelegramLinkService link, IDialogService dialogs)
     {
         _players = players;
         _user = user;
         _settings = settings;
+        _link = link;
+        _dialogs = dialogs;
         Title = "Mon espace";
     }
 
@@ -59,6 +75,7 @@ public partial class MySpaceViewModel : ViewModelBase
         try
         {
             IsBusy = true;
+            await LoadTelegramStatusAsync();
             if (_user.PlayerId == null)
             {
                 HasPlayer = false;
@@ -118,5 +135,63 @@ public partial class MySpaceViewModel : ViewModelBase
             EmptyMessage = ex.Message;
         }
         finally { IsBusy = false; }
+    }
+
+    // Statut du canal Telegram pour le compte courant
+    private async Task LoadTelegramStatusAsync()
+    {
+        try
+        {
+            TelegramConfigured = await _link.IsConfiguredAsync();
+            IsTelegramLinked = await _link.IsLinkedAsync(_user.UserId);
+            TelegramStatusText = !TelegramConfigured
+                ? "Aucun bot Telegram n'est configuré. Un administrateur doit le renseigner dans Paramètres > Intégrations."
+                : IsTelegramLinked
+                    ? "Votre compte Telegram est lié : vous recevrez aussi les notifications dans Telegram."
+                    : "Liez votre compte Telegram pour recevoir aussi les notifications dans l'application Telegram.";
+        }
+        catch (Exception ex)
+        {
+            TelegramConfigured = false;
+            IsTelegramLinked = false;
+            TelegramStatusText = "Liaison Telegram indisponible : " + TelegramRedaction.Redact(ex.Message);
+        }
+        finally
+        {
+            OnPropertyChanged(nameof(CanLinkTelegram));
+            OnPropertyChanged(nameof(CanUnlinkTelegram));
+        }
+    }
+
+    [RelayCommand]
+    private async Task LinkTelegramAsync()
+    {
+        if (!TelegramConfigured)
+        {
+            _dialogs.ShowMessage("Telegram",
+                "Aucun bot Telegram n'est configuré. Contactez un administrateur (Paramètres > Intégrations).");
+            return;
+        }
+
+        await _dialogs.ShowDialogAsync<TelegramLinkDialogViewModel>(
+            new TelegramLinkTarget(_user.UserId, _user.CurrentUser?.DisplayName ?? "Mon compte"));
+        await LoadTelegramStatusAsync();
+    }
+
+    [RelayCommand]
+    private async Task UnlinkTelegramAsync()
+    {
+        if (!_dialogs.Confirm("Délier votre compte Telegram ?")) return;
+        try
+        {
+            TelegramBusy = true;
+            await _link.UnlinkAsync(_user.UserId);
+            await LoadTelegramStatusAsync();
+        }
+        catch (Exception ex)
+        {
+            TelegramStatusText = "Déliaison impossible : " + TelegramRedaction.Redact(ex.Message);
+        }
+        finally { TelegramBusy = false; }
     }
 }

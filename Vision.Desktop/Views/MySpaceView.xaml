@@ -15,6 +15,23 @@
             <TextBlock Text="{Binding EmptyMessage}" Style="{StaticResource Caption}" FontSize="14"
                        Visibility="{Binding HasPlayer, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
 
+            <!-- Liaison Telegram du compte -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Notifications Telegram" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                    <TextBlock Text="{Binding TelegramStatusText}" Style="{StaticResource Caption}"
+                               TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Style="{StaticResource PrimaryButton}" Content="Lier Telegram"
+                                Command="{Binding LinkTelegramCommand}"
+                                Visibility="{Binding CanLinkTelegram, Converter={StaticResource BoolToVis}}"/>
+                        <Button Style="{StaticResource GhostButton}" Content="Délier"
+                                Command="{Binding UnlinkTelegramCommand}"
+                                Visibility="{Binding CanUnlinkTelegram, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <StackPanel Visibility="{Binding HasPlayer, Converter={StaticResource BoolToVis}}">
                 <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
                     <Grid>

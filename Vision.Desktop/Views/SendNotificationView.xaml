@@ -36,6 +36,9 @@
                 </TextBlock.Style>
             </TextBlock>
 
+            <TextBlock Text="{Binding WarningMessage}" Foreground="{StaticResource Brush.Warning}" TextWrapping="Wrap"
+                       Margin="0,0,0,8" Visibility="{Binding HasWarning, Converter={StaticResource BoolToVis}}"/>
+
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="3*"/>
@@ -68,6 +71,16 @@
                         <TextBlock Text="La notification sera adressée à tous les joueurs de votre périmètre."
                                    Style="{StaticResource Caption}" Margin="0,0,0,12"
                                    Visibility="{Binding IsAllMode, Converter={StaticResource BoolToVis}}"/>
+
+                        <TextBlock Text="Canaux d'envoi" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <CheckBox Content="Dans l'application" IsChecked="{Binding SendInApp}" Margin="0,0,20,0"/>
+                            <CheckBox Content="Telegram" IsChecked="{Binding SendTelegram}"
+                                      IsEnabled="{Binding TelegramConfigured}"/>
+                        </StackPanel>
+                        <TextBlock Text="Telegram n'est pas configuré. Un administrateur doit renseigner le jeton dans Paramètres > Intégrations."
+                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Visibility="{Binding TelegramConfigured, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
 
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
@@ -112,6 +125,18 @@
                                       Stroke="{StaticResource Brush.Warning}" Width="16" Height="16"
                                       VerticalAlignment="Center"/>
                                 <TextBlock Text="{Binding MissingAccountText}" Foreground="{StaticResource Brush.Warning}"
+                                           TextWrapping="Wrap" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource Brush.Surface2}" CornerRadius="8" Padding="12,10"
+                                Margin="0,0,0,14"
+                                Visibility="{Binding HasTelegramMissing, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource Icon.Alert}" Style="{StaticResource IconPath}"
+                                      Stroke="{StaticResource Brush.Warning}" Width="16" Height="16"
+                                      VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding TelegramMissingText}" Foreground="{StaticResource Brush.Warning}"
                                            TextWrapping="Wrap" Margin="8,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Border>

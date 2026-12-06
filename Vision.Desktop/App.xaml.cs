@@ -83,6 +83,7 @@ public partial class App : System.Windows.Application
                     services.AddTransient<AboutDialogViewModel>();
                     services.AddTransient<ChangePasswordDialogViewModel>();
                     services.AddTransient<PlayerCredentialsDialogViewModel>();
+                    services.AddTransient<TelegramLinkDialogViewModel>();
                     services.AddTransient<UsersViewModel>();
                     services.AddTransient<MySpaceViewModel>();
                     services.AddTransient<ReportsViewModel>();

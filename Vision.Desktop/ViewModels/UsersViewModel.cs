@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vision.Application.Abstractions;
+using Vision.Application.Models;
 using Vision.Application.Scoring;
 using Vision.Application.Security;
 using Vision.Desktop.Services;
@@ -20,6 +21,7 @@ public partial class UserRow : ObservableObject
     [ObservableProperty] private string _playerName = "—";
     [ObservableProperty] private bool _isActive;
     [ObservableProperty] private string _lastLogin = "Jamais";
+    [ObservableProperty] private bool _isTelegramLinked;
 
     public static UserRow From(UserListItem item) => new()
     {
@@ -31,7 +33,8 @@ public partial class UserRow : ObservableObject
         PlayerId = item.PlayerId,
         PlayerName = string.IsNullOrWhiteSpace(item.PlayerName) ? "—" : item.PlayerName,
         IsActive = item.IsActive,
-        LastLogin = item.LastLoginAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Jamais"
+        LastLogin = item.LastLoginAt?.ToLocalTime().ToString("dd/MM/yyyy HH:mm") ?? "Jamais",
+        IsTelegramLinked = item.IsTelegramLinked
     };
 }
 
@@ -43,6 +46,7 @@ public partial class UsersViewModel : ViewModelBase
     private readonly IPlayerService _players;
     private readonly IDialogService _dialogs;
     private readonly ICurrentUserContext _current;
+    private readonly ITelegramLinkService _link;
 
     public ObservableCollection<UserRow> Users { get; } = [];
     public ObservableCollection<PlayerOption> PlayerOptions { get; } = [];
@@ -52,6 +56,8 @@ public partial class UsersViewModel : ViewModelBase
     [ObservableProperty] private UserRow? _selectedUser;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasError))] private string _errorMessage = "";
     [ObservableProperty] private string _statusMessage = "";
+    [ObservableProperty] private bool _telegramConfigured;
+    [ObservableProperty] private string _selectedTelegramText = "Sélectionnez un utilisateur.";
 
     // Formulaire creation
     [ObservableProperty] private string _newUsername = "";
@@ -69,12 +75,14 @@ public partial class UsersViewModel : ViewModelBase
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
-    public UsersViewModel(IUserService users, IPlayerService players, IDialogService dialogs, ICurrentUserContext current)
+    public UsersViewModel(IUserService users, IPlayerService players, IDialogService dialogs,
+        ICurrentUserContext current, ITelegramLinkService link)
     {
         _users = users;
         _players = players;
         _dialogs = dialogs;
         _current = current;
+        _link = link;
         Title = "Utilisateurs";
     }
 
@@ -99,6 +107,9 @@ public partial class UsersViewModel : ViewModelBase
             var players = await _players.GetListAsync(new Application.Models.PlayerFilter());
             foreach (var p in players)
                 PlayerOptions.Add(new PlayerOption(p.Id, p.FullName));
+
+            TelegramConfigured = await _link.IsConfiguredAsync();
+            RefreshTelegramText();
         }
         catch (Exception ex)
         {
@@ -115,6 +126,64 @@ public partial class UsersViewModel : ViewModelBase
         ResetPassword = "";
         StatusMessage = "";
         ErrorMessage = "";
+        RefreshTelegramText();
+    }
+
+    private void RefreshTelegramText()
+    {
+        if (SelectedUser == null)
+        {
+            SelectedTelegramText = "Sélectionnez un utilisateur.";
+            return;
+        }
+
+        if (!TelegramConfigured)
+        {
+            SelectedTelegramText = "Aucun bot Telegram configuré (Paramètres > Intégrations).";
+            return;
+        }
+
+        SelectedTelegramText = SelectedUser.IsTelegramLinked
+            ? "Compte Telegram lié."
+            : "Aucun compte Telegram lié.";
+    }
+
+    // Ouvre le dialogue de liaison pour l'utilisateur selectionne
+    [RelayCommand]
+    private async Task LinkTelegramAsync()
+    {
+        if (SelectedUser == null) return;
+        if (!TelegramConfigured)
+        {
+            _dialogs.ShowMessage("Telegram",
+                "Aucun bot Telegram n'est configuré. Renseignez le jeton dans Paramètres > Intégrations.");
+            return;
+        }
+
+        try
+        {
+            await _dialogs.ShowDialogAsync<TelegramLinkDialogViewModel>(
+                new TelegramLinkTarget(SelectedUser.Id, SelectedUser.DisplayName));
+            await LoadAsync();
+            if (SelectedUser != null)
+                SelectedUser = Users.FirstOrDefault(u => u.Id == SelectedUser.Id) ?? SelectedUser;
+        }
+        catch (Exception ex) { ErrorMessage = TelegramRedaction.Redact(ex.Message); }
+    }
+
+    [RelayCommand]
+    private async Task UnlinkTelegramAsync()
+    {
+        if (SelectedUser == null) return;
+        if (!_dialogs.Confirm($"Délier le compte Telegram de {SelectedUser.DisplayName} ?")) return;
+        try
+        {
+            ErrorMessage = ""; StatusMessage = "";
+            await _link.UnlinkAsync(SelectedUser.Id);
+            StatusMessage = "Compte Telegram délié.";
+            await LoadAsync();
+        }
+        catch (Exception ex) { ErrorMessage = TelegramRedaction.Redact(ex.Message); }
     }
 
     [RelayCommand]

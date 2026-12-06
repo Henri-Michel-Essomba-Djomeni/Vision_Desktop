@@ -29,7 +29,15 @@ public class DialogService : IDialogService
         await vm.InitializeAsync(parameter);
         var window = new DialogWindow { DataContext = vm, Owner = System.Windows.Application.Current.MainWindow };
         vm.CloseRequested += (_, result) => window.DialogResult = result;
-        return window.ShowDialog() == true;
+        try
+        {
+            return window.ShowDialog() == true;
+        }
+        finally
+        {
+            // Les dialogues qui interrogent un service en arriere-plan (Telegram) liberent leurs ressources
+            (vm as IDisposable)?.Dispose();
+        }
     }
 
     public void ShowMessage(string title, string message)

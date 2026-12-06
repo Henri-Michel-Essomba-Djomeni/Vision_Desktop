@@ -34,6 +34,7 @@
             <DataTemplate DataType="{x:Type vm:AboutDialogViewModel}"><views:AboutDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ChangePasswordDialogViewModel}"><views:ChangePasswordDialogView/></DataTemplate>
         <DataTemplate DataType="{x:Type vm:PlayerCredentialsDialogViewModel}"><views:PlayerCredentialsDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:TelegramLinkDialogViewModel}"><views:TelegramLinkDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:UsersViewModel}"><views:UsersView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:MySpaceViewModel}"><views:MySpaceView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView/></DataTemplate>

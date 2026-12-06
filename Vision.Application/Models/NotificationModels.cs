@@ -18,8 +18,13 @@ public sealed record NotificationCreateRequest(
     Guid? SenderId = null,
     Guid? BatchId = null);
 
-// Apercu avant envoi : nombre de destinataires reels vs joueurs sans compte
-public sealed record NotificationSendPreview(int TotalPlayers, int PlayersWithAccount, int PlayersWithoutAccount);
+// Apercu avant envoi : comptes manquants et, si demande, comptes Telegram non lies
+public sealed record NotificationSendPreview(
+    int TotalPlayers,
+    int PlayersWithAccount,
+    int PlayersWithoutAccount,
+    int PlayersWithoutTelegram = 0,
+    bool TelegramConfigured = false);
 
 // Resume d'un lot d'envoi pour l'historique
 public sealed record NotificationSendBatchSummary(

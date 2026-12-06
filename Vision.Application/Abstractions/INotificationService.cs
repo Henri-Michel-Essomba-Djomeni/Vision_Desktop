@@ -25,8 +25,18 @@ public interface INotificationService
         NotificationTargetKind targetKind = NotificationTargetKind.None, Guid? targetId = null,
         NotificationPriority priority = NotificationPriority.Normal);
 
-    // Apercu (combien de joueurs sans compte) sans creer de notification
-    Task<NotificationSendPreview> PreviewSendToPlayersAsync(IReadOnlyCollection<Guid> playerIds);
+    // Envoi multi-canaux : l'in-app reussit toujours, Telegram peut echouer sans bloquer
+    Task<NotificationSendResult> SendToPlayersWithChannelsAsync(
+        IReadOnlyCollection<Guid> playerIds, string title, string body,
+        NotificationChannelOptions channels,
+        NotificationType type = NotificationType.Message,
+        NotificationTargetKind targetKind = NotificationTargetKind.None, Guid? targetId = null,
+        NotificationPriority priority = NotificationPriority.Normal,
+        CancellationToken cancellationToken = default);
+
+    // Apercu (comptes manquants et comptes Telegram non lies) sans creer de notification
+    Task<NotificationSendPreview> PreviewSendToPlayersAsync(IReadOnlyCollection<Guid> playerIds,
+        bool includeTelegram = false);
 
     // Historique des envois regroupes par lot (Admin/HeadCoach = tous, sinon les siens)
     Task<IReadOnlyList<NotificationSendBatchSummary>> GetSentBatchesAsync();

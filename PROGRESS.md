@@ -1,8 +1,8 @@
 ﻿# PROGRESS.md
 Dernière mise à jour : 06/12/2026
-Phase en cours : 14b-1 terminée (envoi de notifications aux joueurs, sans Telegram)
-Prochaine action : attendre l'accord pour la suite de 14b (canal Telegram, liaison bot)
-Erreurs connues : aucune (build OK, 105 tests verts) ; avertissements NU1701 liés aux packages OpenTK/SkiaSharp.Views.WPF inutilisés
+Phase en cours : 14b-2 terminée (canal Telegram : secrets DPAPI, jeton, test du bot, liaison par code, envoi multi-canaux)
+Prochaine action : attendre l'accord pour la suite de la phase 14
+Erreurs connues : aucune (build OK, 130 tests verts) ; avertissements NU1701 liés aux packages OpenTK/SkiaSharp.Views.WPF inutilisés
 
 - [x] Phase 0 - structure
 - [x] Phase 1 - domaine et base
@@ -25,3 +25,4 @@ Erreurs connues : aucune (build OK, 105 tests verts) ; avertissements NU1701 li�
 - [x] Garde-fou migrations - migration SyncModelChanges + 2 tests (Model_has_no_pending_changes via HasPendingModelChanges, migrations completes sur base SQLite vide puis SeedData/EnsureRoles) + regle 20 dans AGENT.md (95 tests verts)
 - [x] Phase 14a - centre de notifications (entites Notification/NotificationDelivery, enums, migration AddNotifications, INotificationService garde par ICurrentUserContext, portee par poste a l'envoi, NotificationGenerator login + 15 min avec DedupKey, panneau lateral 380 px avec filtres/groupes/etat vide, navigation et badge non lues en direct, remplacement d'IAlertService par le panneau) (101 tests verts)
 - [x] Phase 14b-1 - envoi aux joueurs (SenderId/BatchId + migration AddNotificationSender, ecran Envoyer une notification avec destinataires limites a la portee du role, types Message/Seance/Consigne, priorite, titre 80 / message 500, apercu et avertissement des joueurs sans compte, historique par lot avec lus x/y et visibilite Admin/HeadCoach, ecran Utilisateurs avec creation en masse des comptes joueurs idempotente, mots de passe temporaires affiches une seule fois avec Copier/Export CSV, audit) (105 tests verts)
+- [x] Phase 14b-2 - canal Telegram (ISecretStore + DpapiSecretStore chiffre CurrentUser dans %LocalAppData%\Vision\secrets.bin, jeton jamais journalise ni affiche, onglet Parametres > Integrations reserve aux admins avec PasswordBox + Tester/Supprimer, INotificationChannel InApp/Telegram avec NotificationDelivery Sent/Failed, client HTTP 10 s + une relance et erreurs nettoyees, liaison par code 6 caracteres valable 10 min avec getUpdates toutes les 3 s puis reponse Compte lie, Delier, boutons dans Mon espace et Utilisateurs, envoi multi-canaux avec avertissement des joueurs sans Telegram et succes de l'in-app meme si Telegram echoue, tests DPAPI/canal/codes/liaison) (130 tests verts)

@@ -29,6 +29,7 @@ public partial class SendNotificationViewModel : ViewModelBase
     private readonly IPlayerService _players;
     private readonly INotificationService _notifications;
     private readonly ICurrentUserContext _user;
+    private readonly ITelegramBotClient _telegram;
     private int _previewVersion;
 
     public ObservableCollection<PlayerChoice> Players { get; } = [];
@@ -71,13 +72,23 @@ public partial class SendNotificationViewModel : ViewModelBase
     [ObservableProperty] private string _previewRecipientsText = "Aucun destinataire sélectionné.";
     [ObservableProperty] private string _missingAccountText = "";
 
+    // Canaux d'envoi et joueurs sans liaison Telegram
+    [ObservableProperty] private bool _sendInApp = true;
+    [ObservableProperty] private bool _sendTelegram;
+    [ObservableProperty] private bool _telegramConfigured;
+    [ObservableProperty] private int _playersWithoutTelegram;
+    [ObservableProperty] private string _telegramMissingText = "";
+
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasError))] private string _errorMessage = "";
     [ObservableProperty] private string _statusMessage = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasWarning))] private string _warningMessage = "";
     [ObservableProperty] private bool _hasHistory;
     [ObservableProperty] private bool _historyEmpty = true;
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
+    public bool HasWarning => !string.IsNullOrEmpty(WarningMessage);
     public bool HasMissingAccounts => MissingAccountCount > 0;
+    public bool HasTelegramMissing => SendTelegram && PlayersWithoutTelegram > 0;
     public string TitleLengthText => $"{Title.Length}/80";
     public string BodyLengthText => $"{Body.Length}/500";
     public string PreviewTitle => string.IsNullOrWhiteSpace(Title) ? "Titre de la notification" : Title;
@@ -85,11 +96,13 @@ public partial class SendNotificationViewModel : ViewModelBase
     public string PreviewTypeLabel => SelectedType.Label;
     public BadgeKind PreviewPriorityKind => Mappers.NotificationPriorityKind(SelectedPriority.Priority);
 
-    public SendNotificationViewModel(IPlayerService players, INotificationService notifications, ICurrentUserContext user)
+    public SendNotificationViewModel(IPlayerService players, INotificationService notifications,
+        ICurrentUserContext user, ITelegramBotClient telegram)
     {
         _players = players;
         _notifications = notifications;
         _user = user;
+        _telegram = telegram;
         Title = "Envoyer une notification";
 
         // Reference les instances de la liste pour que les ComboBox affichent la selection
@@ -107,6 +120,7 @@ public partial class SendNotificationViewModel : ViewModelBase
 
         try
         {
+            await LoadChannelConfigAsync();
             await LoadPlayersAsync();
             await LoadHistoryAsync();
             await RefreshRecipientsAsync();
@@ -115,6 +129,15 @@ public partial class SendNotificationViewModel : ViewModelBase
         {
             ErrorMessage = ex.Message;
         }
+    }
+
+    // Detecte la presence d'un jeton Telegram pour activer la case correspondante
+    private async Task LoadChannelConfigAsync()
+    {
+        try { TelegramConfigured = await _telegram.IsConfiguredAsync(); }
+        catch { TelegramConfigured = false; }
+
+        if (!TelegramConfigured) SendTelegram = false;
     }
 
     private async Task LoadPlayersAsync()
@@ -187,14 +210,17 @@ public partial class SendNotificationViewModel : ViewModelBase
         {
             MissingAccountCount = 0;
             MissingAccountText = "";
+            PlayersWithoutTelegram = 0;
+            TelegramMissingText = "";
             PreviewRecipientsText = "Aucun destinataire sélectionné.";
             OnPropertyChanged(nameof(HasMissingAccounts));
+            OnPropertyChanged(nameof(HasTelegramMissing));
             return;
         }
 
         try
         {
-            var preview = await _notifications.PreviewSendToPlayersAsync(ids);
+            var preview = await _notifications.PreviewSendToPlayersAsync(ids, includeTelegram: SendTelegram);
             if (version != _previewVersion) return;
 
             RecipientCount = preview.TotalPlayers;
@@ -208,7 +234,17 @@ public partial class SendNotificationViewModel : ViewModelBase
                 1 => "1 joueur n'a pas de compte et ne recevra rien.",
                 _ => $"{preview.PlayersWithoutAccount} joueurs n'ont pas de compte et ne recevront rien."
             };
+
+            PlayersWithoutTelegram = SendTelegram ? preview.PlayersWithoutTelegram : 0;
+            TelegramMissingText = PlayersWithoutTelegram switch
+            {
+                0 => "",
+                1 => "1 joueur n'a pas lié Telegram et sera ignoré pour ce canal.",
+                _ => $"{PlayersWithoutTelegram} joueurs n'ont pas lié Telegram et seront ignorés pour ce canal."
+            };
+
             OnPropertyChanged(nameof(HasMissingAccounts));
+            OnPropertyChanged(nameof(HasTelegramMissing));
         }
         catch (Exception ex)
         {
@@ -221,6 +257,7 @@ public partial class SendNotificationViewModel : ViewModelBase
     {
         ErrorMessage = "";
         StatusMessage = "";
+        WarningMessage = "";
 
         if (string.IsNullOrWhiteSpace(Title))
         {
@@ -242,6 +279,16 @@ public partial class SendNotificationViewModel : ViewModelBase
             ErrorMessage = "Le message ne doit pas dépasser 500 caractères.";
             return;
         }
+        if (!SendInApp && !SendTelegram)
+        {
+            ErrorMessage = "Sélectionnez au moins un canal d'envoi.";
+            return;
+        }
+        if (SendTelegram && !TelegramConfigured)
+        {
+            ErrorMessage = "Le canal Telegram n'est pas configuré.";
+            return;
+        }
 
         var ids = BuildRecipientIds();
         if (ids.Count == 0)
@@ -253,13 +300,39 @@ public partial class SendNotificationViewModel : ViewModelBase
         try
         {
             IsBusy = true;
-            var preview = await _notifications.PreviewSendToPlayersAsync(ids);
-            var sent = await _notifications.SendToPlayersAsync(ids, Title.Trim(), Body.Trim(),
-                SelectedType.Type, priority: SelectedPriority.Priority);
+            var channels = new NotificationChannelOptions(SendInApp, SendTelegram);
+            var result = await _notifications.SendToPlayersWithChannelsAsync(ids, Title.Trim(), Body.Trim(),
+                channels, SelectedType.Type, priority: SelectedPriority.Priority);
 
-            StatusMessage = sent == 1 ? "1 destinataire notifié." : $"{sent} destinataires notifiés.";
-            if (preview.PlayersWithoutAccount > 0)
-                StatusMessage += $" {preview.PlayersWithoutAccount} joueur(s) sans compte n'ont rien reçu.";
+            // L'envoi dans l'application reste le socle ; Telegram est un complement
+            if (SendInApp)
+            {
+                StatusMessage = result.InAppCount == 1
+                    ? "1 destinataire notifié dans l'application."
+                    : $"{result.InAppCount} destinataires notifiés dans l'application.";
+                if (result.PlayersWithoutTelegram > 0 && SendTelegram)
+                    StatusMessage += $" {result.PlayersWithoutTelegram} joueur(s) sans Telegram ignoré(s).";
+            }
+            else
+            {
+                StatusMessage = "Notification Telegram traitée.";
+            }
+
+            if (SendTelegram)
+            {
+                if (result.TelegramSent > 0)
+                    StatusMessage += $" {result.TelegramSent} message(s) Telegram envoyé(s).";
+
+                if (result.TelegramFailed > 0)
+                {
+                    var reason = string.IsNullOrWhiteSpace(result.TelegramError)
+                        ? "Telegram est injoignable ou le compte n'est pas lié."
+                        : result.TelegramError;
+                    WarningMessage = SendInApp
+                        ? $"L'envoi dans l'application a réussi, mais {result.TelegramFailed} message(s) Telegram ont échoué : {reason}"
+                        : $"Échec de l'envoi Telegram : {reason}";
+                }
+            }
 
             Title = "";
             Body = "";
@@ -268,7 +341,7 @@ public partial class SendNotificationViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = TelegramRedaction.Redact(ex.Message);
         }
         finally
         {
@@ -284,6 +357,8 @@ public partial class SendNotificationViewModel : ViewModelBase
     {
         ErrorMessage = "";
         StatusMessage = "";
+        WarningMessage = "";
+        await LoadChannelConfigAsync();
         await LoadPlayersAsync();
         await LoadHistoryAsync();
         await RefreshRecipientsAsync();
@@ -305,6 +380,12 @@ public partial class SendNotificationViewModel : ViewModelBase
     partial void OnSelectedGroupChanged(PositionGroupChoice? value)
     {
         if (IsGroupMode) _ = RefreshRecipientsAsync();
+    }
+
+    partial void OnSendTelegramChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HasTelegramMissing));
+        _ = RefreshRecipientsAsync();
     }
 
     partial void OnSelectedTypeChanged(NotificationTypeChoice value) =>

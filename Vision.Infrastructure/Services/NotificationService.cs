@@ -6,6 +6,7 @@ using Vision.Domain.Entities;
 using Vision.Domain.Enums;
 using Vision.Infrastructure.Data;
 using Vision.Infrastructure.Security;
+using Vision.Infrastructure.Services.Channels;
 
 namespace Vision.Infrastructure.Services;
 
@@ -14,11 +15,15 @@ public class NotificationService : INotificationService
 {
     private readonly IDbContextFactory<VisionDbContext> _factory;
     private readonly ICurrentUserContext _user;
+    private readonly IReadOnlyDictionary<NotificationChannel, INotificationChannel> _channels;
 
-    public NotificationService(IDbContextFactory<VisionDbContext> factory, ICurrentUserContext user)
+    public NotificationService(IDbContextFactory<VisionDbContext> factory, ICurrentUserContext user,
+        IEnumerable<INotificationChannel>? channels = null)
     {
         _factory = factory;
         _user = user;
+        _channels = (channels ?? new INotificationChannel[] { new InAppChannel() })
+            .ToDictionary(c => c.Channel);
     }
 
     public async Task<Notification?> CreateAsync(NotificationCreateRequest request,
@@ -125,30 +130,58 @@ public class NotificationService : INotificationService
         NotificationTargetKind targetKind = NotificationTargetKind.None, Guid? targetId = null,
         NotificationPriority priority = NotificationPriority.Normal)
     {
+        var result = await SendToPlayersWithChannelsAsync(playerIds, title, body,
+            NotificationChannelOptions.InAppOnly, type, targetKind, targetId, priority);
+        return result.InAppCount;
+    }
+
+    public async Task<NotificationSendResult> SendToPlayersWithChannelsAsync(
+        IReadOnlyCollection<Guid> playerIds, string title, string body,
+        NotificationChannelOptions channels,
+        NotificationType type = NotificationType.Message,
+        NotificationTargetKind targetKind = NotificationTargetKind.None, Guid? targetId = null,
+        NotificationPriority priority = NotificationPriority.Normal,
+        CancellationToken cancellationToken = default)
+    {
         AccessGuard.EnsurePermission(_user, Permission.SendNotifications);
         if (_user.Role == UserRole.Player)
             throw new UnauthorizedAccessException("Un joueur ne peut pas envoyer de notifications.");
         ValidateContent(title, body);
-        if (playerIds.Count == 0) return 0;
+        if (playerIds.Count == 0)
+            return new NotificationSendResult(0, 0, 0, 0, null);
 
-        await using var db = await _factory.CreateDbContextAsync();
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
         var players = await LoadVisiblePlayersAsync(db, playerIds);
 
         var visibleIds = players.Select(p => p.Id).ToHashSet();
         var recipients = await db.Users.AsNoTracking()
             .Where(u => u.PlayerId != null && visibleIds.Contains(u.PlayerId.Value))
-            .Select(u => u.Id).ToListAsync();
+            .Select(u => new Recipient(u.Id, u.TelegramChatId))
+            .ToListAsync(cancellationToken);
+
+        // Le canal Telegram n'est tente que s'il est disponible (jeton present)
+        var telegramRequested = channels.Telegram;
+        INotificationChannel? telegramChannel = null;
+        var telegramAvailable = telegramRequested &&
+                                _channels.TryGetValue(NotificationChannel.Telegram, out telegramChannel) &&
+                                await telegramChannel!.IsAvailableAsync(cancellationToken);
+
+        var missingTelegram = telegramRequested
+            ? recipients.Count(r => string.IsNullOrWhiteSpace(r.TelegramChatId))
+            : 0;
 
         var now = DateTime.Now;
         var batchId = Guid.NewGuid();
         var trimmedTitle = title.Trim();
         var trimmedBody = body.Trim();
+        var pendingTelegram = new List<(NotificationDelivery Delivery, string ChatId)>();
         var created = 0;
-        foreach (var recipientId in recipients)
+
+        foreach (var recipient in recipients)
         {
             var notification = new Notification
             {
-                RecipientId = recipientId,
+                RecipientId = recipient.Id,
                 SenderId = _user.UserId,
                 BatchId = batchId,
                 Type = type,
@@ -158,23 +191,100 @@ public class NotificationService : INotificationService
                 Priority = priority,
                 TargetKind = targetKind,
                 TargetId = targetId,
-                DedupKey = $"send:{batchId}:{recipientId}"
+                DedupKey = $"send:{batchId}:{recipient.Id}"
             };
-            notification.Deliveries.Add(new NotificationDelivery
+
+            if (channels.InApp)
             {
-                Channel = NotificationChannel.InApp,
-                Status = NotificationDeliveryStatus.Sent,
-                SentAt = now
-            });
+                notification.Deliveries.Add(new NotificationDelivery
+                {
+                    Channel = NotificationChannel.InApp,
+                    Status = NotificationDeliveryStatus.Sent,
+                    SentAt = now
+                });
+            }
+
+            if (telegramRequested)
+            {
+                var hasChat = !string.IsNullOrWhiteSpace(recipient.TelegramChatId);
+                var delivery = new NotificationDelivery
+                {
+                    Channel = NotificationChannel.Telegram,
+                    Status = telegramAvailable && hasChat
+                        ? NotificationDeliveryStatus.Pending
+                        : NotificationDeliveryStatus.Failed,
+                    Error = !telegramAvailable
+                        ? "Le canal Telegram n'est pas configuré."
+                        : !hasChat
+                            ? "Le joueur n'a pas lié son compte Telegram."
+                            : null
+                };
+                notification.Deliveries.Add(delivery);
+                if (delivery.Status == NotificationDeliveryStatus.Pending)
+                    pendingTelegram.Add((delivery, recipient.TelegramChatId!));
+            }
+
             db.Notifications.Add(notification);
             created++;
         }
 
-        if (created > 0) await db.SaveChangesAsync();
-        return created;
+        if (created == 0)
+            return new NotificationSendResult(0, 0, 0, missingTelegram, null);
+
+        await db.SaveChangesAsync(cancellationToken);
+
+        var telegramSent = 0;
+        var telegramFailed = 0;
+        string? telegramError = null;
+
+        if (telegramRequested)
+        {
+            if (!telegramAvailable)
+            {
+                telegramFailed = recipients.Count;
+                telegramError = "Le canal Telegram n'est pas configuré.";
+            }
+            else
+            {
+                var tasks = pendingTelegram.Select(async item =>
+                {
+                    var result = await telegramChannel!.SendAsync(
+                        new NotificationChannelMessage(trimmedTitle, trimmedBody, item.ChatId),
+                        cancellationToken);
+
+                    if (result.Success)
+                    {
+                        item.Delivery.Status = NotificationDeliveryStatus.Sent;
+                        item.Delivery.SentAt = DateTime.Now;
+                        Interlocked.Increment(ref telegramSent);
+                    }
+                    else
+                    {
+                        item.Delivery.Status = NotificationDeliveryStatus.Failed;
+                        item.Delivery.Error = TelegramRedaction.Redact(result.Error);
+                        Interlocked.Increment(ref telegramFailed);
+                        Interlocked.CompareExchange(ref telegramError, item.Delivery.Error, null);
+                    }
+                });
+
+                try { await Task.WhenAll(tasks); }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                catch (Exception ex)
+                {
+                    // Une defaillance Telegram ne doit jamais annuler l'envoi dans l'application
+                    telegramError ??= TelegramRedaction.Redact(ex.Message);
+                }
+
+                await db.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        return new NotificationSendResult(created, telegramSent, telegramFailed,
+            missingTelegram, telegramError);
     }
 
-    public async Task<NotificationSendPreview> PreviewSendToPlayersAsync(IReadOnlyCollection<Guid> playerIds)
+    public async Task<NotificationSendPreview> PreviewSendToPlayersAsync(IReadOnlyCollection<Guid> playerIds,
+        bool includeTelegram = false)
     {
         AccessGuard.EnsurePermission(_user, Permission.SendNotifications);
         if (playerIds.Count == 0) return new NotificationSendPreview(0, 0, 0);
@@ -183,11 +293,22 @@ public class NotificationService : INotificationService
         var players = await LoadVisiblePlayersAsync(db, playerIds);
 
         var visibleIds = players.Select(p => p.Id).ToHashSet();
-        var withAccount = await db.Users.AsNoTracking()
-            .CountAsync(u => u.PlayerId != null && visibleIds.Contains(u.PlayerId.Value));
+        var telegramChatIds = await db.Users.AsNoTracking()
+            .Where(u => u.PlayerId != null && visibleIds.Contains(u.PlayerId.Value))
+            .Select(u => u.TelegramChatId)
+            .ToListAsync();
+
+        var telegramConfigured = includeTelegram &&
+                                 _channels.TryGetValue(NotificationChannel.Telegram, out var telegramChannel) &&
+                                 await telegramChannel!.IsAvailableAsync();
+        var withoutTelegram = telegramConfigured
+            ? telegramChatIds.Count(chatId => string.IsNullOrWhiteSpace(chatId))
+            : 0;
 
         var total = players.Count;
-        return new NotificationSendPreview(total, withAccount, Math.Max(0, total - withAccount));
+        var withAccount = telegramChatIds.Count;
+        return new NotificationSendPreview(total, withAccount,
+            Math.Max(0, total - withAccount), withoutTelegram, telegramConfigured);
     }
 
     public async Task<IReadOnlyList<NotificationSendBatchSummary>> GetSentBatchesAsync()
@@ -224,6 +345,8 @@ public class NotificationService : INotificationService
             .OrderByDescending(b => b.SentAt)
             .ToList();
     }
+
+    private sealed record Recipient(Guid Id, string? TelegramChatId);
 
     // Charge les joueurs demandes et refuse tout destinataire hors portee du role
     private async Task<List<Player>> LoadVisiblePlayersAsync(VisionDbContext db, IReadOnlyCollection<Guid> playerIds)

@@ -37,7 +37,8 @@ public class UserService : IUserService
             .OrderBy(u => u.Username)
             .Select(u => new UserListItem(u.Id, u.Username, u.DisplayName, u.Role, u.PlayerId,
                 u.Player != null ? u.Player.FirstName + " " + u.Player.LastName : null,
-                u.IsActive, u.LastLoginAt))
+                u.IsActive, u.LastLoginAt,
+                u.TelegramChatId != null && u.TelegramChatId != ""))
             .ToListAsync();
     }
 

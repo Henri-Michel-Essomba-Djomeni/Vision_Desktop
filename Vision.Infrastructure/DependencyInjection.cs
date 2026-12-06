@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Vision.Application.Abstractions;
 using Vision.Application.Security;
 using Vision.Infrastructure.Data;
+using Vision.Infrastructure.Security;
 using Vision.Infrastructure.Services;
+using Vision.Infrastructure.Services.Channels;
 
 namespace Vision.Infrastructure;
 
@@ -29,6 +31,15 @@ public static class DependencyInjection
         services.AddSingleton<ICareerService, CareerService>();
         services.AddSingleton<IInjuryService, InjuryService>();
         services.AddSingleton<IReportService, ReportService>();
+
+        // Secrets locaux et canal Telegram
+        services.AddSingleton<ISecretStore>(_ => new DpapiSecretStore());
+        services.AddSingleton(_ => new HttpClient { Timeout = TimeSpan.FromSeconds(10) });
+        services.AddSingleton<ITelegramBotClient, TelegramBotClient>();
+        services.AddSingleton<INotificationChannel, InAppChannel>();
+        services.AddSingleton<INotificationChannel, TelegramChannel>();
+        services.AddSingleton<ITelegramLinkService, TelegramLinkService>();
+
         services.AddSingleton<INotificationService, NotificationService>();
         services.AddSingleton<INotificationGenerator, NotificationGenerator>();
         return services;

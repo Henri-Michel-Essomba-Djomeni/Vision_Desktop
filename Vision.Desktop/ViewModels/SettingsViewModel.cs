@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vision.Application.Abstractions;
+using Vision.Application.Models;
 using Vision.Application.Scoring;
 using Vision.Desktop.Services;
 using Vision.Domain.Enums;
@@ -29,15 +30,20 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IAuthService _auth;
     private readonly ISessionService _session;
     private readonly IDialogService _dialogs;
+    private readonly ISecretStore _secrets;
+    private readonly ITelegramBotClient _telegram;
     private ScoringConfig _config = new();
     private bool _loading = true;
 
-    public SettingsViewModel(ISettingsService settings, IAuthService auth, ISessionService session, IDialogService dialogs)
+    public SettingsViewModel(ISettingsService settings, IAuthService auth, ISessionService session,
+        IDialogService dialogs, ISecretStore secrets, ITelegramBotClient telegram)
     {
         _settings = settings;
         _auth = auth;
         _session = session;
         _dialogs = dialogs;
+        _secrets = secrets;
+        _telegram = telegram;
         Title = "Paramètres";
     }
 
@@ -65,6 +71,17 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _confirmPassword = "";
     [ObservableProperty] private string _accountText = "";
 
+    // Onglet Integrations (reserve aux administrateurs)
+    [ObservableProperty] private bool _isAdmin;
+    [ObservableProperty] private bool _telegramConfigured;
+    [ObservableProperty] private string _telegramStatusText = "Non configuré";
+    [ObservableProperty] private string _telegramBotText = "Aucun bot vérifié.";
+    [ObservableProperty] private string _telegramMessage = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(TelegramHasError))] private string _telegramError = "";
+    [ObservableProperty] private bool _telegramBusy;
+
+    public bool TelegramHasError => !string.IsNullOrEmpty(TelegramError);
+
     [ObservableProperty] private string _errorText = "";
     [ObservableProperty] private string _statusText = "";
 
@@ -84,8 +101,102 @@ public partial class SettingsViewModel : ViewModelBase
         _loading = false;
         BuildWeights();
         AccountText = $"Connecté en tant que {AccountName} ({(_session.CurrentUser?.Role == UserRole.Admin ? "administrateur" : "scout")}).";
+        IsAdmin = _session.CurrentUser?.Role == UserRole.Admin;
         ErrorText = "";
         StatusText = "";
+        await LoadTelegramStatusAsync();
+    }
+
+    // Statut du bot Telegram : jeton present ou non, sans jamais afficher le jeton
+    private async Task LoadTelegramStatusAsync()
+    {
+        try
+        {
+            TelegramConfigured = await _secrets.ContainsAsync(SecretKeys.TelegramBotToken);
+            TelegramStatusText = TelegramConfigured ? "Connecté" : "Non configuré";
+            if (!TelegramConfigured) TelegramBotText = "Aucun bot vérifié.";
+        }
+        catch (Exception ex)
+        {
+            TelegramConfigured = false;
+            TelegramStatusText = "Non configuré";
+            TelegramError = TelegramRedaction.Redact(ex.Message);
+        }
+    }
+
+    // Enregistre le jeton saisi dans le PasswordBox (jamais expose ni journalise)
+    public async Task SaveTelegramTokenAsync(string token)
+    {
+        TelegramError = "";
+        TelegramMessage = "";
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            TelegramError = "Saisissez le jeton du bot Telegram.";
+            return;
+        }
+
+        try
+        {
+            TelegramBusy = true;
+            await _secrets.SetAsync(SecretKeys.TelegramBotToken, token.Trim());
+            await LoadTelegramStatusAsync();
+            TelegramMessage = "Jeton enregistré. Testez la connexion pour vérifier le bot.";
+        }
+        catch (Exception ex)
+        {
+            TelegramError = TelegramRedaction.Redact(ex.Message);
+        }
+        finally { TelegramBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task TestTelegramAsync()
+    {
+        TelegramError = "";
+        TelegramMessage = "";
+        try
+        {
+            TelegramBusy = true;
+            if (!await _secrets.ContainsAsync(SecretKeys.TelegramBotToken))
+            {
+                TelegramError = "Aucun jeton enregistré. Renseignez le jeton du bot avant de tester.";
+                return;
+            }
+
+            var info = await _telegram.GetMeAsync();
+            TelegramBotText = $"Bot connecté : {info.DisplayName}";
+            TelegramConfigured = true;
+            TelegramStatusText = "Connecté";
+            TelegramMessage = "Connexion au bot réussie.";
+        }
+        catch (Exception ex)
+        {
+            TelegramError = TelegramRedaction.Redact(ex.Message);
+            TelegramConfigured = false;
+            TelegramStatusText = "Non configuré";
+        }
+        finally { TelegramBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task RemoveTelegramAsync()
+    {
+        if (!_dialogs.Confirm("Supprimer le jeton du bot Telegram ?")) return;
+        TelegramError = "";
+        TelegramMessage = "";
+        try
+        {
+            TelegramBusy = true;
+            await _secrets.RemoveAsync(SecretKeys.TelegramBotToken);
+            TelegramBotText = "Aucun bot vérifié.";
+            await LoadTelegramStatusAsync();
+            TelegramMessage = "Jeton supprimé.";
+        }
+        catch (Exception ex)
+        {
+            TelegramError = TelegramRedaction.Redact(ex.Message);
+        }
+        finally { TelegramBusy = false; }
     }
 
     private void CopyConfigToProperties()

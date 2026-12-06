@@ -59,6 +59,7 @@
                                 <DataGridTextColumn Header="Rôle" Binding="{Binding RoleLabel}" Width="*"/>
                                 <DataGridTextColumn Header="Joueur lié" Binding="{Binding PlayerName}" Width="*"/>
                                 <DataGridCheckBoxColumn Header="Actif" Binding="{Binding IsActive}" Width="70"/>
+                                <DataGridCheckBoxColumn Header="Telegram" Binding="{Binding IsTelegramLinked}" Width="80"/>
                                 <DataGridTextColumn Header="Dernière connexion" Binding="{Binding LastLogin}" Width="140"/>
                             </DataGrid.Columns>
                         </DataGrid>
@@ -107,6 +108,16 @@
                             <Button Style="{StaticResource GhostButton}" Content="Lier le joueur" Command="{Binding LinkPlayerCommand}" Margin="0,0,0,12"/>
 
                             <Button Style="{StaticResource GhostButton}" Content="Activer / Désactiver" Command="{Binding ToggleActiveCommand}" Margin="0,0,0,12"/>
+
+                            <TextBlock Text="Telegram" Style="{StaticResource Caption}" Margin="0,4,0,4"/>
+                            <TextBlock Text="{Binding SelectedTelegramText}" Style="{StaticResource Caption}"
+                                       TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <Button Style="{StaticResource GhostButton}" Content="Lier Telegram"
+                                        Command="{Binding LinkTelegramCommand}"/>
+                                <Button Style="{StaticResource GhostButton}" Content="Délier" Margin="10,0,0,0"
+                                        Command="{Binding UnlinkTelegramCommand}"/>
+                            </StackPanel>
 
                             <TextBlock Text="Nouveau mot de passe (8+ caractères)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
                             <TextBox Text="{Binding ResetPassword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>

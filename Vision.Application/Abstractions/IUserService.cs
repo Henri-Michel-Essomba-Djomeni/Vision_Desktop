@@ -3,7 +3,8 @@ using Vision.Domain.Enums;
 
 namespace Vision.Application.Abstractions;
 
-public record UserListItem(Guid Id, string Username, string DisplayName, UserRole Role, Guid? PlayerId, string? PlayerName, bool IsActive, DateTime? LastLoginAt);
+public record UserListItem(Guid Id, string Username, string DisplayName, UserRole Role, Guid? PlayerId,
+    string? PlayerName, bool IsActive, DateTime? LastLoginAt, bool IsTelegramLinked = false);
 
 public record CreateUserRequest(string Username, string DisplayName, string Password, UserRole Role, Guid? PlayerId, string? Email, string? Phone);
 
