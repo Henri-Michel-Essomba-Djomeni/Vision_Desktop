@@ -27,11 +27,13 @@
             <DataTemplate DataType="{x:Type vm:MedicalViewModel}"><views:MedicalView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:InjuryDialogViewModel}"><views:InjuryDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ShortlistsViewModel}"><views:ShortlistsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SendNotificationViewModel}"><views:SendNotificationView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ShortlistDialogViewModel}"><views:ShortlistDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ShortlistPlayerDialogViewModel}"><views:ShortlistPlayerDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlayerShortlistDialogViewModel}"><views:PlayerShortlistDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:AboutDialogViewModel}"><views:AboutDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ChangePasswordDialogViewModel}"><views:ChangePasswordDialogView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:PlayerCredentialsDialogViewModel}"><views:PlayerCredentialsDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:UsersViewModel}"><views:UsersView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:MySpaceViewModel}"><views:MySpaceView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><views:ReportsView/></DataTemplate>

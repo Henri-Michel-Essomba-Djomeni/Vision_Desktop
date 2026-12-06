@@ -180,6 +180,30 @@ public partial class UsersViewModel : ViewModelBase
         catch (Exception ex) { ErrorMessage = ex.Message; }
     }
 
+    // Cree un compte pour chaque joueur sans compte, puis affiche les mots de passe une seule fois
+    [RelayCommand]
+    private async Task CreatePlayerAccountsAsync()
+    {
+        try
+        {
+            ErrorMessage = ""; StatusMessage = "";
+            var result = await _users.CreateMissingPlayerAccountsAsync();
+            if (result.CreatedCount == 0)
+            {
+                StatusMessage = "Tous les joueurs disposent déjà d'un compte.";
+                return;
+            }
+
+            StatusMessage = result.CreatedCount == 1
+                ? "1 compte joueur créé. Les identifiants ne seront affichés qu'une fois."
+                : $"{result.CreatedCount} comptes joueurs créés. Les identifiants ne seront affichés qu'une fois.";
+
+            await _dialogs.ShowDialogAsync<PlayerCredentialsDialogViewModel>(result.Accounts);
+            await LoadAsync();
+        }
+        catch (Exception ex) { ErrorMessage = ex.Message; }
+    }
+
     [RelayCommand]
     private async Task ResetPasswordAsync()
     {

@@ -76,11 +76,13 @@ public partial class App : System.Windows.Application
                     services.AddTransient<MedicalViewModel>();
                     services.AddTransient<InjuryDialogViewModel>();
                     services.AddTransient<ShortlistsViewModel>();
+                    services.AddTransient<SendNotificationViewModel>();
                     services.AddTransient<ShortlistDialogViewModel>();
                     services.AddTransient<ShortlistPlayerDialogViewModel>();
                     services.AddTransient<PlayerShortlistDialogViewModel>();
                     services.AddTransient<AboutDialogViewModel>();
                     services.AddTransient<ChangePasswordDialogViewModel>();
+                    services.AddTransient<PlayerCredentialsDialogViewModel>();
                     services.AddTransient<UsersViewModel>();
                     services.AddTransient<MySpaceViewModel>();
                     services.AddTransient<ReportsViewModel>();

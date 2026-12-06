@@ -105,8 +105,13 @@ public class VisionDbContext : DbContext
         // Notifications : une DedupKey n'apparait qu'une fois par destinataire
         m.Entity<Notification>().HasIndex(n => new { n.RecipientId, n.DedupKey }).IsUnique();
         m.Entity<Notification>().HasIndex(n => n.CreatedAt);
+        m.Entity<Notification>().HasIndex(n => n.BatchId);
+        m.Entity<Notification>().HasIndex(n => n.SenderId);
         m.Entity<Notification>().HasOne(n => n.Recipient).WithMany()
             .HasForeignKey(n => n.RecipientId).OnDelete(DeleteBehavior.Cascade);
+        // Expéditeur facultatif : la suppression d'un compte conserve l'historique
+        m.Entity<Notification>().HasOne(n => n.Sender).WithMany()
+            .HasForeignKey(n => n.SenderId).OnDelete(DeleteBehavior.SetNull);
         m.Entity<NotificationDelivery>().HasOne(d => d.Notification).WithMany(n => n.Deliveries)
             .HasForeignKey(d => d.NotificationId).OnDelete(DeleteBehavior.Cascade);
     }

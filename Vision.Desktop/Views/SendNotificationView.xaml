@@ -1,0 +1,184 @@
+<UserControl x:Class="Vision.Desktop.Views.SendNotificationView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:StringEqualsConverter x:Key="StringEquals"/>
+        <conv:BadgeKindToBrushConverter x:Key="BadgeBrush"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <Grid Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Envoyer une notification" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Message, séance ou consigne adressé aux joueurs de votre périmètre."
+                               Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0"/>
+                </StackPanel>
+                <Button Style="{StaticResource GhostButton}" Content="Actualiser" HorizontalAlignment="Right"
+                        VerticalAlignment="Top" Command="{Binding RefreshCommand}"/>
+            </Grid>
+
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap"
+                       Margin="0,0,0,8" Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Success}" TextWrapping="Wrap"
+                       Margin="0,0,0,8">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding StatusMessage}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Formulaire -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Destinataires" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <RadioButton Content="Un joueur" GroupName="RecipientMode" Margin="0,0,18,0"
+                                         Command="{Binding SetRecipientModeCommand}" CommandParameter="single"
+                                         IsChecked="{Binding IsSingleMode, Mode=OneWay}"/>
+                            <RadioButton Content="Groupe de postes" GroupName="RecipientMode" Margin="0,0,18,0"
+                                         Command="{Binding SetRecipientModeCommand}" CommandParameter="group"
+                                         IsChecked="{Binding IsGroupMode, Mode=OneWay}"/>
+                            <RadioButton Content="Tout l'effectif" GroupName="RecipientMode"
+                                         Command="{Binding SetRecipientModeCommand}" CommandParameter="all"
+                                         IsChecked="{Binding IsAllMode, Mode=OneWay}"/>
+                        </StackPanel>
+
+                        <ComboBox ItemsSource="{Binding Players}" DisplayMemberPath="Name"
+                                  SelectedItem="{Binding SelectedPlayer}" Margin="0,0,0,12"
+                                  Visibility="{Binding IsSingleMode, Converter={StaticResource BoolToVis}}"/>
+                        <ComboBox ItemsSource="{Binding PositionGroups}" DisplayMemberPath="Label"
+                                  SelectedItem="{Binding SelectedGroup}" Margin="0,0,0,12"
+                                  Visibility="{Binding IsGroupMode, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock Text="La notification sera adressée à tous les joueurs de votre périmètre."
+                                   Style="{StaticResource Caption}" Margin="0,0,0,12"
+                                   Visibility="{Binding IsAllMode, Converter={StaticResource BoolToVis}}"/>
+
+                        <Grid Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Type" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                <ComboBox ItemsSource="{Binding Types}" DisplayMemberPath="Label"
+                                          SelectedItem="{Binding SelectedType}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Priorité" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                <ComboBox ItemsSource="{Binding Priorities}" DisplayMemberPath="Label"
+                                          SelectedItem="{Binding SelectedPriority}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="Titre" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding TitleLengthText}" Style="{StaticResource Caption}"
+                                       HorizontalAlignment="Right"/>
+                        </Grid>
+                        <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="80"
+                                 Margin="0,0,0,12"/>
+
+                        <Grid Margin="0,0,0,4">
+                            <TextBlock Text="Message" Style="{StaticResource Caption}"/>
+                            <TextBlock Text="{Binding BodyLengthText}" Style="{StaticResource Caption}"
+                                       HorizontalAlignment="Right"/>
+                        </Grid>
+                        <TextBox Text="{Binding Body, UpdateSourceTrigger=PropertyChanged}" MaxLength="500"
+                                 AcceptsReturn="True" TextWrapping="Wrap" Height="120"
+                                 VerticalScrollBarVisibility="Auto" Margin="0,0,0,12"/>
+
+                        <Border Background="{StaticResource Brush.Surface2}" CornerRadius="8" Padding="12,10"
+                                Margin="0,0,0,14"
+                                Visibility="{Binding HasMissingAccounts, Converter={StaticResource BoolToVis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource Icon.Alert}" Style="{StaticResource IconPath}"
+                                      Stroke="{StaticResource Brush.Warning}" Width="16" Height="16"
+                                      VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding MissingAccountText}" Foreground="{StaticResource Brush.Warning}"
+                                           TextWrapping="Wrap" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="{Binding PreviewRecipientsText}" Style="{StaticResource Caption}"
+                                   Margin="0,0,0,10" TextWrapping="Wrap"/>
+
+                        <Button Content="Envoyer" HorizontalAlignment="Left" Command="{Binding SendCommand}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                    <Setter Property="IsEnabled" Value="True"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                            <Setter Property="IsEnabled" Value="False"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Apercu -->
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Aperçu" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                        <Border Background="{StaticResource Brush.Surface2}" CornerRadius="10" Padding="14,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Border Width="4" Height="16" CornerRadius="2" VerticalAlignment="Center"
+                                            Background="{Binding PreviewPriorityKind, Converter={StaticResource BadgeBrush}}"/>
+                                    <TextBlock Text="{Binding PreviewTypeLabel}" FontWeight="SemiBold"
+                                               Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding PreviewTitle}" FontWeight="SemiBold" FontSize="15"
+                                           TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <TextBlock Text="{Binding PreviewBody}" Foreground="{StaticResource Brush.TextMuted}"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Les destinataires verront cette notification dans le panneau de la cloche."
+                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Historique des envois -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,20,0,0">
+                <StackPanel>
+                    <TextBlock Text="Historique des envois" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                    <DataGrid ItemsSource="{Binding History}" AutoGenerateColumns="False" IsReadOnly="True"
+                              CanUserAddRows="False" HeadersVisibility="Column" GridLinesVisibility="None"
+                              Background="Transparent" BorderThickness="0" RowHeaderWidth="0"
+                              MaxHeight="320"
+                              Visibility="{Binding HasHistory, Converter={StaticResource BoolToVis}}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="150"/>
+                            <DataGridTextColumn Header="Titre" Binding="{Binding Title}" Width="*"/>
+                            <DataGridTextColumn Header="Expéditeur" Binding="{Binding SenderName}" Width="*"/>
+                            <DataGridTextColumn Header="Destinataires" Binding="{Binding RecipientCount}" Width="110"/>
+                            <DataGridTextColumn Header="Lus" Binding="{Binding ReadText}" Width="80"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="Aucun envoi pour le moment." Style="{StaticResource Caption}"
+                               Visibility="{Binding HistoryEmpty, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

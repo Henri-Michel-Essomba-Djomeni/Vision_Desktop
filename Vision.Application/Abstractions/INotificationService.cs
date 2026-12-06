@@ -22,5 +22,12 @@ public interface INotificationService
     // Envoi manuel aux joueurs : exige SendNotifications et respecte la portee par poste.
     Task<int> SendToPlayersAsync(IReadOnlyCollection<Guid> playerIds, string title, string body,
         NotificationType type = NotificationType.Message,
-        NotificationTargetKind targetKind = NotificationTargetKind.None, Guid? targetId = null);
+        NotificationTargetKind targetKind = NotificationTargetKind.None, Guid? targetId = null,
+        NotificationPriority priority = NotificationPriority.Normal);
+
+    // Apercu (combien de joueurs sans compte) sans creer de notification
+    Task<NotificationSendPreview> PreviewSendToPlayersAsync(IReadOnlyCollection<Guid> playerIds);
+
+    // Historique des envois regroupes par lot (Admin/HeadCoach = tous, sinon les siens)
+    Task<IReadOnlyList<NotificationSendBatchSummary>> GetSentBatchesAsync();
 }

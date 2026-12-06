@@ -153,6 +153,70 @@ public sealed class NotificationServiceTests : IDisposable
             n.Type == NotificationType.ContractExpiring && n.TargetKind == NotificationTargetKind.Contract);
     }
 
+    [Fact]
+    public async Task HeadCoach_can_send_to_any_position()
+    {
+        var club = await SeedClubAsync();
+        var striker = await SeedPlayerAsync(club, "Buteur", Position.Striker);
+        var strikerUser = NewUser("striker.head", UserRole.Player, striker.Id);
+        var headCoach = NewUser("head.coach", UserRole.HeadCoach);
+        await PersistUsersAsync(strikerUser, headCoach);
+
+        var service = new NotificationService(_factory, new FakeCurrentUser(headCoach));
+        var sent = await service.SendToPlayersAsync([striker.Id], "Consigne", "Travail devant le but");
+
+        sent.Should().Be(1);
+        await using var db = await _factory.CreateDbContextAsync();
+        (await db.Notifications.CountAsync(n => n.RecipientId == strikerUser.Id)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Send_rejects_title_over_80_and_body_over_500()
+    {
+        var club = await SeedClubAsync();
+        var player = await SeedPlayerAsync(club, "Limite", Position.Goalkeeper);
+        var playerUser = NewUser("limite.player", UserRole.Player, player.Id);
+        var headCoach = NewUser("head.limits", UserRole.HeadCoach);
+        await PersistUsersAsync(playerUser, headCoach);
+
+        var service = new NotificationService(_factory, new FakeCurrentUser(headCoach));
+
+        await FluentActions.Invoking(() => service.SendToPlayersAsync([player.Id], new string('t', 81), "Corps"))
+            .Should().ThrowAsync<InvalidOperationException>();
+        await FluentActions.Invoking(() => service.SendToPlayersAsync([player.Id], "Titre", new string('b', 501)))
+            .Should().ThrowAsync<InvalidOperationException>();
+
+        await using var db = await _factory.CreateDbContextAsync();
+        (await db.Notifications.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task History_only_shows_own_sends_except_admin_and_headcoach()
+    {
+        var club = await SeedClubAsync();
+        var striker = await SeedPlayerAsync(club, "ButeurHist", Position.Striker);
+        var strikerUser = NewUser("striker.hist", UserRole.Player, striker.Id);
+        var doctorA = NewUser("doctor.a", UserRole.Doctor);
+        var doctorB = NewUser("doctor.b", UserRole.Doctor);
+        var admin = NewUser("admin.hist", UserRole.Admin);
+        await PersistUsersAsync(strikerUser, doctorA, doctorB, admin);
+
+        await new NotificationService(_factory, new FakeCurrentUser(doctorA))
+            .SendToPlayersAsync([striker.Id], "Message A", "Corps A");
+        await new NotificationService(_factory, new FakeCurrentUser(doctorB))
+            .SendToPlayersAsync([striker.Id], "Message B", "Corps B");
+
+        var mine = await new NotificationService(_factory, new FakeCurrentUser(doctorA)).GetSentBatchesAsync();
+        mine.Should().ContainSingle();
+        mine[0].Title.Should().Be("Message A");
+        mine[0].SenderId.Should().Be(doctorA.Id);
+        mine[0].RecipientCount.Should().Be(1);
+        mine[0].ReadCount.Should().Be(0);
+
+        var all = await new NotificationService(_factory, new FakeCurrentUser(admin)).GetSentBatchesAsync();
+        all.Should().HaveCount(2);
+    }
+
     private static User NewUser(string username, UserRole role, Guid? playerId = null) => new()
     {
         Id = Guid.NewGuid(),

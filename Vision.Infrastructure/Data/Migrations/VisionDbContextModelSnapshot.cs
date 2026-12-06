@@ -363,6 +363,9 @@ namespace Vision.Infrastructure.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("BatchId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Body")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -384,6 +387,9 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.Property<Guid>("RecipientId")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("SenderId")
+                        .HasColumnType("TEXT");
+
                     b.Property<Guid?>("TargetId")
                         .HasColumnType("TEXT");
 
@@ -401,7 +407,11 @@ namespace Vision.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BatchId");
+
                     b.HasIndex("CreatedAt");
+
+                    b.HasIndex("SenderId");
 
                     b.HasIndex("RecipientId", "DedupKey")
                         .IsUnique();
@@ -850,7 +860,14 @@ namespace Vision.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Vision.Domain.Entities.User", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Recipient");
+
+                    b.Navigation("Sender");
                 });
 
             modelBuilder.Entity("Vision.Domain.Entities.NotificationDelivery", b =>

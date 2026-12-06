@@ -27,6 +27,7 @@ public static class MenuProvider
             new("medical", "Médical", "Icon.Medical", Permission.ViewMedical),
             new("matches", "Matchs", "Icon.Matches", Permission.ViewAllPlayers),
             new("shortlists", "Shortlists", "Icon.Shortlist", Permission.ViewAllPlayers),
+            new("send-notifications", "Envoyer une notification", "Icon.Bell", Permission.SendNotifications),
             new("reports", "Rapports", "Icon.Reports", Permission.ViewAllPlayers),
             new("users", "Utilisateurs", "Icon.Users", Permission.ManageUsers),
             new("settings", "Paramètres", "Icon.Settings", Permission.ManageUsers)

@@ -117,6 +117,10 @@
                                          Command="{Binding NavigateCommand}" CommandParameter="shortlists"
                                          Visibility="{Binding ShowShortlists, Converter={StaticResource BoolToVis}}"
                                          IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=shortlists}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Envoyer une notification" Tag="{StaticResource Icon.Bell}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="send-notifications"
+                                         Visibility="{Binding ShowSendNotifications, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=send-notifications}"/>
                             <RadioButton Style="{StaticResource NavButton}" Content="Rapports" Tag="{StaticResource Icon.Reports}"
                                          Command="{Binding NavigateCommand}" CommandParameter="reports"
                                          Visibility="{Binding ShowReports, Converter={StaticResource BoolToVis}}"
@@ -358,6 +362,9 @@
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Type}" Value="PollOpened">
                                                                 <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Reports}"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding Type}" Value="Instruction">
+                                                                <Setter TargetName="TypeIcon" Property="Data" Value="{StaticResource Icon.Edit}"/>
                                                             </DataTrigger>
                                                         </DataTemplate.Triggers>
                                                     </DataTemplate>

@@ -1,3 +1,4 @@
+using Vision.Application.Models;
 using Vision.Domain.Enums;
 
 namespace Vision.Application.Abstractions;
@@ -14,4 +15,7 @@ public interface IUserService
     Task SetActiveAsync(Guid userId, bool isActive);
     Task LinkPlayerAsync(Guid userId, Guid? playerId);
     Task ResetPasswordAsync(Guid userId, string newPassword);
+
+    // Crée un compte Player pour chaque joueur qui n'en a pas encore (idempotent)
+    Task<PlayerAccountCreationResult> CreateMissingPlayerAccountsAsync();
 }

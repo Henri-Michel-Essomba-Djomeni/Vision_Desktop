@@ -53,7 +53,8 @@ public enum NotificationType
     LineupPublished,
     VideoAnalysisDone,
     PollOpened,
-    Message
+    Message,
+    Instruction
 }
 
 public enum NotificationChannel { InApp, Telegram, Email }

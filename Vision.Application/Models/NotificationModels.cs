@@ -14,4 +14,19 @@ public sealed record NotificationCreateRequest(
     NotificationPriority Priority = NotificationPriority.Normal,
     NotificationTargetKind TargetKind = NotificationTargetKind.None,
     Guid? TargetId = null,
-    string? DedupKey = null);
+    string? DedupKey = null,
+    Guid? SenderId = null,
+    Guid? BatchId = null);
+
+// Apercu avant envoi : nombre de destinataires reels vs joueurs sans compte
+public sealed record NotificationSendPreview(int TotalPlayers, int PlayersWithAccount, int PlayersWithoutAccount);
+
+// Resume d'un lot d'envoi pour l'historique
+public sealed record NotificationSendBatchSummary(
+    Guid BatchId,
+    DateTime SentAt,
+    string Title,
+    string SenderName,
+    Guid? SenderId,
+    int RecipientCount,
+    int ReadCount);

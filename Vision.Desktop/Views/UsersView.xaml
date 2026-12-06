@@ -13,8 +13,12 @@
                     <TextBlock Text="Utilisateurs" Style="{StaticResource PageTitle}"/>
                     <TextBlock Text="Gestion des comptes, rôles et accès." Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0"/>
                 </StackPanel>
-                <Button Style="{StaticResource GhostButton}" Content="Actualiser" HorizontalAlignment="Right"
-                        VerticalAlignment="Top" Command="{Binding LoadCommand}"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button Style="{StaticResource GhostButton}" Content="Créer les comptes joueurs"
+                            Command="{Binding CreatePlayerAccountsCommand}" Margin="0,0,10,0"/>
+                    <Button Style="{StaticResource GhostButton}" Content="Actualiser"
+                            Command="{Binding LoadCommand}"/>
+                </StackPanel>
             </Grid>
 
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap"
