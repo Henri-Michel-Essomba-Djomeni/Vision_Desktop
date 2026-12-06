@@ -138,6 +138,137 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
+                <!-- Analyse IA qualitative (images uniquement, chiffres par les marqueurs) -->
+                <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0"
+                        Visibility="{Binding CanRunAnalysis, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Analyse IA" Style="{StaticResource CardTitle}" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Style="{StaticResource PrimaryButton}" Content="Analyser avec l'IA"
+                                        Command="{Binding AnalyzeAiCommand}"/>
+                                <Button Style="{StaticResource GhostButton}" Content="Annuler" Margin="8,0,0,0"
+                                        Command="{Binding CancelAnalysisCommand}"
+                                        Visibility="{Binding IsAnalysing, Converter={StaticResource BoolToVis}}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="{Binding AnalysisStepText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                   Visibility="{Binding IsAnalysing, Converter={StaticResource BoolToVis}}" Margin="0,0,0,6"/>
+                        <ProgressBar IsIndeterminate="True" Height="8" Margin="0,0,0,10"
+                                     Visibility="{Binding IsAnalysing, Converter={StaticResource BoolToVis}}"/>
+
+                        <Border Background="{StaticResource Brush.Surface2}" BorderBrush="{StaticResource Brush.Accent}"
+                                BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12"
+                                Visibility="{Binding HasAnalysisResult, Converter={StaticResource BoolToVis}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Analyse indicative générée par IA, à valider par le staff"
+                                               FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <controls:Badge Text="DÉMONSTRATION, contenu fictif" Kind="Warning" Margin="10,0,0,0"
+                                                    Visibility="{Binding AnalysisIsDemo, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding AnalysisSummary}" FontSize="14" LineHeight="21" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Text="{Binding AnalysisErrorText}" Foreground="{StaticResource Brush.Danger}"
+                                   TextWrapping="Wrap" Margin="0,0,0,10"
+                                   Visibility="{Binding HasAnalysisError, Converter={StaticResource BoolToVis}}"/>
+
+                        <ItemsControl ItemsSource="{Binding AnalysisSkills}" Margin="0,0,0,12"
+                                      Visibility="{Binding HasAnalysisResult, Converter={StaticResource BoolToVis}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource Brush.Surface2}" CornerRadius="8" Padding="12" Margin="4">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                            <controls:ScoreRing Value="{Binding ScoreValue}" Size="76" Thickness="8"
+                                                                HorizontalAlignment="Center"
+                                                                Visibility="{Binding HasScore, Converter={StaticResource BoolToVis}}"/>
+                                            <TextBlock Text="Non noté" Style="{StaticResource Caption}" HorizontalAlignment="Center"
+                                                       Visibility="{Binding HasScore, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                                            <TextBlock Text="{Binding ConfidenceText}" Style="{StaticResource Caption}"
+                                                       HorizontalAlignment="Center" Margin="0,6,0,8"/>
+                                            <ItemsControl ItemsSource="{Binding Observations}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding StringFormat={}• {0}}" FontSize="13" LineHeight="19" TextWrapping="Wrap"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Grid Margin="0,0,0,12" Visibility="{Binding HasAnalysisResult, Converter={StaticResource BoolToVis}}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Points forts" FontWeight="SemiBold" Foreground="{StaticResource Brush.PrimaryHover}" Margin="0,0,0,6"/>
+                                <ItemsControl ItemsSource="{Binding AnalysisStrengths}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding StringFormat={}✔ {0}}" FontSize="13" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,4"/></DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="À travailler" FontWeight="SemiBold" Foreground="{StaticResource Brush.Warning}" Margin="0,0,0,6"/>
+                                <ItemsControl ItemsSource="{Binding AnalysisImprovements}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding StringFormat={}⚠ {0}}" FontSize="13" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,4"/></DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Visibility="{Binding HasAnalysisResult, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="Moments clés" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <ItemsControl ItemsSource="{Binding AnalysisMoments}" Margin="0,0,0,10">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,0,0,6"
+                                                Command="{Binding DataContext.SeekToMomentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding TimeText}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="  ·  " Style="{StaticResource Caption}"/>
+                                                <TextBlock Text="{Binding Description}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Réserves" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                            <ItemsControl ItemsSource="{Binding AnalysisCaveats}" Margin="0,0,0,12">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate><TextBlock Text="{Binding StringFormat={}• {0}}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,2"/></DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
+                                    Visibility="{Binding HasAnalysisResult, Converter={StaticResource BoolToVis}}">
+                            <Button Style="{StaticResource PrimaryButton}" Content="Écouter l'analyse"
+                                    Command="{Binding ListenAnalysisCommand}"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Préparer une évaluation vidéo" Margin="10,0,0,0"
+                                    Command="{Binding PrepareEvaluationCommand}"/>
+                        </StackPanel>
+
+                        <TextBlock Text="Historique des analyses" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Analyses}"
+                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedAnalysis, Mode=TwoWay}"/>
+                            <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Supprimer"
+                                    Command="{Binding DeleteAnalysisCommand}" CommandParameter="{Binding SelectedAnalysis}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
                 </StackPanel>
 
                 <!-- Marqueurs et statistiques -->

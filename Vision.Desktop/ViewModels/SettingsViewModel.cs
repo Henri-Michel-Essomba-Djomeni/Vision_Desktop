@@ -32,11 +32,15 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IDialogService _dialogs;
     private readonly ISecretStore _secrets;
     private readonly ITelegramBotClient _telegram;
+    private readonly IAppSettingService _appSettings;
+    private readonly IAiClient _ai;
     private ScoringConfig _config = new();
     private bool _loading = true;
+    private bool _loadingAi;
 
     public SettingsViewModel(ISettingsService settings, IAuthService auth, ISessionService session,
-        IDialogService dialogs, ISecretStore secrets, ITelegramBotClient telegram)
+        IDialogService dialogs, ISecretStore secrets, ITelegramBotClient telegram,
+        IAppSettingService appSettings, IAiClient ai)
     {
         _settings = settings;
         _auth = auth;
@@ -44,6 +48,8 @@ public partial class SettingsViewModel : ViewModelBase
         _dialogs = dialogs;
         _secrets = secrets;
         _telegram = telegram;
+        _appSettings = appSettings;
+        _ai = ai;
         Title = "Paramètres";
     }
 
@@ -82,6 +88,18 @@ public partial class SettingsViewModel : ViewModelBase
 
     public bool TelegramHasError => !string.IsNullOrEmpty(TelegramError);
 
+    // Assistant IA (analyse video) : cle DPAPI, modele et demonstration par utilisateur
+    [ObservableProperty] private bool _aiConfigured;
+    [ObservableProperty] private string _aiStatusText = "Non configurée";
+    [ObservableProperty] private string _aiModel = AiSettingKeys.DefaultModel;
+    [ObservableProperty] private string _aiFrameIntervalText = "4";
+    [ObservableProperty] private bool _aiDemoMode;
+    [ObservableProperty] private string _aiMessage = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(AiHasError))] private string _aiError = "";
+    [ObservableProperty] private bool _aiBusy;
+
+    public bool AiHasError => !string.IsNullOrEmpty(AiError);
+
     [ObservableProperty] private string _errorText = "";
     [ObservableProperty] private string _statusText = "";
 
@@ -105,6 +123,7 @@ public partial class SettingsViewModel : ViewModelBase
         ErrorText = "";
         StatusText = "";
         await LoadTelegramStatusAsync();
+        await LoadAiSettingsAsync();
     }
 
     // Statut du bot Telegram : jeton present ou non, sans jamais afficher le jeton
@@ -197,6 +216,147 @@ public partial class SettingsViewModel : ViewModelBase
             TelegramError = TelegramRedaction.Redact(ex.Message);
         }
         finally { TelegramBusy = false; }
+    }
+
+    // ===== Assistant IA =====
+
+    private Guid CurrentUserId => _session.CurrentUser?.Id ?? Guid.Empty;
+
+    private async Task LoadAiSettingsAsync()
+    {
+        try
+        {
+            AiConfigured = await _secrets.ContainsAsync(SecretKeys.AiApiKey);
+            AiStatusText = AiConfigured ? "Configurée" : "Non configurée";
+            if (CurrentUserId == Guid.Empty) return;
+
+            var model = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.Model);
+            AiModel = string.IsNullOrWhiteSpace(model) ? AiSettingKeys.DefaultModel : model;
+            var interval = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.FrameIntervalSec);
+            AiFrameIntervalText = string.IsNullOrWhiteSpace(interval) ? "4" : interval;
+            _loadingAi = true;
+            AiDemoMode = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.DemoMode) == "true";
+            _loadingAi = false;
+        }
+        catch (Exception ex)
+        {
+            AiError = await RedactAiAsync(ex.Message);
+        }
+    }
+
+    // La cle saisie dans le PasswordBox est stockee chiffree, jamais reaffichee
+    public async Task SaveAiKeyAsync(string apiKey)
+    {
+        AiError = "";
+        AiMessage = "";
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            AiError = "Saisissez la clé API du service d'IA.";
+            return;
+        }
+        try
+        {
+            AiBusy = true;
+            await _secrets.SetAsync(SecretKeys.AiApiKey, apiKey.Trim());
+            await LoadAiSettingsAsync();
+            AiMessage = "Clé enregistrée. Testez la connexion pour la vérifier.";
+        }
+        catch (Exception ex) { AiError = await RedactAiAsync(ex.Message); }
+        finally { AiBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task SaveAiSettingsAsync()
+    {
+        AiError = "";
+        AiMessage = "";
+        if (CurrentUserId == Guid.Empty)
+        {
+            AiError = "Aucun utilisateur connecté.";
+            return;
+        }
+        if (!TryParseInterval(AiFrameIntervalText, out var interval))
+        {
+            AiError = "Intervalle d'images invalide : saisissez un nombre de secondes entre 1 et 60.";
+            return;
+        }
+        try
+        {
+            AiBusy = true;
+            var model = string.IsNullOrWhiteSpace(AiModel) ? AiSettingKeys.DefaultModel : AiModel.Trim();
+            AiModel = model;
+            await _appSettings.SetAsync(CurrentUserId, AiSettingKeys.Model, model);
+            await _appSettings.SetAsync(CurrentUserId, AiSettingKeys.FrameIntervalSec,
+                interval.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            AiMessage = "Réglages IA enregistrés.";
+        }
+        catch (Exception ex) { AiError = await RedactAiAsync(ex.Message); }
+        finally { AiBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task TestAiAsync()
+    {
+        AiError = "";
+        AiMessage = "";
+        try
+        {
+            AiBusy = true;
+            if (!await _secrets.ContainsAsync(SecretKeys.AiApiKey))
+            {
+                AiError = "Aucune clé API enregistrée. Renseignez la clé avant de tester.";
+                return;
+            }
+            var model = string.IsNullOrWhiteSpace(AiModel) ? AiSettingKeys.DefaultModel : AiModel.Trim();
+            var response = await _ai.TestAsync(model);
+            AiMessage = $"Connexion réussie : {response}";
+        }
+        catch (Exception ex) { AiError = await RedactAiAsync(ex.Message); }
+        finally { AiBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task RemoveAiKeyAsync()
+    {
+        if (!_dialogs.Confirm("Supprimer la clé API du service d'IA ?")) return;
+        AiError = "";
+        AiMessage = "";
+        try
+        {
+            AiBusy = true;
+            await _secrets.RemoveAsync(SecretKeys.AiApiKey);
+            await LoadAiSettingsAsync();
+            AiMessage = "Clé supprimée.";
+        }
+        catch (Exception ex) { AiError = await RedactAiAsync(ex.Message); }
+        finally { AiBusy = false; }
+    }
+
+    partial void OnAiDemoModeChanged(bool value)
+    {
+        if (_loadingAi || CurrentUserId == Guid.Empty) return;
+        _ = _appSettings.SetAsync(CurrentUserId, AiSettingKeys.DemoMode, value ? "true" : "false");
+    }
+
+    private static bool TryParseInterval(string text, out double value)
+    {
+        var ok = double.TryParse(text, System.Globalization.NumberStyles.Any,
+            System.Globalization.CultureInfo.InvariantCulture, out value)
+            || double.TryParse(text, System.Globalization.NumberStyles.Any,
+                Labels.Culture, out value);
+        return ok && value >= 1 && value <= 60;
+    }
+
+    // Defense en profondeur : la cle ne doit jamais apparaitre dans un message
+    private async Task<string> RedactAiAsync(string message)
+    {
+        try
+        {
+            var key = await _secrets.GetAsync(SecretKeys.AiApiKey);
+            return string.IsNullOrEmpty(key) ? message : message.Replace(key, "***", StringComparison.Ordinal);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { return message; }
     }
 
     private void CopyConfigToProperties()

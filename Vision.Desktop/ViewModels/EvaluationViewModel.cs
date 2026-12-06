@@ -33,6 +33,11 @@ public class AttributeGroup
     public IReadOnlyList<AttributeInput> Items { get; }
 }
 
+// Valeurs proposees a l'ouverture du dialogue (analyse IA video) :
+// rien n'est enregistre tant que le staff n'a pas clique sur Enregistrer.
+public sealed record EvaluationPreset(Guid PlayerId, EvaluationContext Context,
+    IReadOnlyDictionary<AttributeKey, int> Values, string? Comment);
+
 public partial class EvaluationViewModel : ViewModelBase
 {
     private readonly IEvaluationService _evaluations;
@@ -73,7 +78,14 @@ public partial class EvaluationViewModel : ViewModelBase
 
     public override async Task InitializeAsync(object? parameter)
     {
-        if (parameter is not Guid id) return;
+        var preset = parameter as EvaluationPreset;
+        var id = parameter switch
+        {
+            Guid playerId => playerId,
+            EvaluationPreset p => p.PlayerId,
+            _ => Guid.Empty
+        };
+        if (id == Guid.Empty) return;
         _playerId = id;
         var player = await _players.GetByIdAsync(id);
         if (player == null) return;
@@ -88,6 +100,15 @@ public partial class EvaluationViewModel : ViewModelBase
         var last = history.OrderByDescending(e => e.Date).FirstOrDefault();
         var defaults = last?.Scores.ToDictionary(s => s.Attribute, s => s.Value)
                        ?? new Dictionary<AttributeKey, int>();
+
+        // Pre-remplissage IA (valide manuellement par le staff avant enregistrement)
+        if (preset != null)
+        {
+            Context = preset.Context;
+            if (!string.IsNullOrWhiteSpace(preset.Comment)) Comment = preset.Comment;
+            foreach (var (key, value) in preset.Values)
+                defaults[key] = Math.Clamp(value, 0, 100);
+        }
 
         var all = new List<(string Group, AttributeKey Key)>
         {

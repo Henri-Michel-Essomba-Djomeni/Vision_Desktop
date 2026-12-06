@@ -15,6 +15,9 @@ public interface IFfmpegService
     Task<double?> GetDurationAsync(string filePath, CancellationToken cancellationToken = default);
     Task CreateThumbnailAsync(string inputPath, string outputPath, double atSeconds,
         CancellationToken cancellationToken = default);
+    // Image JPEG redimensionnee (largeur max 1024) destinee au modele IA
+    Task ExtractFrameAsync(string inputPath, string outputPath, double atSeconds,
+        CancellationToken cancellationToken = default);
     Task CutAsync(string inputPath, string outputPath, double startSec, double endSec,
         IProgress<double>? progress = null, CancellationToken cancellationToken = default);
     Task ConvertToMp4Async(string inputPath, string outputPath,

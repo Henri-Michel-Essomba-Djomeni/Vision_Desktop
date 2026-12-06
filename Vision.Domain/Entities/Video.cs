@@ -23,6 +23,7 @@ public class VideoClip
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public List<VideoMarker> Markers { get; set; } = new();
+    public List<VideoAnalysis> Analyses { get; set; } = new();
 }
 
 // Repere pose sur un clip (dribble, passe, tir...) avec note libre possible
@@ -37,4 +38,22 @@ public class VideoMarker
     public Guid CreatedById { get; set; }
     public User? CreatedBy { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+// Analyse IA qualitative d'un clip (images extraites + reponse JSON brute)
+public class VideoAnalysis
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid ClipId { get; set; }
+    public VideoClip? Clip { get; set; }
+    public DateTime GeneratedAt { get; set; } = DateTime.UtcNow;
+    public string Model { get; set; } = "";
+    public VideoAnalysisStatus Status { get; set; } = VideoAnalysisStatus.Pending;
+    public string Summary { get; set; } = "";
+    public string RawJson { get; set; } = "";
+    public int FramesCount { get; set; }
+    public bool IsDemo { get; set; }
+    public string? ErrorMessage { get; set; }
+    public Guid CreatedById { get; set; }
+    public User? CreatedBy { get; set; }
 }

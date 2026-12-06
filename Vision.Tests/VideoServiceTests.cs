@@ -315,6 +315,9 @@ public sealed class VideoServiceTests
         public async Task CreateThumbnailAsync(string inputPath, string outputPath, double atSeconds,
             CancellationToken cancellationToken = default) =>
             await File.WriteAllBytesAsync(outputPath, [0xFF, 0xD8], cancellationToken);
+        public async Task ExtractFrameAsync(string inputPath, string outputPath, double atSeconds,
+            CancellationToken cancellationToken = default) =>
+            await File.WriteAllBytesAsync(outputPath, [0xFF, 0xD8, 0xFF], cancellationToken);
         public async Task CutAsync(string inputPath, string outputPath, double startSec, double endSec,
             IProgress<double>? progress = null, CancellationToken cancellationToken = default)
         {

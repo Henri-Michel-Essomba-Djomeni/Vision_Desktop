@@ -776,6 +776,55 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.VideoAnalysis", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ClipId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("FramesCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("GeneratedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsDemo")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RawJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClipId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.ToTable("VideoAnalyses");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.VideoClip", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1092,6 +1141,25 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.Navigation("Player");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.VideoAnalysis", b =>
+                {
+                    b.HasOne("Vision.Domain.Entities.VideoClip", "Clip")
+                        .WithMany("Analyses")
+                        .HasForeignKey("ClipId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Vision.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Clip");
+
+                    b.Navigation("CreatedBy");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.VideoClip", b =>
                 {
                     b.HasOne("Vision.Domain.Entities.VideoClip", "ParentClip")
@@ -1175,6 +1243,8 @@ namespace Vision.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Vision.Domain.Entities.VideoClip", b =>
                 {
+                    b.Navigation("Analyses");
+
                     b.Navigation("Markers");
                 });
 #pragma warning restore 612, 618

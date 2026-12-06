@@ -16,4 +16,13 @@ public partial class SettingsView : UserControl
         await vm.SaveTelegramTokenAsync(token);
         TokenPasswordBox.Clear();
     }
+
+    // Meme principe pour la cle API IA : jamais affichee apres la saisie
+    private async void OnSaveAiKeyClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel vm) return;
+        var key = AiKeyPasswordBox.Password;
+        await vm.SaveAiKeyAsync(key);
+        AiKeyPasswordBox.Clear();
+    }
 }

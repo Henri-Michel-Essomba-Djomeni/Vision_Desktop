@@ -93,6 +93,7 @@ public partial class App : System.Windows.Application
                     services.AddTransient<VideosViewModel>();
                     services.AddTransient<VideoPlayerViewModel>();
                     services.AddTransient<VideoImportDialogViewModel>();
+                    services.AddTransient<AiPrivacyDialogViewModel>();
                     services.AddTransient<SettingsViewModel>();
                     services.AddTransient<PlaceholderViewModel>();
                     services.AddSingleton<MainWindow>();

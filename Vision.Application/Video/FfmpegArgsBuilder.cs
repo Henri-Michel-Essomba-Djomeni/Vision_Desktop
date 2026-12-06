@@ -30,6 +30,15 @@ public static class FfmpegArgsBuilder
     public static string BuildInfoArgs(string inputPath) =>
         $"-hide_banner -i {Quote(inputPath)}";
 
+    // Image JPEG pour l'IA : instant donne, largeur max 1024, qualite environ 80
+    public static string BuildExtractFrameArgs(string inputPath, string outputPath,
+        double atSeconds, int maxWidth = 1024)
+    {
+        var width = Math.Max(16, maxWidth);
+        return $"-y -ss {Fmt(atSeconds)} -i {Quote(inputPath)} -frames:v 1 " +
+               $"-vf scale='min({width},iw)':-2 -q:v 5 {Quote(outputPath)}";
+    }
+
     public static string Quote(string path) =>
         "\"" + path.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
 

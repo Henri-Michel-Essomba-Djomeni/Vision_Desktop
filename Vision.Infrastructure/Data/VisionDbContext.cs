@@ -30,6 +30,7 @@ public class VisionDbContext : DbContext
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<VideoClip> VideoClips => Set<VideoClip>();
     public DbSet<VideoMarker> VideoMarkers => Set<VideoMarker>();
+    public DbSet<VideoAnalysis> VideoAnalyses => Set<VideoAnalysis>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -54,6 +55,7 @@ public class VisionDbContext : DbContext
         b.Properties<NotificationDeliveryStatus>().HaveConversion<string>();
         b.Properties<VideoSource>().HaveConversion<string>();
         b.Properties<VideoMarkerType>().HaveConversion<string>();
+        b.Properties<VideoAnalysisStatus>().HaveConversion<string>();
     }
 
     protected override void OnModelCreating(ModelBuilder m)
@@ -140,5 +142,12 @@ public class VisionDbContext : DbContext
         m.Entity<VideoClip>().HasIndex(c => c.PlayerId);
         m.Entity<VideoClip>().HasIndex(c => c.RecordedAt);
         m.Entity<VideoMarker>().HasIndex(x => new { x.ClipId, x.TimeSec });
+
+        // Analyses IA : supprimer un clip supprime ses analyses (cascade)
+        m.Entity<VideoAnalysis>().HasOne(a => a.Clip).WithMany(c => c.Analyses)
+            .HasForeignKey(a => a.ClipId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<VideoAnalysis>().HasOne(a => a.CreatedBy).WithMany()
+            .HasForeignKey(a => a.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<VideoAnalysis>().HasIndex(a => a.ClipId);
     }
 }

@@ -47,6 +47,11 @@ public static class DependencyInjection
         // Module video (ffmpeg resolu au premier usage)
         services.AddSingleton<IFfmpegService, FfmpegService>();
         services.AddSingleton<IVideoService, VideoService>();
+
+        // Analyse IA des videos (client reel + client de demonstration)
+        services.AddSingleton<IAiClient, AnthropicClient>();
+        services.AddSingleton<DemoAiClient>();
+        services.AddSingleton<IVideoAnalysisService, VideoAnalysisService>();
         return services;
     }
 }

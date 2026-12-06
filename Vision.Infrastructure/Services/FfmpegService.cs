@@ -74,6 +74,16 @@ public sealed class FfmpegService : IFfmpegService
             throw new FfmpegException("La création de la miniature a échoué : " + Tail(result.Stderr));
     }
 
+    public async Task ExtractFrameAsync(string inputPath, string outputPath, double atSeconds,
+        CancellationToken cancellationToken = default)
+    {
+        var ffmpeg = await RequireAsync(cancellationToken);
+        var result = await RunAsync(ffmpeg,
+            FfmpegArgsBuilder.BuildExtractFrameArgs(inputPath, outputPath, atSeconds), cancellationToken);
+        if (result.ExitCode != 0)
+            throw new FfmpegException("L'extraction d'image a échoué : " + Tail(result.Stderr));
+    }
+
     public async Task CutAsync(string inputPath, string outputPath, double startSec, double endSec,
         IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {

@@ -157,6 +157,49 @@
                             <TextBlock Text="{Binding TelegramError}" Foreground="{StaticResource Brush.Danger}"
                                        TextWrapping="Wrap" Margin="0,8,0,0"
                                        Visibility="{Binding TelegramHasError, Converter={StaticResource BoolToVis}}"/>
+
+                            <!-- Assistant IA : analyse video qualitative -->
+                            <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,16,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Assistant IA" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="Des images extraites des vidéos sont envoyées au modèle choisi. La clé est chiffrée par Windows et jamais réaffichée."
+                                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                        <TextBlock Text="Statut : " Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding AiStatusText}" FontWeight="SemiBold"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="Clé API" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                    <PasswordBox x:Name="AiKeyPasswordBox" Margin="0,0,0,12"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Button Style="{StaticResource PrimaryButton}" Content="Enregistrer la clé"
+                                                Click="OnSaveAiKeyClick"/>
+                                        <Button Style="{StaticResource GhostButton}" Content="Tester la connexion" Margin="10,0,0,0"
+                                                Command="{Binding TestAiCommand}"/>
+                                        <Button Style="{StaticResource GhostButton}" Content="Supprimer" Margin="10,0,0,0"
+                                                Command="{Binding RemoveAiKeyCommand}"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="Nom du modèle" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Text="{Binding AiModel, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12"/>
+                                    <TextBlock Text="Intervalle d'images (secondes)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                    <TextBox Style="{StaticResource TextInput}" Width="120" HorizontalAlignment="Left"
+                                             Text="{Binding AiFrameIntervalText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12"/>
+
+                                    <CheckBox Content="Mode démonstration (sans clé, contenu fictif)"
+                                              IsChecked="{Binding AiDemoMode, Mode=TwoWay}" Margin="0,0,0,12"/>
+
+                                    <Button Style="{StaticResource GhostButton}" Content="Enregistrer les réglages IA"
+                                            Command="{Binding SaveAiSettingsCommand}" HorizontalAlignment="Left"/>
+
+                                    <TextBlock Text="{Binding AiMessage}" Foreground="{StaticResource Brush.Success}"
+                                               TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                    <TextBlock Text="{Binding AiError}" Foreground="{StaticResource Brush.Danger}"
+                                               TextWrapping="Wrap" Margin="0,8,0,0"
+                                               Visibility="{Binding AiHasError, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
                 </TabItem>
