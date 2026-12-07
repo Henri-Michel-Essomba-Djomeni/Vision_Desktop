@@ -4,7 +4,9 @@ namespace Vision.Application.Abstractions;
 public static class SecretKeys
 {
     public const string TelegramBotToken = "telegram.botToken";
-    public const string AiApiKey = "ai.apiKey";
+    public const string AiApiKey = "ai.apiKey"; // ancienne cle, migree vers Anthropic au demarrage
+    public const string AnthropicApiKey = "ai.anthropic.apiKey";
+    public const string GeminiApiKey = "ai.gemini.apiKey";
     public const string YouTubeApiKey = "youtube.apiKey";
 }
 

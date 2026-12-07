@@ -13,6 +13,7 @@ using Vision.Desktop.Services;
 using Vision.Desktop.ViewModels;
 using Vision.Infrastructure;
 using Vision.Infrastructure.Data;
+using Vision.Infrastructure.Services;
 
 namespace Vision.Desktop;
 
@@ -109,6 +110,13 @@ public partial class App : System.Windows.Application
                 await SeedData.EnsureSeedAsync(db);
                 await SeedData.EnsureRolesAsync(db);
             }
+
+            // Migration silencieuse : ancienne cle IA unique vers la cle Anthropic
+            try
+            {
+                await AiKeyMigrator.MigrateAsync(_host.Services.GetRequiredService<ISecretStore>());
+            }
+            catch { /* le demarrage reste prioritaire */ }
 
             _host.Services.GetRequiredService<MainWindow>().Show();
         }

@@ -12,6 +12,6 @@ public interface IVideoAnalysisService
         CancellationToken cancellationToken = default);
     Task DeleteAnalysisAsync(Guid analysisId, CancellationToken cancellationToken = default);
 
-    // Acceptation de l'avis de confidentialite pour l'utilisateur courant
-    Task AcceptPrivacyAsync(CancellationToken cancellationToken = default);
+    // Acceptation de l'avis de confidentialite pour ce fournisseur
+    Task AcceptPrivacyAsync(AiProvider provider, CancellationToken cancellationToken = default);
 }

@@ -59,6 +59,7 @@ public sealed class VideoAnalysisServiceTests
     public async Task Analyze_RefusedWithoutKeyNorDemo()
     {
         await using var fixture = await Fixture.CreateAsync();
+        fixture.PrimaryConfigured = false;
         var clipId = await fixture.SeedClipAsync(consent: true, consentNote: null);
 
         var act = async () => await fixture.Service().AnalyzeAsync(clipId);
@@ -88,6 +89,7 @@ public sealed class VideoAnalysisServiceTests
         var info = await fixture.Service().AnalyzeAsync(clipId);
 
         info.Status.Should().Be(VideoAnalysisStatus.Done);
+        info.Model.Should().StartWith("anthropic:");
         info.IsDemo.Should().BeFalse();
         info.FramesCount.Should().BeGreaterThan(0);
         info.Summary.Should().Be("Résumé IA de test");
@@ -123,6 +125,34 @@ public sealed class VideoAnalysisServiceTests
         info.ErrorMessage.Should().Contain("boom");
         fixture.LeftOverTempDirs().Should().BeEmpty();
         (await fixture.AnalysisCountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Analyze_FallbackUsedOnce_WhenPrimaryFailsRetryable()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        fixture.Secrets.SetKey("sk-test");
+        var clipId = await fixture.SeedClipAsync(consent: true, consentNote: null);
+
+        var info = await fixture.Service(ai: new FailingAiClient(), fallback: new FakeAiClient())
+            .AnalyzeAsync(clipId);
+
+        info.Status.Should().Be(VideoAnalysisStatus.Done);
+        info.Model.Should().StartWith("gemini:");
+        fixture.LeftOverTempDirs().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Analyze_NoFallback_WhenFactoryProvidesNone()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        fixture.Secrets.SetKey("sk-test");
+        var clipId = await fixture.SeedClipAsync(consent: true, consentNote: null);
+
+        var info = await fixture.Service(ai: new FailingAiClient()).AnalyzeAsync(clipId);
+
+        info.Status.Should().Be(VideoAnalysisStatus.Failed);
+        info.Model.Should().StartWith("anthropic:");
     }
 
     [Fact]
@@ -183,12 +213,16 @@ public sealed class VideoAnalysisServiceTests
             return fixture;
         }
 
-        public VideoAnalysisService Service(UserRole role = UserRole.Admin, Guid? userId = null, IAiClient? ai = null)
+        public bool PrimaryConfigured { get; set; } = true;
+
+        public VideoAnalysisService Service(UserRole role = UserRole.Admin, Guid? userId = null, IAiClient? ai = null,
+            IAiClient? fallback = null)
         {
             var id = userId ?? AdminUserId;
             var user = new User { Id = id, Username = "test", DisplayName = "Test", Role = role, IsActive = true };
+            var factory = new FakeAiFactory(Settings, id, ai ?? new FakeAiClient(), PrimaryConfigured, fallback);
             return new VideoAnalysisService(_factory, new FakeCurrentUser(user),
-                new FakeFfmpegService(), ai ?? new FakeAiClient(), new DemoAiClient(),
+                new FakeFfmpegService(), factory, new DemoAiClient(),
                 Settings, Secrets, new FakeAudit(), TempRoot);
         }
 
@@ -269,9 +303,53 @@ public sealed class VideoAnalysisServiceTests
     private sealed class FailingAiClient : IAiClient
     {
         public Task<string> SendAsync(AiRequest request, CancellationToken cancellationToken = default) =>
-            throw new AiApiException("boom reseau");
+            throw new AiApiException("boom reseau", retryable: true);
         public Task<string> TestAsync(string model, CancellationToken cancellationToken = default) =>
             Task.FromResult("OK");
+    }
+
+    // Factory factice : selection explicite, confidentialite lue dans les reglages du test
+    private sealed class FakeAiFactory : IAiClientFactory
+    {
+        private readonly FakeAppSettings _settings;
+        private readonly Guid _userId;
+        private readonly IAiClient _primary;
+        private readonly bool _configured;
+        private readonly IAiClient? _fallback;
+
+        public FakeAiFactory(FakeAppSettings settings, Guid userId, IAiClient primary, bool configured = true,
+            IAiClient? fallback = null)
+        {
+            _settings = settings;
+            _userId = userId;
+            _primary = primary;
+            _configured = configured;
+            _fallback = fallback;
+        }
+
+        public IAiClient GetClient(AiProvider provider) =>
+            provider == AiProvider.Gemini && _fallback != null ? _fallback : _primary;
+
+        public string SecretKeyFor(AiProvider provider) => provider == AiProvider.Gemini
+            ? SecretKeys.GeminiApiKey
+            : SecretKeys.AnthropicApiKey;
+
+        public Task<bool> IsConfiguredAsync(AiProvider provider, CancellationToken cancellationToken = default) =>
+            Task.FromResult(provider == AiProvider.Gemini ? _fallback != null : _configured);
+
+        public async Task<bool> PrivacyAcceptedAsync(AiProvider provider, CancellationToken cancellationToken = default)
+        {
+            if (await _settings.GetAsync(_userId, AiSettingKeys.PrivacyKey(provider), cancellationToken) == "true")
+                return true;
+            return provider == AiProvider.Anthropic &&
+                   await _settings.GetAsync(_userId, AiSettingKeys.PrivacyAccepted, cancellationToken) == "true";
+        }
+
+        public Task<AiProviderSelection?> ResolveAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(_configured
+                ? new AiProviderSelection(AiProvider.Anthropic, _primary,
+                    _fallback != null ? AiProvider.Gemini : null, _fallback)
+                : null);
     }
 
     private sealed class FakeFfmpegService : IFfmpegService

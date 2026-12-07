@@ -21,7 +21,7 @@ public sealed class VideoAnalysisService : IVideoAnalysisService
     private readonly IDbContextFactory<VisionDbContext> _factory;
     private readonly ICurrentUserContext _user;
     private readonly IFfmpegService _ffmpeg;
-    private readonly IAiClient _ai;
+    private readonly IAiClientFactory _aiFactory;
     private readonly DemoAiClient _demoAi;
     private readonly IAppSettingService _appSettings;
     private readonly ISecretStore _secrets;
@@ -29,13 +29,13 @@ public sealed class VideoAnalysisService : IVideoAnalysisService
     private readonly string _tempRoot;
 
     public VideoAnalysisService(IDbContextFactory<VisionDbContext> factory, ICurrentUserContext user,
-        IFfmpegService ffmpeg, IAiClient ai, DemoAiClient demoAi, IAppSettingService appSettings,
+        IFfmpegService ffmpeg, IAiClientFactory aiFactory, DemoAiClient demoAi, IAppSettingService appSettings,
         ISecretStore secrets, IAuditLogService audit, string? tempRoot = null)
     {
         _factory = factory;
         _user = user;
         _ffmpeg = ffmpeg;
-        _ai = ai;
+        _aiFactory = aiFactory;
         _demoAi = demoAi;
         _appSettings = appSettings;
         _secrets = secrets;
@@ -62,18 +62,27 @@ public sealed class VideoAnalysisService : IVideoAnalysisService
             throw new InvalidOperationException(
                 "Joueur mineur sans note de consentement enregistrée : l'analyse IA est refusée.");
 
-        if (await _appSettings.GetAsync(_user.UserId, AiSettingKeys.PrivacyAccepted, cancellationToken) != "true")
-            throw new InvalidOperationException(
-                "Avis de confidentialité non accepté : l'envoi d'images à un service d'IA tiers requiert votre accord.");
-
         var demo = await _appSettings.GetAsync(_user.UserId, AiSettingKeys.DemoMode, cancellationToken) == "true";
-        if (!demo && !await _secrets.ContainsAsync(SecretKeys.AiApiKey, cancellationToken))
-            throw new InvalidOperationException(
-                "Assistant IA non configuré : renseignez la clé API dans Paramètres > Intégrations, " +
-                "ou activez le mode démonstration.");
 
-        var model = await _appSettings.GetAsync(_user.UserId, AiSettingKeys.Model, cancellationToken);
-        if (string.IsNullOrWhiteSpace(model)) model = AiSettingKeys.DefaultModel;
+        AiProviderSelection? selection = null;
+        if (!demo)
+        {
+            selection = await _aiFactory.ResolveAsync(cancellationToken);
+            if (selection == null)
+                throw new InvalidOperationException(
+                    "Assistant IA non configuré : renseignez la clé API dans Paramètres > Intégrations, " +
+                    "ou activez le mode démonstration.");
+
+            if (!await _aiFactory.PrivacyAcceptedAsync(selection.Provider, cancellationToken))
+                throw new InvalidOperationException(
+                    "Avis de confidentialité non accepté : l'envoi d'images à un service d'IA tiers requiert votre accord.");
+        }
+
+        var activeProvider = selection?.Provider ?? AiProvider.Anthropic;
+        var model = await GetModelAsync(activeProvider, cancellationToken);
+        var fallbackModel = selection?.FallbackProvider != null
+            ? await GetModelAsync(selection.FallbackProvider.Value, cancellationToken)
+            : model;
 
         var interval = AiSettingKeys.DefaultFrameIntervalSec;
         var intervalRaw = await _appSettings.GetAsync(_user.UserId, AiSettingKeys.FrameIntervalSec, cancellationToken);
@@ -84,7 +93,9 @@ public sealed class VideoAnalysisService : IVideoAnalysisService
         {
             ClipId = clip.Id,
             GeneratedAt = DateTime.UtcNow,
-            Model = demo ? model + " (démo)" : model,
+            Model = demo
+                ? $"demo:{model}"
+                : $"{ProviderLabel(activeProvider)}:{model}",
             Status = VideoAnalysisStatus.Pending,
             Summary = "",
             RawJson = "",
@@ -122,8 +133,28 @@ public sealed class VideoAnalysisService : IVideoAnalysisService
                 player.Age(DateTime.Today),
                 markers.Select(m => new VideoMarkerInfo(m.Id, m.ClipId, m.TimeSec, m.Type, m.Note)).ToList());
             var (system, userText) = VideoAnalysisPromptBuilder.Build(context);
-            var raw = await (demo ? _demoAi : _ai).SendAsync(
-                new AiRequest(model, system, userText, frames, MaxTokens: 2000), cancellationToken);
+            string raw;
+            if (demo)
+            {
+                raw = await _demoAi.SendAsync(
+                    new AiRequest(model, system, userText, frames, MaxTokens: 2000), cancellationToken);
+            }
+            else
+            {
+                try
+                {
+                    raw = await selection!.Client.SendAsync(
+                        new AiRequest(model, system, userText, frames, MaxTokens: 2000), cancellationToken);
+                }
+                catch (AiApiException ex) when (ex.Retryable && selection.FallbackClient != null)
+                {
+                    // Bascule unique vers l'autre fournisseur (reglage active)
+                    steps?.Report("Nouvelle tentative avec l'autre fournisseur…");
+                    raw = await selection.FallbackClient.SendAsync(
+                        new AiRequest(fallbackModel, system, userText, frames, MaxTokens: 2000), cancellationToken);
+                    analysis.Model = $"{ProviderLabel(selection.FallbackProvider!.Value)}:{fallbackModel}";
+                }
+            }
 
             steps?.Report("Lecture de l'analyse…");
             var result = VideoAnalysisParser.Parse(raw);
@@ -185,11 +216,25 @@ public sealed class VideoAnalysisService : IVideoAnalysisService
         await _audit.LogAsync(_user.UserId, "DeleteVideoAnalysis", "VideoAnalysis", analysisId.ToString());
     }
 
-    public async Task AcceptPrivacyAsync(CancellationToken cancellationToken = default)
+    public async Task AcceptPrivacyAsync(AiProvider provider, CancellationToken cancellationToken = default)
     {
         AccessGuard.EnsureAuthenticated(_user);
-        await _appSettings.SetAsync(_user.UserId, AiSettingKeys.PrivacyAccepted, "true", cancellationToken);
+        await _appSettings.SetAsync(_user.UserId, AiSettingKeys.PrivacyKey(provider), "true", cancellationToken);
     }
+
+    private async Task<string> GetModelAsync(AiProvider provider, CancellationToken cancellationToken)
+    {
+        var configured = await _appSettings.GetAsync(_user.UserId, AiSettingKeys.ModelKey(provider), cancellationToken);
+        if (!string.IsNullOrWhiteSpace(configured)) return configured.Trim();
+        if (provider == AiProvider.Anthropic)
+        {
+            var legacy = await _appSettings.GetAsync(_user.UserId, AiSettingKeys.Model, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(legacy)) return legacy.Trim();
+        }
+        return AiSettingKeys.DefaultModelFor(provider);
+    }
+
+    private static string ProviderLabel(AiProvider provider) => provider.ToString().ToLowerInvariant();
 
     private static VideoAnalysisInfo ToInfo(VideoAnalysis analysis)
     {
@@ -212,9 +257,15 @@ public sealed class VideoAnalysisService : IVideoAnalysisService
             : "L'analyse IA a échoué. Vérifiez la configuration (Paramètres > Intégrations) puis réessayez.";
         try
         {
-            var key = await _secrets.GetAsync(SecretKeys.AiApiKey, cancellationToken);
-            if (!string.IsNullOrEmpty(key))
-                message = message.Replace(key, "***", StringComparison.Ordinal);
+            foreach (var secretKey in new[]
+                     {
+                         SecretKeys.AnthropicApiKey, SecretKeys.GeminiApiKey, SecretKeys.AiApiKey
+                     })
+            {
+                var key = await _secrets.GetAsync(secretKey, cancellationToken);
+                if (!string.IsNullOrEmpty(key))
+                    message = message.Replace(key, "***", StringComparison.Ordinal);
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch { /* secrets illisibles : le message reste propre par construction */ }

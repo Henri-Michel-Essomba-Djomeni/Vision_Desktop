@@ -1,4 +1,9 @@
+using Vision.Application.Abstractions;
+
 namespace Vision.Application.Models;
+
+// Fournisseur IA actif (Anthropic par defaut, Gemini en alternative)
+public enum AiProvider { Anthropic, Gemini }
 
 // Image extraite d'une video, envoyee en base64 au service d'IA
 public sealed record AiImageFrame(byte[] JpegBytes, double TimeSec);
@@ -64,10 +69,47 @@ public sealed class VideoAnalysisParseException : Exception
 // Cles des reglages IA par utilisateur (AppSetting) et valeurs par defaut
 public static class AiSettingKeys
 {
+    public const string Provider = "Ai.Provider";
+    public const string AnthropicModel = "Ai.Anthropic.Model";
+    public const string GeminiModel = "Ai.Gemini.Model";
+    public const string FallbackEnabled = "Ai.FallbackEnabled";
+
+    // Anciennes cles (migration douce : encore lues en repli)
     public const string Model = "Ai.Model";
     public const string DefaultModel = "claude-sonnet-5-5";
+    public const string DefaultGeminiModel = "gemini-2.5-flash";
     public const string PrivacyAccepted = "Ai.PrivacyAccepted";
     public const string DemoMode = "Ai.DemoMode";
     public const string FrameIntervalSec = "Ai.FrameIntervalSec";
     public const double DefaultFrameIntervalSec = 4.0;
+
+    // Avis de confidentialite memorise par fournisseur
+    public static string PrivacyKey(AiProvider provider) => $"Ai.PrivacyAccepted.{provider}";
+
+    public static string ModelKey(AiProvider provider) => provider switch
+    {
+        AiProvider.Gemini => GeminiModel,
+        _ => AnthropicModel
+    };
+
+    public static string DefaultModelFor(AiProvider provider) => provider switch
+    {
+        AiProvider.Gemini => DefaultGeminiModel,
+        _ => DefaultModel
+    };
+
+    // Nom affiche du fournisseur (dialogue de confidentialite)
+    public static string ProviderDisplayName(AiProvider provider) => provider switch
+    {
+        AiProvider.Gemini => "Google Gemini",
+        _ => "Anthropic"
+    };
 }
+
+// Selection resolue par la factory : client actif et repli eventuel
+public sealed record AiProviderSelection(
+    AiProvider Provider,
+    IAiClient Client,
+    AiProvider? FallbackProvider,
+    IAiClient? FallbackClient);
+

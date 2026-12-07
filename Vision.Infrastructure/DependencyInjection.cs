@@ -48,8 +48,10 @@ public static class DependencyInjection
         services.AddSingleton<IFfmpegService, FfmpegService>();
         services.AddSingleton<IVideoService, VideoService>();
 
-        // Analyse IA des videos (client reel + client de demonstration)
-        services.AddSingleton<IAiClient, AnthropicClient>();
+        // Analyse IA des videos (deux fournisseurs + factory de choix/bascule)
+        services.AddSingleton<AnthropicClient>();
+        services.AddSingleton<GeminiClient>();
+        services.AddSingleton<IAiClientFactory, AiClientFactory>();
         services.AddSingleton<DemoAiClient>();
         services.AddSingleton<IVideoAnalysisService, VideoAnalysisService>();
         return services;

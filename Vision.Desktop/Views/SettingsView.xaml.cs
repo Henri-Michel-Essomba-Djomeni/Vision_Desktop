@@ -17,12 +17,20 @@ public partial class SettingsView : UserControl
         TokenPasswordBox.Clear();
     }
 
-    // Meme principe pour la cle API IA : jamais affichee apres la saisie
-    private async void OnSaveAiKeyClick(object sender, RoutedEventArgs e)
+    // Meme principe pour les cles API IA : jamais affichees apres la saisie
+    private async void OnSaveAnthropicKeyClick(object sender, RoutedEventArgs e)
     {
         if (DataContext is not SettingsViewModel vm) return;
-        var key = AiKeyPasswordBox.Password;
-        await vm.SaveAiKeyAsync(key);
-        AiKeyPasswordBox.Clear();
+        var key = AnthropicKeyPasswordBox.Password;
+        await vm.SaveAnthropicKeyAsync(key);
+        AnthropicKeyPasswordBox.Clear();
+    }
+
+    private async void OnSaveGeminiKeyClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel vm) return;
+        var key = GeminiKeyPasswordBox.Password;
+        await vm.SaveGeminiKeyAsync(key);
+        GeminiKeyPasswordBox.Clear();
     }
 }

@@ -33,14 +33,14 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly ISecretStore _secrets;
     private readonly ITelegramBotClient _telegram;
     private readonly IAppSettingService _appSettings;
-    private readonly IAiClient _ai;
+    private readonly IAiClientFactory _aiFactory;
     private ScoringConfig _config = new();
     private bool _loading = true;
     private bool _loadingAi;
 
     public SettingsViewModel(ISettingsService settings, IAuthService auth, ISessionService session,
         IDialogService dialogs, ISecretStore secrets, ITelegramBotClient telegram,
-        IAppSettingService appSettings, IAiClient ai)
+        IAppSettingService appSettings, IAiClientFactory aiFactory)
     {
         _settings = settings;
         _auth = auth;
@@ -49,7 +49,7 @@ public partial class SettingsViewModel : ViewModelBase
         _secrets = secrets;
         _telegram = telegram;
         _appSettings = appSettings;
-        _ai = ai;
+        _aiFactory = aiFactory;
         Title = "Paramètres";
     }
 
@@ -90,9 +90,14 @@ public partial class SettingsViewModel : ViewModelBase
     public bool TelegramHasError => !string.IsNullOrEmpty(TelegramError);
 
     // Assistant IA (analyse video) : cle DPAPI, modele et demonstration par utilisateur
-    [ObservableProperty] private bool _aiConfigured;
-    [ObservableProperty] private string _aiStatusText = "Non configurée";
-    [ObservableProperty] private string _aiModel = AiSettingKeys.DefaultModel;
+    [ObservableProperty] private bool _anthropicConfigured;
+    [ObservableProperty] private string _anthropicStatusText = "Non configurée";
+    [ObservableProperty] private bool _geminiConfigured;
+    [ObservableProperty] private string _geminiStatusText = "Non configurée";
+    [ObservableProperty] private string _anthropicModelText = AiSettingKeys.DefaultModel;
+    [ObservableProperty] private string _geminiModelText = AiSettingKeys.DefaultGeminiModel;
+    [ObservableProperty] private bool _aiUseAnthropic = true;
+    [ObservableProperty] private bool _aiFallbackEnabled;
     [ObservableProperty] private string _aiFrameIntervalText = "4";
     [ObservableProperty] private bool _aiDemoMode;
     [ObservableProperty] private string _aiMessage = "";
@@ -101,6 +106,13 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private bool _aiBusy;
 
     public bool AiHasError => !string.IsNullOrEmpty(AiError);
+
+    // Radio Gemini : inverse de AiUseAnthropic (groupe de boutons radio)
+    public bool AiUseGemini
+    {
+        get => !AiUseAnthropic;
+        set => AiUseAnthropic = !value;
+    }
 
     [ObservableProperty] private string _errorText = "";
     [ObservableProperty] private string _statusText = "";
@@ -232,16 +244,26 @@ public partial class SettingsViewModel : ViewModelBase
     {
         try
         {
-            AiConfigured = await _secrets.ContainsAsync(SecretKeys.AiApiKey);
-            AiStatusText = AiConfigured ? "Configurée" : "Non configurée";
+            AnthropicConfigured = await _secrets.ContainsAsync(SecretKeys.AnthropicApiKey);
+            AnthropicStatusText = AnthropicConfigured ? "Configurée" : "Non configurée";
+            GeminiConfigured = await _secrets.ContainsAsync(SecretKeys.GeminiApiKey);
+            GeminiStatusText = GeminiConfigured ? "Configurée" : "Non configurée";
             if (CurrentUserId == Guid.Empty) return;
 
-            var model = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.Model);
-            AiModel = string.IsNullOrWhiteSpace(model) ? AiSettingKeys.DefaultModel : model;
+            var anthropicModel = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.AnthropicModel)
+                                 ?? await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.Model);
+            AnthropicModelText = string.IsNullOrWhiteSpace(anthropicModel)
+                ? AiSettingKeys.DefaultModel : anthropicModel;
+            var geminiModel = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.GeminiModel);
+            GeminiModelText = string.IsNullOrWhiteSpace(geminiModel)
+                ? AiSettingKeys.DefaultGeminiModel : geminiModel;
             var interval = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.FrameIntervalSec);
             AiFrameIntervalText = string.IsNullOrWhiteSpace(interval) ? "4" : interval;
+
             _loadingAi = true;
             AiDemoMode = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.DemoMode) == "true";
+            AiFallbackEnabled = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.FallbackEnabled) == "true";
+            AiUseAnthropic = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.Provider) != "Gemini";
             _loadingAi = false;
         }
         catch (Exception ex)
@@ -250,20 +272,24 @@ public partial class SettingsViewModel : ViewModelBase
         }
     }
 
-    // La cle saisie dans le PasswordBox est stockee chiffree, jamais reaffichee
-    public async Task SaveAiKeyAsync(string apiKey)
+    // Les cles saisies dans les PasswordBox sont stockees chiffrees, jamais reaffichee
+    public Task SaveAnthropicKeyAsync(string apiKey) => SaveAiKeyAsync(AiProvider.Anthropic, apiKey);
+
+    public Task SaveGeminiKeyAsync(string apiKey) => SaveAiKeyAsync(AiProvider.Gemini, apiKey);
+
+    private async Task SaveAiKeyAsync(AiProvider provider, string apiKey)
     {
         AiError = "";
         AiMessage = "";
         if (string.IsNullOrWhiteSpace(apiKey))
         {
-            AiError = "Saisissez la clé API du service d'IA.";
+            AiError = "Saisissez la clé API du fournisseur choisi.";
             return;
         }
         try
         {
             AiBusy = true;
-            await _secrets.SetAsync(SecretKeys.AiApiKey, apiKey.Trim());
+            await _secrets.SetAsync(_aiFactory.SecretKeyFor(provider), apiKey.Trim());
             await LoadAiSettingsAsync();
             AiMessageLevel = MessageLevel.Success;
             AiMessage = "Clé enregistrée. Testez la connexion pour la vérifier.";
@@ -290,9 +316,12 @@ public partial class SettingsViewModel : ViewModelBase
         try
         {
             AiBusy = true;
-            var model = string.IsNullOrWhiteSpace(AiModel) ? AiSettingKeys.DefaultModel : AiModel.Trim();
-            AiModel = model;
-            await _appSettings.SetAsync(CurrentUserId, AiSettingKeys.Model, model);
+            AnthropicModelText = string.IsNullOrWhiteSpace(AnthropicModelText)
+                ? AiSettingKeys.DefaultModel : AnthropicModelText.Trim();
+            GeminiModelText = string.IsNullOrWhiteSpace(GeminiModelText)
+                ? AiSettingKeys.DefaultGeminiModel : GeminiModelText.Trim();
+            await _appSettings.SetAsync(CurrentUserId, AiSettingKeys.AnthropicModel, AnthropicModelText);
+            await _appSettings.SetAsync(CurrentUserId, AiSettingKeys.GeminiModel, GeminiModelText);
             await _appSettings.SetAsync(CurrentUserId, AiSettingKeys.FrameIntervalSec,
                 interval.ToString(System.Globalization.CultureInfo.InvariantCulture));
             AiMessageLevel = MessageLevel.Success;
@@ -303,21 +332,28 @@ public partial class SettingsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task TestAiAsync()
+    private Task TestAnthropicAsync() => TestAiProviderAsync(AiProvider.Anthropic);
+
+    [RelayCommand]
+    private Task TestGeminiAsync() => TestAiProviderAsync(AiProvider.Gemini);
+
+    private async Task TestAiProviderAsync(AiProvider provider)
     {
         AiError = "";
         AiMessage = "";
         try
         {
             AiBusy = true;
-            if (!await _secrets.ContainsAsync(SecretKeys.AiApiKey))
+            if (!await _secrets.ContainsAsync(_aiFactory.SecretKeyFor(provider)))
             {
                 AiMessageLevel = MessageLevel.Info;
-                AiMessage = "Aucune clé API enregistrée. Renseignez la clé avant de tester.";
+                AiMessage = "Aucune clé API enregistrée pour ce fournisseur. Renseignez la clé avant de tester.";
                 return;
             }
-            var model = string.IsNullOrWhiteSpace(AiModel) ? AiSettingKeys.DefaultModel : AiModel.Trim();
-            var response = await _ai.TestAsync(model);
+            var model = provider == AiProvider.Gemini
+                ? (string.IsNullOrWhiteSpace(GeminiModelText) ? AiSettingKeys.DefaultGeminiModel : GeminiModelText.Trim())
+                : (string.IsNullOrWhiteSpace(AnthropicModelText) ? AiSettingKeys.DefaultModel : AnthropicModelText.Trim());
+            var response = await _aiFactory.GetClient(provider).TestAsync(model);
             AiMessageLevel = MessageLevel.Success;
             AiMessage = $"Connexion réussie : {response}";
         }
@@ -326,21 +362,40 @@ public partial class SettingsViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task RemoveAiKeyAsync()
+    private Task RemoveAnthropicKeyAsync() => RemoveAiKeyAsync(AiProvider.Anthropic);
+
+    [RelayCommand]
+    private Task RemoveGeminiKeyAsync() => RemoveAiKeyAsync(AiProvider.Gemini);
+
+    private async Task RemoveAiKeyAsync(AiProvider provider)
     {
-        if (!_dialogs.Confirm("Supprimer la clé API du service d'IA ?")) return;
+        if (!_dialogs.Confirm("Supprimer la clé API de ce fournisseur ?")) return;
         AiError = "";
         AiMessage = "";
         try
         {
             AiBusy = true;
-            await _secrets.RemoveAsync(SecretKeys.AiApiKey);
+            await _secrets.RemoveAsync(_aiFactory.SecretKeyFor(provider));
             await LoadAiSettingsAsync();
             AiMessageLevel = MessageLevel.Success;
             AiMessage = "Clé supprimée.";
         }
         catch (Exception ex) { AiError = await RedactAiAsync(ex.Message); }
         finally { AiBusy = false; }
+    }
+
+    partial void OnAiUseAnthropicChanged(bool value)
+    {
+        OnPropertyChanged(nameof(AiUseGemini));
+        if (_loadingAi || CurrentUserId == Guid.Empty) return;
+        _ = _appSettings.SetAsync(CurrentUserId, AiSettingKeys.Provider,
+            value ? nameof(AiProvider.Anthropic) : nameof(AiProvider.Gemini));
+    }
+
+    partial void OnAiFallbackEnabledChanged(bool value)
+    {
+        if (_loadingAi || CurrentUserId == Guid.Empty) return;
+        _ = _appSettings.SetAsync(CurrentUserId, AiSettingKeys.FallbackEnabled, value ? "true" : "false");
     }
 
     partial void OnAiDemoModeChanged(bool value)
@@ -363,7 +418,8 @@ public partial class SettingsViewModel : ViewModelBase
     {
         try
         {
-            var key = await _secrets.GetAsync(SecretKeys.AiApiKey);
+            var key = await _secrets.GetAsync(SecretKeys.AnthropicApiKey)
+                      ?? await _secrets.GetAsync(SecretKeys.GeminiApiKey);
             return string.IsNullOrEmpty(key) ? message : message.Replace(key, "***", StringComparison.Ordinal);
         }
         catch (OperationCanceledException) { throw; }

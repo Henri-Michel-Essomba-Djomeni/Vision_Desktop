@@ -503,13 +503,25 @@ public partial class VideoPlayerViewModel : ViewModelBase
         ErrorMessage = "";
         StatusMessage = "";
 
-        // Premier usage : avis de confidentialite avant tout envoi d'images
-        var accepted = CurrentUserId != Guid.Empty &&
-                       await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.PrivacyAccepted) == "true";
-        if (!accepted)
+        // Premier usage par fournisseur : avis de confidentialite avant tout envoi.
+        // En mode demonstration, aucun envoi externe : pas de dialogue.
+        var demo = CurrentUserId != Guid.Empty &&
+                   await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.DemoMode) == "true";
+        if (!demo)
         {
-            if (!await _dialogs.ShowDialogAsync<AiPrivacyDialogViewModel>()) return;
-            await _analyses.AcceptPrivacyAsync();
+            var providerRaw = await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.Provider);
+            var provider = Enum.TryParse<AiProvider>(providerRaw, true, out var parsed)
+                ? parsed : AiProvider.Anthropic;
+            var accepted = CurrentUserId != Guid.Empty && (
+                await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.PrivacyKey(provider)) == "true" ||
+                (provider == AiProvider.Anthropic &&
+                 await _appSettings.GetAsync(CurrentUserId, AiSettingKeys.PrivacyAccepted) == "true"));
+            if (!accepted)
+            {
+                var providerName = AiSettingKeys.ProviderDisplayName(provider);
+                if (!await _dialogs.ShowDialogAsync<AiPrivacyDialogViewModel>(providerName)) return;
+                await _analyses.AcceptPrivacyAsync(provider);
+            }
         }
 
         _analysisCts?.Cancel();
