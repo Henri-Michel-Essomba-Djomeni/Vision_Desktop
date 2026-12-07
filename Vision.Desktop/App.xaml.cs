@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Vision.Application.Abstractions;
+using Vision.Application.Benchmark;
 using Vision.Application.Scoring;
 using Vision.Application.Security;
 using Vision.Application.Video;
@@ -50,6 +51,7 @@ public partial class App : System.Windows.Application
                     services.AddInfrastructure();
                     services.AddSingleton<IScoringEngine, ScoringEngine>();
                     services.AddSingleton<IVideoStatsCalculator, VideoStatsCalculator>();
+                    services.AddSingleton<IPeerBenchmarkService, PeerBenchmarkService>();
                     services.AddSingleton<IPermissionService, PermissionService>();
 
                     services.AddSingleton<INavigationService, NavigationService>();
@@ -110,9 +112,16 @@ public partial class App : System.Windows.Application
             var factory = _host.Services.GetRequiredService<IDbContextFactory<VisionDbContext>>();
             await using (var db = await factory.CreateDbContextAsync())
             {
+                // WAL + NORMAL : demarrage a froid nettement plus rapide sur disque lent
+                await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
+                await db.Database.ExecuteSqlRawAsync("PRAGMA synchronous=NORMAL;");
                 await db.Database.MigrateAsync();
                 await SeedData.EnsureSeedAsync(db);
                 await SeedData.EnsureRolesAsync(db);
+                await SeedData.EnsureLargeSquadAsync(db);
+                var engine = _host.Services.GetRequiredService<IScoringEngine>();
+                var scoringConfig = await _host.Services.GetRequiredService<ISettingsService>().GetConfigAsync();
+                await SeedData.EnsureSnapshotHistoryAsync(db, engine, scoringConfig);
             }
 
             // Migration silencieuse : ancienne cle IA unique vers la cle Anthropic

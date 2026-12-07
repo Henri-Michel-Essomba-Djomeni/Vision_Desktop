@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Vision.Application.Abstractions;
 using Vision.Application.Scoring;
 using Vision.Domain.Entities;
 using Vision.Domain.Enums;
+using Vision.Infrastructure.Services;
 
 namespace Vision.Infrastructure.Data;
 
@@ -49,9 +51,9 @@ public static class SeedData
 
         // ---- Comptes ----
         var admin = new User { Username = "admin", DisplayName = "Administrateur Vision", Role = UserRole.Admin,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Vision2026!") };
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Vision2026!", 6) };
         var scout = new User { Username = "scout", DisplayName = "Scout Vision", Role = UserRole.Scout,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Scout2026!") };
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Scout2026!", 6) };
         db.Users.AddRange(admin, scout);
 
         // ---- Clubs ----
@@ -333,63 +335,216 @@ public static class SeedData
         return k - 1;
     }
 
-    // Comptes de demonstration (idempotent, verifie chaque Username)
+    // Effectif elargi fictif (idempotent) : environ 140 joueurs non archives,
+    // deterministe (Random(7)), memes generateurs que le seed d'origine.
+    public static async Task EnsureLargeSquadAsync(VisionDbContext db)
+    {
+        var existing = await db.Players.AsNoTracking()
+            .CountAsync(p => p.Status != PlayerStatus.Archived);
+        if (existing >= 140) return;
+
+        var clubs = await db.Clubs.AsNoTracking().OrderBy(c => c.Id).ToListAsync();
+        if (clubs.Count == 0) return;
+        var scout = await db.Users.FirstOrDefaultAsync(u => u.Username == "scout")
+                    ?? await db.Users.FirstOrDefaultAsync(u => u.Role == UserRole.Scout);
+        var admin = await db.Users.FirstOrDefaultAsync(u => u.Username == "admin");
+        if (scout == null || admin == null) return;
+
+        var rng = new Random(7);
+        var now = DateTime.Today;
+        var config = DefaultScoringConfig.Create();
+        var usedNames = (await db.Players.AsNoTracking()
+            .Select(p => p.FirstName + " " + p.LastName).ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var toAdd = 140 - existing;
+        for (int i = 0; i < toAdd; i++)
+        {
+            var pos = (Position)(i % 8);
+            int age = rng.NextDouble() < 0.45 ? rng.Next(16, 22) : rng.Next(22, 35);
+            var plan = new Plan(Tier(rng), age, age < 23 ? rng.Next(0, 5) : 0,
+                rng.Next(2, 4), rng.Next(8, 16), 8);
+
+            string first = "", last = "";
+            var fullName = "";
+            for (var attempt = 0; attempt < 60; attempt++)
+            {
+                first = FirstNames[rng.Next(FirstNames.Length)];
+                last = LastNames[rng.Next(LastNames.Length)];
+                fullName = first + " " + last;
+                if (!usedNames.Contains(fullName)) break;
+            }
+            usedNames.Add(fullName);
+
+            var height = Math.Clamp(BaseHeight(pos) + rng.Next(-6, 7), 140, 220);
+            var player = new Player
+            {
+                FirstName = first,
+                LastName = last,
+                DateOfBirth = now.AddYears(-age).AddDays(-rng.Next(1, 300)),
+                Nationality = PickNationality(rng),
+                HeightCm = height,
+                WeightKg = Math.Clamp(height - 100 + rng.Next(-5, 6), 40, 130),
+                PreferredFoot = PickFoot(rng),
+                PrimaryPosition = pos,
+                CurrentClubId = clubs[i % clubs.Count].Id,
+                Status = i % 5 == 0 ? PlayerStatus.InSquad : PlayerStatus.Tracked,
+                CreatedAt = DateTime.UtcNow.AddDays(-rng.Next(30, 400))
+            };
+            db.Players.Add(player);
+
+            AddEvaluations(db, player, plan, config, scout, admin, now, rng);
+            AddMatches(db, player, plan, now, rng);
+            AddCareer(db, player, plan, clubs, i + 100, now, rng);
+
+            if (i % 9 == 0)
+            {
+                var end = now.AddDays(-rng.Next(20, 120));
+                db.Injuries.Add(new Injury
+                {
+                    PlayerId = player.Id, Type = "Entorse", BodyPart = "Cheville",
+                    Severity = InjurySeverity.Minor,
+                    StartDate = end.AddDays(-30), ExpectedReturn = end, ActualReturn = end
+                });
+            }
+            else if (i % 23 == 0)
+            {
+                db.Injuries.Add(new Injury
+                {
+                    PlayerId = player.Id, Type = "Élongation", BodyPart = "Cuisse",
+                    Severity = InjurySeverity.Moderate,
+                    StartDate = now.AddDays(-rng.Next(3, 20)),
+                    ExpectedReturn = now.AddDays(rng.Next(10, 40)), ActualReturn = null
+                });
+            }
+
+            if (i % 8 == 0)
+            {
+                db.Contracts.Add(new Contract
+                {
+                    PlayerId = player.Id, ClubId = player.CurrentClubId!.Value,
+                    StartDate = now.AddYears(-1), EndDate = now.AddDays(rng.Next(60, 900)),
+                    AnnualSalary = rng.Next(1, 25) * 1_000_000m,
+                    ReleaseClause = rng.Next(10, 120) * 1_000_000m
+                });
+            }
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    // Historique hebdomadaire sur 12 mois pour les joueurs sans historique complet (idempotent)
+    public static async Task EnsureSnapshotHistoryAsync(VisionDbContext db, IScoringEngine engine,
+        ScoringConfig config)
+    {
+        // AsSplitQuery : sans lui, EF multiplie les collections (produit cartesien tres lent)
+        var players = await db.Players.AsNoTracking()
+            .Include(p => p.Evaluations).ThenInclude(e => e.Scores)
+            .Include(p => p.MatchStats)
+            .Include(p => p.Injuries)
+            .AsSplitQuery()
+            .ToListAsync();
+        var today = DateTime.Today;
+
+        // Toutes les dates existantes en une requete : les joueurs complets sont sautes
+        var existing = (await db.PlayerSnapshots.AsNoTracking()
+                .Select(s => new { s.PlayerId, s.Date })
+                .ToListAsync())
+            .GroupBy(s => s.PlayerId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Date.Date).ToHashSet());
+
+        var work = new List<(Player Player, DateTime Date)>();
+        foreach (var player in players)
+        {
+            var dates = existing.GetValueOrDefault(player.Id) ?? [];
+            if (dates.Count >= 53) continue;
+            for (var d = today.AddDays(-52 * 7); d <= today; d = d.AddDays(7))
+            {
+                var date = d.Date;
+                if (dates.Contains(date)) continue;
+                work.Add((player, date));
+            }
+        }
+
+        // Moteur pur et sans etat : les calculs sont parallelises, l'ecriture reste sequentielle
+        var computed = new System.Collections.Concurrent.ConcurrentBag<PlayerSnapshot>();
+        await Parallel.ForEachAsync(work,
+            new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+            (item, _) =>
+            {
+                var input = ScoringInputBuilder.Build(item.Player, item.Date);
+                var score = engine.Compute(input, config);
+                computed.Add(new PlayerSnapshot
+                {
+                    PlayerId = item.Player.Id,
+                    Date = item.Date,
+                    CurrentAbility = score.CurrentAbility,
+                    Potential = score.Potential,
+                    Performance = score.Performance,
+                    TalentScore = score.TalentScore,
+                    Confidence = score.Confidence,
+                    InjuryRisk = score.InjuryRisk
+                });
+                return ValueTask.CompletedTask;
+            });
+
+        // Une seule sauvegarde EF : une transaction pour les 7420 lignes
+        db.PlayerSnapshots.AddRange(computed);
+        await db.SaveChangesAsync();
+    }
+
+    // Comptes de demonstration (idempotent, verifie chaque Username).
+    // Les mots de passe ne sont haches que pour les comptes manquants, en parallele :
+    // BCrypt coute cher et le demarrage complet doit rester rapide (facteur 6 :
+    // comptes de demonstration publics uniquement, jamais les vrais comptes).
     public static async Task EnsureRolesAsync(VisionDbContext db)
     {
         var players = await db.Players.AsNoTracking()
             .OrderBy(p => p.LastName).ThenBy(p => p.FirstName)
             .Take(3).ToListAsync();
 
-        var demoAccounts = new List<User>
+        var specs = new List<(string Username, string DisplayName, UserRole Role, string Password, Guid? PlayerId)>
         {
-            Account("admin", "Administrateur Vision", UserRole.Admin, "Vision2026!"),
-            Account("president", "Président", UserRole.President, "President2026!"),
-            Account("vp", "Vice-président", UserRole.VicePresident, "Vice2026!"),
-            Account("coach", "Entraîneur principal", UserRole.HeadCoach, "Coach2026!"),
-            Account("coach.gardiens", "Entraîneur des gardiens", UserRole.GoalkeeperCoach, "Gardiens2026!"),
-            Account("coach.defense", "Entraîneur des défenseurs", UserRole.DefenderCoach, "Defense2026!"),
-            Account("coach.milieu", "Entraîneur du milieu", UserRole.MidfieldCoach, "Milieu2026!"),
-            Account("coach.attaque", "Entraîneur des attaquants", UserRole.AttackerCoach, "Attaque2026!"),
-            Account("prepa", "Préparateur physique", UserRole.FitnessCoach, "Prepa2026!"),
-            Account("medecin", "Médecin", UserRole.Doctor, "Medecin2026!"),
-            Account("scout", "Scout Vision", UserRole.Scout, "Scout2026!"),
-            Account("analyste", "Analyste", UserRole.Analyst, "Analyste2026!")
+            ("admin", "Administrateur Vision", UserRole.Admin, "Vision2026!", null),
+            ("president", "Président", UserRole.President, "President2026!", null),
+            ("vp", "Vice-président", UserRole.VicePresident, "Vice2026!", null),
+            ("coach", "Entraîneur principal", UserRole.HeadCoach, "Coach2026!", null),
+            ("coach.gardiens", "Entraîneur des gardiens", UserRole.GoalkeeperCoach, "Gardiens2026!", null),
+            ("coach.defense", "Entraîneur des défenseurs", UserRole.DefenderCoach, "Defense2026!", null),
+            ("coach.milieu", "Entraîneur du milieu", UserRole.MidfieldCoach, "Milieu2026!", null),
+            ("coach.attaque", "Entraîneur des attaquants", UserRole.AttackerCoach, "Attaque2026!", null),
+            ("prepa", "Préparateur physique", UserRole.FitnessCoach, "Prepa2026!", null),
+            ("medecin", "Médecin", UserRole.Doctor, "Medecin2026!", null),
+            ("scout", "Scout Vision", UserRole.Scout, "Scout2026!", null),
+            ("analyste", "Analyste", UserRole.Analyst, "Analyste2026!", null)
         };
 
         for (int i = 0; i < players.Count; i++)
         {
             var p = players[i];
-            var username = $"joueur.{Slug(p.FirstName)}.{Slug(p.LastName)}.{i + 1}";
-            demoAccounts.Add(new User
-            {
-                Username = username,
-                DisplayName = $"{p.FirstName} {p.LastName}",
-                Role = UserRole.Player,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Joueur2026!"),
-                PlayerId = p.Id,
-                IsActive = true,
-                MustChangePassword = true
-            });
+            specs.Add(($"joueur.{Slug(p.FirstName)}.{Slug(p.LastName)}.{i + 1}",
+                $"{p.FirstName} {p.LastName}", UserRole.Player, "Joueur2026!", p.Id));
         }
 
         var existing = await db.Users.Select(u => u.Username.ToLower()).ToListAsync();
         var existingSet = existing.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var toAdd = demoAccounts.Where(a => !existingSet.Contains(a.Username)).ToList();
-        if (toAdd.Count == 0) return;
+        var missing = specs.Where(s => !existingSet.Contains(s.Username)).ToList();
+        if (missing.Count == 0) return;
 
-        db.Users.AddRange(toAdd);
+        var users = await Task.WhenAll(missing.Select(async spec => await Task.Run(() => new User
+        {
+            Username = spec.Username,
+            DisplayName = spec.DisplayName,
+            Role = spec.Role,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(spec.Password, 6),
+            PlayerId = spec.PlayerId,
+            IsActive = true,
+            MustChangePassword = spec.PlayerId.HasValue || spec.Username != "admin" && spec.Username != "scout"
+        })));
+
+        db.Users.AddRange(users);
         await db.SaveChangesAsync();
     }
-
-    private static User Account(string username, string displayName, UserRole role, string password) => new()
-    {
-        Username = username,
-        DisplayName = displayName,
-        Role = role,
-        PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
-        IsActive = true,
-        MustChangePassword = username != "admin" && username != "scout"
-    };
 
     private static string Slug(string value)
     {

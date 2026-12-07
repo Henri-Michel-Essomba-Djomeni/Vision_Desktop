@@ -17,14 +17,16 @@ public class EvaluationService : IEvaluationService
     private readonly IScoringEngine _engine;
     private readonly ISettingsService _settings;
     private readonly ICurrentUserContext _user;
+    private readonly ISnapshotService? _snapshots;
 
     public EvaluationService(IDbContextFactory<VisionDbContext> factory, IScoringEngine engine, ISettingsService settings,
-        ICurrentUserContext user)
+        ICurrentUserContext user, ISnapshotService? snapshots = null)
     {
         _factory = factory;
         _engine = engine;
         _settings = settings;
         _user = user;
+        _snapshots = snapshots;
     }
 
     public async Task<Evaluation> AddAsync(Evaluation evaluation)
@@ -35,7 +37,17 @@ public class EvaluationService : IEvaluationService
         db.Evaluations.Add(evaluation);
         await db.SaveChangesAsync();
         await SaveReportAsync(db, evaluation.PlayerId);
+        await CaptureSnapshotQuietlyAsync(evaluation.PlayerId);
         return evaluation;
+    }
+
+    // Instantane du jour apres la saisie, sans jamais faire echouer l'enregistrement
+    private async Task CaptureSnapshotQuietlyAsync(Guid playerId)
+    {
+        if (_snapshots == null) return;
+        try { await _snapshots.CaptureAsync(playerId); }
+        catch (OperationCanceledException) { throw; }
+        catch { /* l'evaluation est deja enregistree */ }
     }
 
     public async Task<IReadOnlyList<Evaluation>> GetHistoryAsync(Guid playerId)

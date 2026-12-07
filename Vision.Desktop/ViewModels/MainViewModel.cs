@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Vision.Application.Abstractions;
 using Vision.Application.Scoring;
 using Vision.Application.Security;
 using Vision.Desktop.Services;
@@ -15,6 +16,7 @@ public partial class MainViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly IPermissionService _permissions;
     private readonly ISpeechService _speech;
+    private readonly ISnapshotService _snapshots;
 
     [ObservableProperty] private ViewModelBase? _currentViewModel;
     [ObservableProperty] private string _currentKey = "";
@@ -52,7 +54,7 @@ public partial class MainViewModel : ObservableObject
     };
 
     public MainViewModel(INavigationService nav, ISessionService session, NotificationCenterViewModel notifications,
-        IDialogService dialogs, IPermissionService permissions, ISpeechService speech)
+        IDialogService dialogs, IPermissionService permissions, ISpeechService speech, ISnapshotService snapshots)
     {
         _dialogs = dialogs;
         _nav = nav;
@@ -60,6 +62,7 @@ public partial class MainViewModel : ObservableObject
         _notifications = notifications;
         _permissions = permissions;
         _speech = speech;
+        _snapshots = snapshots;
         _nav.CurrentChanged += (_, _) => CurrentViewModel = _nav.Current;
         _session.Changed += (_, _) => OnSessionChanged();
         _nav.NavigateTo<LoginViewModel>();
@@ -67,6 +70,19 @@ public partial class MainViewModel : ObservableObject
 
     // Changement d'ecran : la lecture vocale en cours s'arrete toujours
     partial void OnCurrentViewModelChanged(ViewModelBase? value) => _speech.Stop();
+
+    // Connexion : instantanes du jour (le joueur pour lui-meme, le staff pour son perimetre)
+    private async Task CaptureSnapshotsOnLoginAsync(UserRole role, Guid? playerId)
+    {
+        try
+        {
+            if (role == UserRole.Player && playerId.HasValue)
+                await _snapshots.CaptureAsync(playerId.Value);
+            else if (role != UserRole.Player)
+                await _snapshots.CaptureAllAsync();
+        }
+        catch { /* la connexion ne doit jamais echouer a cause d'un instantane */ }
+    }
 
     // Panneau de notifications expose a la fenetre principale
     public NotificationCenterViewModel Notifications => _notifications;
@@ -90,6 +106,7 @@ public partial class MainViewModel : ObservableObject
         UserInitials = Mappers.Initials(user.DisplayName);
         ApplyMenu(user.Role);
         Navigate(DefaultKey(user.Role));
+        _ = CaptureSnapshotsOnLoginAsync(user.Role, user.PlayerId);
         _ = _notifications.StartAsync();
     }
 

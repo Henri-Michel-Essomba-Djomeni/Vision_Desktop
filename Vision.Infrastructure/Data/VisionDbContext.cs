@@ -33,6 +33,7 @@ public class VisionDbContext : DbContext
     public DbSet<VideoAnalysis> VideoAnalyses => Set<VideoAnalysis>();
     public DbSet<AssistantSession> AssistantSessions => Set<AssistantSession>();
     public DbSet<SocialPost> SocialPosts => Set<SocialPost>();
+    public DbSet<PlayerSnapshot> PlayerSnapshots => Set<PlayerSnapshot>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -169,5 +170,10 @@ public class VisionDbContext : DbContext
         m.Entity<SocialPost>().HasOne(p => p.CreatedBy).WithMany()
             .HasForeignKey(p => p.CreatedById).OnDelete(DeleteBehavior.Restrict);
         m.Entity<SocialPost>().HasIndex(p => p.PlayerId);
+
+        // Historique quotidien : un instantane par joueur et par jour
+        m.Entity<PlayerSnapshot>().HasIndex(s => new { s.PlayerId, s.Date }).IsUnique();
+        m.Entity<PlayerSnapshot>().HasOne(s => s.Player).WithMany()
+            .HasForeignKey(s => s.PlayerId).OnDelete(DeleteBehavior.Cascade);
     }
 }

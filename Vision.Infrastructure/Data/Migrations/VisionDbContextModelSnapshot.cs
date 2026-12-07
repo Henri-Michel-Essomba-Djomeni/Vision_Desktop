@@ -619,6 +619,44 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.ToTable("PlayerNotes");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.PlayerSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Confidence")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("CurrentAbility")
+                        .HasColumnType("REAL");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("InjuryRisk")
+                        .HasColumnType("REAL");
+
+                    b.Property<double?>("Performance")
+                        .HasColumnType("REAL");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("Potential")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("TalentScore")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId", "Date")
+                        .IsUnique();
+
+                    b.ToTable("PlayerSnapshots");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.ScoringSetting", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1202,6 +1240,17 @@ namespace Vision.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Author");
+
+                    b.Navigation("Player");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.PlayerSnapshot", b =>
+                {
+                    b.HasOne("Vision.Domain.Entities.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Player");
                 });

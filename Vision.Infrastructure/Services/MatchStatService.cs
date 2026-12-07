@@ -11,11 +11,14 @@ public class MatchStatService : IMatchStatService
 {
     private readonly IDbContextFactory<VisionDbContext> _factory;
     private readonly ICurrentUserContext _user;
+    private readonly ISnapshotService? _snapshots;
 
-    public MatchStatService(IDbContextFactory<VisionDbContext> factory, ICurrentUserContext user)
+    public MatchStatService(IDbContextFactory<VisionDbContext> factory, ICurrentUserContext user,
+        ISnapshotService? snapshots = null)
     {
         _factory = factory;
         _user = user;
+        _snapshots = snapshots;
     }
 
     public async Task<MatchStat> AddAsync(MatchStat stat)
@@ -25,6 +28,12 @@ public class MatchStatService : IMatchStatService
         await using var db = await _factory.CreateDbContextAsync();
         db.MatchStats.Add(stat);
         await db.SaveChangesAsync();
+        if (_snapshots != null)
+        {
+            try { await _snapshots.CaptureAsync(stat.PlayerId); }
+            catch (OperationCanceledException) { throw; }
+            catch { /* le match est deja enregistre */ }
+        }
         return stat;
     }
 
