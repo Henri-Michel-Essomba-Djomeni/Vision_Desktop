@@ -113,6 +113,7 @@ public partial class VideoPlayerViewModel : ViewModelBase
     [ObservableProperty] private VideoListItem? _selectedCompareClip;
     [ObservableProperty] private Uri? _compareSource;
     [ObservableProperty] private bool _isCompareVisible;
+    [ObservableProperty] private bool _canPromote;
 
     // Analyse IA du clip (historique et resultat affiche)
     public ObservableCollection<VideoAnalysisRow> Analyses { get; } = [];
@@ -172,6 +173,7 @@ public partial class VideoPlayerViewModel : ViewModelBase
             ClipTitle = clip.Title;
             _playerId = clip.PlayerId;
             CanRunAnalysis = _session is ICurrentUserContext ctx && ctx.Can(Permission.RunVideoAnalysis);
+            CanPromote = _session is ICurrentUserContext promoteCtx && promoteCtx.Can(Permission.PublishSocial);
             Title = clip.Title;
             PlayerName = clip.PlayerName;
             IsBestMoment = clip.IsBestMoment;
@@ -349,6 +351,11 @@ public partial class VideoPlayerViewModel : ViewModelBase
         }
         catch (Exception ex) { ErrorMessage = ex.Message; }
     }
+
+    [RelayCommand]
+    private async Task PromoteClipAsync() =>
+        await _dialogs.ShowDialogAsync<PromotionDialogViewModel>(
+            new PromotionDialogParameter(_playerId, _clipId));
 
     [RelayCommand]
     private async Task ToggleBestMomentAsync()

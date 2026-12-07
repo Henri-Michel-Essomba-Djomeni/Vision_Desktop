@@ -82,3 +82,7 @@ public enum VideoSource { Import, Cut }
 public enum VideoMarkerType { Dribble, Pass, Shot, Defense, Goal, Mistake, Note }
 
 public enum VideoAnalysisStatus { Pending, Done, Failed }
+
+public enum SocialPlatform { Pack, Showcase, YouTube }
+
+public enum SocialPostStatus { Draft, Ready, Published, Failed }

@@ -105,6 +105,7 @@ public partial class PlayerProfileViewModel : ViewModelBase
 
     [ObservableProperty] private bool _canViewVideos;
     [ObservableProperty] private bool _hasVideos;
+    [ObservableProperty] private bool _canPromote;
     public ObservableCollection<InfoRow> EvaluationRows { get; } = new();
     public ObservableCollection<InfoRow> CareerRows { get; } = new();
     public ObservableCollection<InfoRow> ContractRows { get; } = new();
@@ -304,6 +305,7 @@ public partial class PlayerProfileViewModel : ViewModelBase
 
     private async Task LoadVideosAsync()
     {
+        CanPromote = _session is ICurrentUserContext promoteCtx && promoteCtx.Can(Permission.PublishSocial);
         CanViewVideos = _session is ICurrentUserContext ctx
                         && ctx.Can(Permission.UploadVideos)
                         && ctx.Role != UserRole.Doctor && ctx.Role != UserRole.Player;
@@ -330,6 +332,11 @@ public partial class PlayerProfileViewModel : ViewModelBase
         if (await _dialogs.ShowDialogAsync<VideoImportDialogViewModel>(_playerId))
             await LoadVideosAsync();
     }
+
+    [RelayCommand]
+    private async Task PromotePlayerAsync() =>
+        await _dialogs.ShowDialogAsync<PromotionDialogViewModel>(
+            new PromotionDialogParameter(_playerId, null));
 
     // ===== Lecture vocale =====
 

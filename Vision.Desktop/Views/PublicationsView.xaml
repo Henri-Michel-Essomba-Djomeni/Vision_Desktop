@@ -1,0 +1,56 @@
+<UserControl x:Class="Vision.Desktop.Views.PublicationsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <Grid Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Text="Publications" Style="{StaticResource PageTitle}"/>
+                    <TextBlock Text="Packs de promotion et vitrines générés pour vos joueurs."
+                               Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button Style="{StaticResource GhostButton}" Content="Ouvrir le dossier"
+                            Command="{Binding OpenFolderCommand}" Margin="0,0,10,0"
+                            IsEnabled="{Binding SelectedPublication.HasOutput}"/>
+                    <Button Style="{StaticResource DangerButton}" Content="Supprimer"
+                            Command="{Binding DeletePublicationCommand}"/>
+                    <Button Style="{StaticResource GhostButton}" Content="Actualiser" Margin="10,0,0,0"
+                            Command="{Binding LoadCommand}"/>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap"
+                       Margin="0,0,0,8" Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource Brush.Success}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+            <Border Style="{StaticResource CardStyle}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Aucune publication pour le moment. Utilisez le bouton « Promouvoir » sur la fiche d'un joueur pour générer un premier pack."
+                           Style="{StaticResource Caption}" FontSize="14" TextWrapping="Wrap"/>
+            </Border>
+
+            <Border Style="{StaticResource CardStyle}" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                <StackPanel>
+                    <TextBlock Text="Historique" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                    <DataGrid ItemsSource="{Binding Publications}" SelectedItem="{Binding SelectedPublication}"
+                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              HeadersVisibility="Column" GridLinesVisibility="None"
+                              Background="Transparent" BorderThickness="0" RowHeaderWidth="0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Joueur" Binding="{Binding PlayerName}" Width="*"/>
+                            <DataGridTextColumn Header="Type" Binding="{Binding TypeText}" Width="170"/>
+                            <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="150"/>
+                            <DataGridTextColumn Header="Statut" Binding="{Binding StatusText}" Width="120"/>
+                            <DataGridTextColumn Header="Légende" Binding="{Binding Info.Caption}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

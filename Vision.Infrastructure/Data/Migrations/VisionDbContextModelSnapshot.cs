@@ -712,6 +712,53 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.ToTable("ShortlistItems");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.SocialPost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Caption")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("ClipId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExternalUrl")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OutputPath")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClipId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("PlayerId");
+
+                    b.ToTable("SocialPosts");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.TalentReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1187,6 +1234,32 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.Navigation("Player");
 
                     b.Navigation("Shortlist");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.SocialPost", b =>
+                {
+                    b.HasOne("Vision.Domain.Entities.VideoClip", "Clip")
+                        .WithMany()
+                        .HasForeignKey("ClipId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Vision.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Vision.Domain.Entities.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Clip");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Player");
                 });
 
             modelBuilder.Entity("Vision.Domain.Entities.TalentReport", b =>

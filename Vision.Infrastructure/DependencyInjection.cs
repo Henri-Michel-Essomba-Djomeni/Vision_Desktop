@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddSingleton<IAiClientFactory, AiClientFactory>();
         services.AddSingleton<DemoAiClient>();
         services.AddSingleton<IVideoAnalysisService, VideoAnalysisService>();
+        services.AddSingleton<IPromotionService, PromotionService>();
         services.AddSingleton<IAssistantService, AssistantService>();
         return services;
     }

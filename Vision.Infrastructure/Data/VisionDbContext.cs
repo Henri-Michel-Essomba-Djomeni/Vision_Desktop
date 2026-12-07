@@ -32,6 +32,7 @@ public class VisionDbContext : DbContext
     public DbSet<VideoMarker> VideoMarkers => Set<VideoMarker>();
     public DbSet<VideoAnalysis> VideoAnalyses => Set<VideoAnalysis>();
     public DbSet<AssistantSession> AssistantSessions => Set<AssistantSession>();
+    public DbSet<SocialPost> SocialPosts => Set<SocialPost>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -57,6 +58,8 @@ public class VisionDbContext : DbContext
         b.Properties<VideoSource>().HaveConversion<string>();
         b.Properties<VideoMarkerType>().HaveConversion<string>();
         b.Properties<VideoAnalysisStatus>().HaveConversion<string>();
+        b.Properties<SocialPlatform>().HaveConversion<string>();
+        b.Properties<SocialPostStatus>().HaveConversion<string>();
     }
 
     protected override void OnModelCreating(ModelBuilder m)
@@ -157,5 +160,14 @@ public class VisionDbContext : DbContext
         m.Entity<AssistantSession>().HasOne(s => s.Player).WithMany()
             .HasForeignKey(s => s.PlayerId).OnDelete(DeleteBehavior.SetNull);
         m.Entity<AssistantSession>().HasIndex(s => s.UserId);
+
+        // Publications : cascade avec le joueur, lien clip simplement coupe
+        m.Entity<SocialPost>().HasOne(p => p.Player).WithMany()
+            .HasForeignKey(p => p.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<SocialPost>().HasOne(p => p.Clip).WithMany()
+            .HasForeignKey(p => p.ClipId).OnDelete(DeleteBehavior.SetNull);
+        m.Entity<SocialPost>().HasOne(p => p.CreatedBy).WithMany()
+            .HasForeignKey(p => p.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<SocialPost>().HasIndex(p => p.PlayerId);
     }
 }

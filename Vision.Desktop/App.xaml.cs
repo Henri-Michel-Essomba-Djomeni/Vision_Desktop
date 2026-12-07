@@ -96,6 +96,9 @@ public partial class App : System.Windows.Application
                     services.AddTransient<VideoImportDialogViewModel>();
                     services.AddTransient<AiPrivacyDialogViewModel>();
                     services.AddTransient<AssistantViewModel>();
+                    services.AddTransient<PromotionDialogViewModel>();
+                    services.AddTransient<PublicationsViewModel>();
+                    services.AddSingleton<PlayerCardRenderer>();
                     services.AddTransient<SettingsViewModel>();
                     services.AddTransient<PlaceholderViewModel>();
                     services.AddSingleton<MainWindow>();

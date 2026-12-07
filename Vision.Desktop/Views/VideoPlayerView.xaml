@@ -25,6 +25,9 @@
                                     Margin="0,0,10,0"/>
                     <Button Style="{StaticResource GhostButton}" Content="Marquer comme meilleur moment"
                             Command="{Binding ToggleBestMomentCommand}"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="Promouvoir ce clip" Margin="10,0,0,0"
+                            Command="{Binding PromoteClipCommand}"
+                            Visibility="{Binding CanPromote, Converter={StaticResource BoolToVis}}"/>
                 </StackPanel>
             </Grid>
 

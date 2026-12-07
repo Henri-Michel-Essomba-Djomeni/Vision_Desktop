@@ -133,6 +133,10 @@
                                          Command="{Binding NavigateCommand}" CommandParameter="assistant"
                                          Visibility="{Binding ShowAssistant, Converter={StaticResource BoolToVis}}"
                                          IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=assistant}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Publications" Tag="{StaticResource Icon.Reports}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="publications"
+                                         Visibility="{Binding ShowPublications, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=publications}"/>
                             <RadioButton Style="{StaticResource NavButton}" Content="Utilisateurs" Tag="{StaticResource Icon.Users}"
                                          Command="{Binding NavigateCommand}" CommandParameter="users"
                                          Visibility="{Binding ShowUsers, Converter={StaticResource BoolToVis}}"
