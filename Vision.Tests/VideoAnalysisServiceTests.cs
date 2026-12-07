@@ -350,6 +350,9 @@ public sealed class VideoAnalysisServiceTests
                 ? new AiProviderSelection(AiProvider.Anthropic, _primary,
                     _fallback != null ? AiProvider.Gemini : null, _fallback)
                 : null);
+
+        public Task<string> GetModelAsync(AiProvider provider, CancellationToken cancellationToken = default) =>
+            Task.FromResult(AiSettingKeys.DefaultModelFor(provider));
     }
 
     private sealed class FakeFfmpegService : IFfmpegService

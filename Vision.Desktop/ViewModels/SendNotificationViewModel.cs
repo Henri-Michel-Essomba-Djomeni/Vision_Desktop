@@ -23,6 +23,9 @@ public sealed record NotificationPriorityChoice(NotificationPriority Priority, s
 public sealed record NotificationHistoryRow(string DateText, string Title, string SenderName,
     int RecipientCount, string ReadText);
 
+// Texte pre-rempli depuis l'assistant IA : rien n'est envoye avant relecture et clic
+public sealed record NotificationComposePreset(string Title, string Body);
+
 // Ecran d'envoi manuel d'une notification aux joueurs (dans la portee du role)
 public partial class SendNotificationViewModel : ViewModelBase
 {
@@ -124,6 +127,11 @@ public partial class SendNotificationViewModel : ViewModelBase
             await LoadPlayersAsync();
             await LoadHistoryAsync();
             await RefreshRecipientsAsync();
+            if (parameter is NotificationComposePreset preset)
+            {
+                NotificationTitle = preset.Title;
+                Body = preset.Body;
+            }
         }
         catch (Exception ex)
         {

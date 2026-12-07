@@ -42,6 +42,7 @@
             <DataTemplate DataType="{x:Type vm:VideoPlayerViewModel}"><views:VideoPlayerView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:VideoImportDialogViewModel}"><views:VideoImportDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:AiPrivacyDialogViewModel}"><views:AiPrivacyDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:AssistantViewModel}"><views:AssistantView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>
         </ResourceDictionary>

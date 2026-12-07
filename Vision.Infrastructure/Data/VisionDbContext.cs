@@ -31,6 +31,7 @@ public class VisionDbContext : DbContext
     public DbSet<VideoClip> VideoClips => Set<VideoClip>();
     public DbSet<VideoMarker> VideoMarkers => Set<VideoMarker>();
     public DbSet<VideoAnalysis> VideoAnalyses => Set<VideoAnalysis>();
+    public DbSet<AssistantSession> AssistantSessions => Set<AssistantSession>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -149,5 +150,12 @@ public class VisionDbContext : DbContext
         m.Entity<VideoAnalysis>().HasOne(a => a.CreatedBy).WithMany()
             .HasForeignKey(a => a.CreatedById).OnDelete(DeleteBehavior.Restrict);
         m.Entity<VideoAnalysis>().HasIndex(a => a.ClipId);
+
+        // Assistant IA : historique lie a l'utilisateur, joueur effacable sans perdre la session
+        m.Entity<AssistantSession>().HasOne(s => s.User).WithMany()
+            .HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<AssistantSession>().HasOne(s => s.Player).WithMany()
+            .HasForeignKey(s => s.PlayerId).OnDelete(DeleteBehavior.SetNull);
+        m.Entity<AssistantSession>().HasIndex(s => s.UserId);
     }
 }

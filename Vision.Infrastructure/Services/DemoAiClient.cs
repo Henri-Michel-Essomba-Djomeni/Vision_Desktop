@@ -27,6 +27,25 @@ public sealed class DemoAiClient : IAiClient
         return Task.FromResult(DemoJson);
     }
 
+    // Conseil fictif pour l'assistant par role (mode demonstration uniquement)
+    public const string DemoAdviceJson = """
+        {
+          "title": "DÉMONSTRATION : contenu fictif",
+          "summary": "DÉMONSTRATION : contenu fictif, non issu des données du club. Ceci est un exemple de conseil généré sans modèle réel, pour découvrir l'interface.",
+          "recommendations": [
+            { "title": "Exemple de priorité haute", "detail": "Démonstration : point de vigilance fictif à titre d'illustration.", "priority": "haute" },
+            { "title": "Exemple de priorité moyenne", "detail": "Démonstration : axe de travail fictif.", "priority": "moyenne" }
+          ],
+          "cautions": ["Contenu fictif généré sans analyse réelle.", "Ne jamais appliquer tel quel sans validation du staff."]
+        }
+        """;
+
+    public Task<string> SendAdviceAsync(AiRequest request, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(DemoAdviceJson);
+    }
+
     public Task<string> TestAsync(string model, CancellationToken cancellationToken = default) =>
         Task.FromResult("OK");
 }

@@ -9,6 +9,7 @@ public interface IAiClientFactory
     Task<AiProviderSelection?> ResolveAsync(CancellationToken cancellationToken = default);
     Task<bool> IsConfiguredAsync(AiProvider provider, CancellationToken cancellationToken = default);
     Task<bool> PrivacyAcceptedAsync(AiProvider provider, CancellationToken cancellationToken = default);
+    Task<string> GetModelAsync(AiProvider provider, CancellationToken cancellationToken = default);
     IAiClient GetClient(AiProvider provider);
     string SecretKeyFor(AiProvider provider);
 }

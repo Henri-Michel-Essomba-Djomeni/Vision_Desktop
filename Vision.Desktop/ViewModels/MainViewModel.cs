@@ -34,6 +34,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _showSendNotifications;
     [ObservableProperty] private bool _showReports;
     [ObservableProperty] private bool _showVideos;
+    [ObservableProperty] private bool _showAssistant;
     [ObservableProperty] private bool _showUsers;
     [ObservableProperty] private bool _showSettings;
     [ObservableProperty] private bool _isPlayerRole;
@@ -45,7 +46,7 @@ public partial class MainViewModel : ObservableObject
         ["dashboard"] = "Tableau de bord", ["players"] = "Joueurs", ["talents"] = "Détection de talents",
         ["compare"] = "Comparateur", ["career"] = "Carrière", ["medical"] = "Médical", ["matches"] = "Matchs",
         ["shortlists"] = "Shortlists", ["send-notifications"] = "Envoyer une notification",
-        ["reports"] = "Rapports", ["videos"] = "Vidéos", ["settings"] = "Paramètres",
+        ["reports"] = "Rapports", ["videos"] = "Vidéos", ["assistant"] = "Assistant IA", ["settings"] = "Paramètres",
         ["users"] = "Utilisateurs", ["my-space"] = "Mon espace", ["my-matches"] = "Mes matchs", ["my-goals"] = "Mes objectifs"
     };
 
@@ -106,6 +107,7 @@ public partial class MainViewModel : ObservableObject
         ShowSendNotifications = keys.Contains("send-notifications");
         ShowReports = keys.Contains("reports");
         ShowVideos = keys.Contains("videos");
+        ShowAssistant = keys.Contains("assistant");
         ShowUsers = keys.Contains("users");
         ShowSettings = keys.Contains("settings");
     }
@@ -113,7 +115,7 @@ public partial class MainViewModel : ObservableObject
     private void ResetMenu()
     {
         IsPlayerRole = ShowPlayers = ShowTalents = ShowCompare = ShowCareer = ShowMedical =
-            ShowMatches = ShowShortlists = ShowSendNotifications = ShowReports = ShowVideos = ShowUsers = ShowSettings = false;
+            ShowMatches = ShowShortlists = ShowSendNotifications = ShowReports = ShowVideos = ShowAssistant = ShowUsers = ShowSettings = false;
     }
 
     private static string DefaultKey(UserRole role) => role == UserRole.Player ? "my-space" : "dashboard";
@@ -158,6 +160,9 @@ public partial class MainViewModel : ObservableObject
                 break;
             case "videos":
                 _nav.NavigateTo<VideosViewModel>();
+                break;
+            case "assistant":
+                _nav.NavigateTo<AssistantViewModel>();
                 break;
             case "users":
                 _nav.NavigateTo<UsersViewModel>();

@@ -74,6 +74,22 @@ public sealed class AiClientFactory : IAiClientFactory
         return new AiProviderSelection(active, GetClient(active), fallbackProvider, fallbackClient);
     }
 
+    // Modele configure pour ce fournisseur (ancienne cle Ai.Model toleree pour Anthropic)
+    public async Task<string> GetModelAsync(AiProvider provider, CancellationToken cancellationToken = default)
+    {
+        if (_user.UserId != Guid.Empty)
+        {
+            var configured = await _appSettings.GetAsync(_user.UserId, AiSettingKeys.ModelKey(provider), cancellationToken);
+            if (!string.IsNullOrWhiteSpace(configured)) return configured.Trim();
+            if (provider == AiProvider.Anthropic)
+            {
+                var legacy = await _appSettings.GetAsync(_user.UserId, AiSettingKeys.Model, cancellationToken);
+                if (!string.IsNullOrWhiteSpace(legacy)) return legacy.Trim();
+            }
+        }
+        return AiSettingKeys.DefaultModelFor(provider);
+    }
+
     // Avis accepte pour ce fournisseur (ancienne cle globale toleree pour Anthropic)
     public async Task<bool> PrivacyAcceptedAsync(AiProvider provider, CancellationToken cancellationToken = default)
     {

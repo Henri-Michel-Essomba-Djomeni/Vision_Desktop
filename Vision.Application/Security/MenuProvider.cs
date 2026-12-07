@@ -30,12 +30,17 @@ public static class MenuProvider
             new("send-notifications", "Envoyer une notification", "Icon.Bell", Permission.SendNotifications),
             new("reports", "Rapports", "Icon.Reports", Permission.ViewAllPlayers),
             new("videos", "Vidéos", "Icon.Video", Permission.UploadVideos),
+            new("assistant", "Assistant IA", "Icon.Assistant"),
             new("users", "Utilisateurs", "Icon.Users", Permission.ManageUsers),
             new("settings", "Paramètres", "Icon.Settings", Permission.ManageUsers)
         };
 
         return items
             .Where(i => i.RequiredPermission is null || permissions.Can(role, i.RequiredPermission.Value))
+            .Where(i => i.Key != "assistant" || role is UserRole.Admin or UserRole.President
+                or UserRole.VicePresident or UserRole.HeadCoach or UserRole.GoalkeeperCoach
+                or UserRole.DefenderCoach or UserRole.MidfieldCoach or UserRole.AttackerCoach
+                or UserRole.FitnessCoach or UserRole.Doctor or UserRole.Analyst or UserRole.Scout)
             .Where(i => i.Key != "medical" || role is UserRole.Admin or UserRole.President or UserRole.VicePresident
                 or UserRole.HeadCoach or UserRole.FitnessCoach or UserRole.Doctor)
             .ToList();
