@@ -50,6 +50,7 @@ public partial class PromotionDialogViewModel : ViewModelBase
     private readonly PlayerCardRenderer _cardRenderer;
     private readonly ISessionService _session;
     private readonly IAppSettingService _appSettings;
+    private readonly IYouTubeAuthService _youTubeAuth;
 
     private Guid _playerId;
     private string _playerName = "";
@@ -65,6 +66,14 @@ public partial class PromotionDialogViewModel : ViewModelBase
     [ObservableProperty] private bool _canImprove;
     [ObservableProperty] private bool _showResult;
     [ObservableProperty] private string _resultPath = "";
+    [ObservableProperty] private string _resultUrl = "";
+    [ObservableProperty] private bool _hasResultUrl;
+    [ObservableProperty] private bool _canYouTube;
+    [ObservableProperty] private string _youTubeChannelName = "";
+    [ObservableProperty] private bool _isYouTube;
+    [ObservableProperty] private string _privacyStatus = "private";
+    [ObservableProperty] private string _youTubeConfirmText = "";
+    [ObservableProperty] private bool _hasYouTubeConfirm;
     [ObservableProperty] private double _generationProgress;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasError))] private string _errorMessage = "";
     [ObservableProperty] private string _statusMessage = "";
@@ -72,11 +81,33 @@ public partial class PromotionDialogViewModel : ViewModelBase
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
     public string CaptionLengthText => $"{CaptionText.Length} caractères";
 
-    // Radio « Pack » : inverse de IsShowcase (groupe de boutons radio)
+    // Radio « Pack » : ni vitrine ni YouTube
     public bool IsPackSelected
     {
-        get => !IsShowcase;
-        set => IsShowcase = !value;
+        get => !IsShowcase && !IsYouTube;
+        set
+        {
+            if (value) { IsShowcase = false; IsYouTube = false; }
+        }
+    }
+
+    // Radios de confidentialite YouTube lies a PrivacyStatus
+    public bool PrivacyPrivate
+    {
+        get => PrivacyStatus == "private";
+        set { if (value) PrivacyStatus = "private"; }
+    }
+
+    public bool PrivacyUnlisted
+    {
+        get => PrivacyStatus == "unlisted";
+        set { if (value) PrivacyStatus = "unlisted"; }
+    }
+
+    public bool PrivacyPublic
+    {
+        get => PrivacyStatus == "public";
+        set { if (value) PrivacyStatus = "public"; }
     }
 
     [ObservableProperty] private string _summaryText = "";
@@ -88,7 +119,7 @@ public partial class PromotionDialogViewModel : ViewModelBase
 
     public PromotionDialogViewModel(IPromotionService promotion, IPlayerService players,
         IAiClientFactory aiFactory, IRadarImageService radar, PlayerCardRenderer cardRenderer,
-        ISessionService session, IAppSettingService appSettings)
+        ISessionService session, IAppSettingService appSettings, IYouTubeAuthService youTubeAuth)
     {
         _promotion = promotion;
         _players = players;
@@ -97,6 +128,7 @@ public partial class PromotionDialogViewModel : ViewModelBase
         _cardRenderer = cardRenderer;
         _session = session;
         _appSettings = appSettings;
+        _youTubeAuth = youTubeAuth;
         Title = "Promouvoir le joueur";
     }
 
@@ -121,6 +153,9 @@ public partial class PromotionDialogViewModel : ViewModelBase
             var userId = _session.CurrentUser?.Id ?? Guid.Empty;
             var demo = userId != Guid.Empty && await GetSettingAsync(userId, AiSettingKeys.DemoMode) == "true";
             CanImprove = demo || await _aiFactory.ResolveAsync() != null;
+            CanYouTube = await _youTubeAuth.IsConnectedAsync();
+            if (CanYouTube)
+                YouTubeChannelName = await _youTubeAuth.GetChannelNameAsync() ?? "votre chaîne YouTube";
 
             foreach (var candidate in await _promotion.ListCandidateClipsAsync(_playerId))
             {
@@ -181,8 +216,19 @@ public partial class PromotionDialogViewModel : ViewModelBase
     private void RefreshSummary()
     {
         var count = ClipOptions.Count(c => c.IsSelected);
-        var type = IsShowcase ? "Vitrine HTML" : "Pack de promotion";
+        var type = IsYouTube ? "YouTube" : IsShowcase ? "Vitrine HTML" : "Pack de promotion";
         SummaryText = $"{count} clip(s) sélectionné(s) · {type} · légende de {CaptionText.Length} caractères.";
+
+        var privacyLabel = PrivacyStatus switch
+        {
+            "unlisted" => "Non répertorié",
+            "public" => "Public",
+            _ => "Privé"
+        };
+        HasYouTubeConfirm = IsYouTube;
+        YouTubeConfirmText = IsYouTube
+            ? $"Cette vidéo sera envoyée sur la chaîne {YouTubeChannelName} en mode {privacyLabel}."
+            : "";
     }
 
     partial void OnCaptionTextChanged(string value)
@@ -195,8 +241,25 @@ public partial class PromotionDialogViewModel : ViewModelBase
 
     partial void OnIsShowcaseChanged(bool value)
     {
+        if (value) IsYouTube = false;
         OnPropertyChanged(nameof(IsPackSelected));
         RefreshGenerateState();
+        RefreshSummary();
+    }
+
+    partial void OnIsYouTubeChanged(bool value)
+    {
+        if (value) IsShowcase = false;
+        OnPropertyChanged(nameof(IsPackSelected));
+        RefreshGenerateState();
+        RefreshSummary();
+    }
+
+    partial void OnPrivacyStatusChanged(string value)
+    {
+        OnPropertyChanged(nameof(PrivacyPrivate));
+        OnPropertyChanged(nameof(PrivacyUnlisted));
+        OnPropertyChanged(nameof(PrivacyPublic));
         RefreshSummary();
     }
 
@@ -204,6 +267,7 @@ public partial class PromotionDialogViewModel : ViewModelBase
     {
         var missing = new List<string>();
         if (ClipOptions.Count(c => c.IsSelected) == 0) missing.Add("sélectionnez au moins un clip");
+        if (IsYouTube && ClipOptions.Count(c => c.IsSelected) > 1) missing.Add("sélectionnez un seul clip pour YouTube");
         if (string.IsNullOrWhiteSpace(CaptionText)) missing.Add("saisissez une légende");
         if (!PublicationAuthorized) missing.Add("cochez l'autorisation de publier");
 
@@ -217,6 +281,7 @@ public partial class PromotionDialogViewModel : ViewModelBase
 
     private bool CanGenerate() =>
         !IsBusy && ClipOptions.Any(c => c.IsSelected) &&
+        !(IsYouTube && ClipOptions.Count(c => c.IsSelected) != 1) &&
         !string.IsNullOrWhiteSpace(CaptionText) && PublicationAuthorized;
 
     [RelayCommand]
@@ -264,14 +329,19 @@ public partial class PromotionDialogViewModel : ViewModelBase
             }
 
             var progress = new Progress<double>(value => GenerationProgress = value);
+            var platform = IsYouTube ? SocialPlatform.YouTube
+                : IsShowcase ? SocialPlatform.Showcase : SocialPlatform.Pack;
             var result = await _promotion.GenerateAsync(new PromotionGenerateRequest(
                 _playerId,
                 ClipOptions.Where(c => c.IsSelected).Select(c => c.ClipId).ToList(),
                 CaptionText,
-                IsShowcase ? SocialPlatform.Showcase : SocialPlatform.Pack,
+                platform,
                 PublicationAuthorized,
-                cardPng), progress);
+                cardPng,
+                PrivacyStatus), progress);
             ResultPath = result.OutputPath;
+            ResultUrl = result.Post.ExternalUrl ?? "";
+            HasResultUrl = !string.IsNullOrWhiteSpace(ResultUrl);
             ShowResult = true;
             StatusMessage = "Promotion générée.";
         }
@@ -300,6 +370,12 @@ public partial class PromotionDialogViewModel : ViewModelBase
 
     [RelayCommand]
     private void OpenYouTubeStudio() => OpenUrl("https://studio.youtube.com");
+
+    [RelayCommand]
+    private void OpenResultUrl()
+    {
+        if (!string.IsNullOrWhiteSpace(ResultUrl)) OpenUrl(ResultUrl);
+    }
 
     [RelayCommand]
     private void OpenFacebook() => OpenUrl("https://www.facebook.com");

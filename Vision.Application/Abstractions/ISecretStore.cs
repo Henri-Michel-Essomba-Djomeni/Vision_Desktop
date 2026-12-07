@@ -7,6 +7,9 @@ public static class SecretKeys
     public const string AiApiKey = "ai.apiKey"; // ancienne cle, migree vers Anthropic au demarrage
     public const string AnthropicApiKey = "ai.anthropic.apiKey";
     public const string GeminiApiKey = "ai.gemini.apiKey";
+    public const string YouTubeClientId = "youtube.clientId";
+    public const string YouTubeClientSecret = "youtube.clientSecret";
+    public const string YouTubeRefreshToken = "youtube.refreshToken";
     public const string YouTubeApiKey = "youtube.apiKey";
 }
 

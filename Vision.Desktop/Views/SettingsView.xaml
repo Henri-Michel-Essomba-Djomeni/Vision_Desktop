@@ -245,6 +245,47 @@
                                                Visibility="{Binding AiHasError, Converter={StaticResource BoolToVis}}"/>
                                 </StackPanel>
                             </Border>
+
+                            <!-- YouTube : envoi de videos depuis l'assistant de promotion -->
+                            <Border BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,1,0,0" Margin="0,18,0,0" Padding="0,16,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="YouTube" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <TextBlock Text="Créez un projet Google Cloud, activez YouTube Data API v3, puis créez un identifiant OAuth de type « Application de bureau ». Les secrets sont chiffrés par Windows et jamais réaffichés."
+                                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                        <TextBlock Text="Statut : " Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding YouTubeStatusText}" FontWeight="SemiBold"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="ID client" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                    <PasswordBox x:Name="YouTubeClientIdBox" Margin="0,0,0,10"/>
+                                    <TextBlock Text="Secret client" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
+                                    <PasswordBox x:Name="YouTubeClientSecretBox" Margin="0,0,0,12"/>
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <Button Style="{StaticResource PrimaryButton}" Content="Enregistrer"
+                                                Click="OnSaveYouTubeClick"/>
+                                        <Button Style="{StaticResource GhostButton}" Content="Se connecter" Margin="10,0,0,0"
+                                                Command="{Binding ConnectYouTubeCommand}"/>
+                                        <Button Style="{StaticResource GhostButton}" Content="Annuler" Margin="10,0,0,0"
+                                                Command="{Binding CancelYouTubeConnectCommand}"
+                                                Visibility="{Binding YouTubeBusy, Converter={StaticResource BoolToVis}}"/>
+                                        <Button Style="{StaticResource GhostButton}" Content="Se déconnecter" Margin="10,0,0,0"
+                                                Command="{Binding DisconnectYouTubeCommand}"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding YouTubeStepText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                               Visibility="{Binding YouTubeBusy, Converter={StaticResource BoolToVis}}"/>
+                                    <TextBlock Text="Les vidéos envoyées par une application non vérifiée peuvent rester privées."
+                                               Foreground="{StaticResource Brush.Warning}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                    <TextBlock Text="{Binding YouTubeMessage}" Foreground="{Binding YouTubeMessageLevel, Converter={StaticResource MsgBrush}}"
+                                               TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding YouTubeError}" Foreground="{StaticResource Brush.Danger}"
+                                               TextWrapping="Wrap" Margin="0,8,0,0"
+                                               Visibility="{Binding YouTubeHasError, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
                 </TabItem>

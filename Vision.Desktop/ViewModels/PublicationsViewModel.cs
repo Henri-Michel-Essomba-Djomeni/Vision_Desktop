@@ -28,6 +28,7 @@ public sealed record PublicationRow(SocialPostInfo Info)
     };
     public string DateText => Info.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
     public bool HasOutput => !string.IsNullOrWhiteSpace(Info.OutputPath);
+    public bool HasExternalUrl => !string.IsNullOrWhiteSpace(Info.ExternalUrl);
 }
 
 public partial class PublicationsViewModel : ViewModelBase
@@ -79,6 +80,15 @@ public partial class PublicationsViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(path)) return;
         try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true }); }
         catch (Exception ex) { ErrorMessage = "Ouverture du dossier impossible : " + ex.Message; }
+    }
+
+    [RelayCommand]
+    private void OpenExternal()
+    {
+        var url = SelectedPublication?.Info.ExternalUrl;
+        if (string.IsNullOrWhiteSpace(url)) return;
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch (Exception ex) { ErrorMessage = "Ouverture impossible : " + ex.Message; }
     }
 
     [RelayCommand]

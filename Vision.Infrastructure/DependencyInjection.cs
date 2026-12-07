@@ -55,6 +55,8 @@ public static class DependencyInjection
         services.AddSingleton<DemoAiClient>();
         services.AddSingleton<IVideoAnalysisService, VideoAnalysisService>();
         services.AddSingleton<IPromotionService, PromotionService>();
+        services.AddSingleton<IYouTubeAuthService, YouTubeAuthService>();
+        services.AddSingleton<IYouTubeUploadService, YouTubeUploadService>();
         services.AddSingleton<IAssistantService, AssistantService>();
         return services;
     }

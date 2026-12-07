@@ -31,7 +31,8 @@ public sealed record PromotionGenerateRequest(
     string Caption,
     SocialPlatform Platform,
     bool PublicationAuthorized,
-    byte[]? PlayerCardPng = null);
+    byte[]? PlayerCardPng = null,
+    string PrivacyStatus = "private");
 
 // Resultat d'une generation : la publication enregistree et son dossier
 public sealed record PromotionResult(SocialPostInfo Post, string OutputPath);

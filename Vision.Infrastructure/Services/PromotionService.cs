@@ -26,11 +26,14 @@ public sealed class PromotionService : IPromotionService
     private readonly DemoAiClient _demoAi;
     private readonly IAppSettingService _appSettings;
     private readonly IAuditLogService _audit;
+    private readonly IYouTubeAuthService _youtubeAuth;
+    private readonly IYouTubeUploadService _youtubeUpload;
     private readonly string _root;
 
     public PromotionService(IDbContextFactory<VisionDbContext> factory, ICurrentUserContext user,
         IPlayerService players, IAiClientFactory aiFactory, DemoAiClient demoAi,
-        IAppSettingService appSettings, IAuditLogService audit, string? promotionRoot = null)
+        IAppSettingService appSettings, IAuditLogService audit, IYouTubeAuthService youtubeAuth,
+        IYouTubeUploadService youtubeUpload, string? promotionRoot = null)
     {
         _factory = factory;
         _user = user;
@@ -39,6 +42,8 @@ public sealed class PromotionService : IPromotionService
         _demoAi = demoAi;
         _appSettings = appSettings;
         _audit = audit;
+        _youtubeAuth = youtubeAuth;
+        _youtubeUpload = youtubeUpload;
         _root = promotionRoot ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Vision", "promotion");
     }
@@ -112,9 +117,10 @@ public sealed class PromotionService : IPromotionService
         IProgress<double>? progress = null, CancellationToken cancellationToken = default)
     {
         AccessGuard.EnsurePermission(_user, Permission.PublishSocial);
-        if (request.Platform is not (SocialPlatform.Pack or SocialPlatform.Showcase))
+        var isYouTube = request.Platform == SocialPlatform.YouTube;
+        if (isYouTube && !await _youtubeAuth.IsConnectedAsync(cancellationToken))
             throw new InvalidOperationException(
-                "La publication YouTube arrive avec la phase 20b : générez un pack ou une vitrine pour le moment.");
+                "YouTube n'est pas connecté : connectez un canal dans Paramètres > Intégrations.");
 
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);
         var player = await db.Players.Include(p => p.CurrentClub)
@@ -146,6 +152,9 @@ public sealed class PromotionService : IPromotionService
         var caption = string.IsNullOrWhiteSpace(request.Caption)
             ? PromotionContentBuilder.CaptionWithHashtags(data)
             : request.Caption.Trim();
+
+        if (isYouTube)
+            return await GenerateYouTubeAsync(db, player, clips, caption, request, progress, cancellationToken);
 
         var folder = CreateOutputFolder(player);
         try
@@ -220,6 +229,55 @@ public sealed class PromotionService : IPromotionService
             "SocialPost", post.Id.ToString());
 
         return new PromotionResult(ToInfo(post, player.FullName), folder);
+    }
+
+    // Envoi YouTube d'un seul clip : l'URL publique est memorisee dans la publication
+    private async Task<PromotionResult> GenerateYouTubeAsync(VisionDbContext db, Player player,
+        IReadOnlyList<VideoClip> clips, string caption, PromotionGenerateRequest request,
+        IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        if (clips.Count != 1)
+            throw new InvalidOperationException(
+                "L'envoi YouTube concerne une seule vidéo à la fois : sélectionnez un seul clip.");
+
+        var clip = clips[0];
+        var post = new SocialPost
+        {
+            PlayerId = player.Id,
+            ClipId = clip.Id,
+            Platform = SocialPlatform.YouTube,
+            Caption = caption,
+            Status = SocialPostStatus.Draft,
+            CreatedById = _user.UserId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        try
+        {
+            var uploaded = await _youtubeUpload.UploadAsync(
+                new YouTubeUploadRequest(clip.FilePath, clip.Title, caption, request.PrivacyStatus),
+                progress, cancellationToken);
+            post.Status = SocialPostStatus.Published;
+            post.ExternalUrl = uploaded.VideoUrl;
+            db.SocialPosts.Add(post);
+            await db.SaveChangesAsync(cancellationToken);
+            await _audit.LogAsync(_user.UserId, "PublishYouTube", "SocialPost", post.Id.ToString());
+            return new PromotionResult(ToInfo(post, player.FullName), "");
+        }
+        catch (OperationCanceledException)
+        {
+            post.Status = SocialPostStatus.Failed;
+            db.SocialPosts.Add(post);
+            await db.SaveChangesAsync(CancellationToken.None);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            post.Status = SocialPostStatus.Failed;
+            db.SocialPosts.Add(post);
+            await db.SaveChangesAsync(cancellationToken);
+            throw new InvalidOperationException(ex.Message, ex);
+        }
     }
 
     public async Task<IReadOnlyList<SocialPostInfo>> ListAsync(CancellationToken cancellationToken = default)

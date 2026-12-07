@@ -135,6 +135,48 @@ public sealed class PromotionServiceTests
         ex.Which.Message.Should().Contain("non configuré");
     }
 
+    [Fact]
+    public async Task GenerateYouTube_Success_RecordsPublicUrl()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var clipId = await fixture.SeedClipAsync(consent: true);
+
+        var result = await fixture.Service().GenerateAsync(new PromotionGenerateRequest(
+            fixture.PlayerId, [clipId], "Légende YouTube",
+            SocialPlatform.YouTube, PublicationAuthorized: true, PrivacyStatus: "unlisted"));
+
+        result.Post.Platform.Should().Be(SocialPlatform.YouTube);
+        result.Post.Status.Should().Be(SocialPostStatus.Published);
+        result.Post.ExternalUrl.Should().Be("https://www.youtube.com/watch?v=vidYouTube");
+        fixture.Upload.LastRequest!.PrivacyStatus.Should().Be("unlisted");
+    }
+
+    [Fact]
+    public async Task GenerateYouTube_RefusedWhenNotConnected()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        fixture.Auth.Connected = false;
+        var clipId = await fixture.SeedClipAsync(consent: true);
+
+        var act = async () => await fixture.Service().GenerateAsync(new PromotionGenerateRequest(
+            fixture.PlayerId, [clipId], "", SocialPlatform.YouTube, PublicationAuthorized: true));
+        var ex = await act.Should().ThrowAsync<InvalidOperationException>();
+        ex.Which.Message.Should().Contain("pas connecté");
+    }
+
+    [Fact]
+    public async Task GenerateYouTube_RefusedWithMultipleClips()
+    {
+        await using var fixture = await Fixture.CreateAsync();
+        var first = await fixture.SeedClipAsync(consent: true);
+        var second = await fixture.SeedClipAsync(consent: true);
+
+        var act = async () => await fixture.Service().GenerateAsync(new PromotionGenerateRequest(
+            fixture.PlayerId, [first, second], "", SocialPlatform.YouTube, PublicationAuthorized: true));
+        var ex = await act.Should().ThrowAsync<InvalidOperationException>();
+        ex.Which.Message.Should().Contain("une seule vidéo");
+    }
+
     // ===== Fixture =====
 
     private sealed class Fixture : IAsyncDisposable
@@ -146,6 +188,8 @@ public sealed class PromotionServiceTests
         public string PromotionRoot => Path.Combine(TempDir, "promotion");
         public FakeAppSettings Settings { get; } = new();
         public FakeAiFactory Factory { get; } = new();
+        public FakeYouTubeAuth Auth { get; } = new();
+        public FakeYouTubeUpload Upload { get; } = new();
         public Guid AdminUserId { get; } = Guid.NewGuid();
         public Guid DoctorUserId { get; } = Guid.NewGuid();
         public Guid GkCoachUserId { get; } = Guid.NewGuid();
@@ -215,7 +259,7 @@ public sealed class PromotionServiceTests
             Factory.Bind(Settings, id);
             return new PromotionService(_factory, new FakeCurrentUser(user),
                 new FakePlayerService(Profile()), Factory, new DemoAiClient(),
-                Settings, new FakeAudit(), PromotionRoot);
+                Settings, new FakeAudit(), Auth, Upload, PromotionRoot);
         }
 
         public PlayerProfileData Profile() => new()
@@ -333,6 +377,32 @@ public sealed class PromotionServiceTests
         {
             _values[(userId, key)] = value;
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakeYouTubeAuth : IYouTubeAuthService
+    {
+        public bool Connected { get; set; } = true;
+        public Task<bool> IsConfiguredAsync(CancellationToken ct = default) => Task.FromResult(true);
+        public Task<bool> IsConnectedAsync(CancellationToken ct = default) => Task.FromResult(Connected);
+        public Task<string?> GetChannelNameAsync(CancellationToken ct = default) =>
+            Task.FromResult<string?>("Chaîne Test");
+        public Task<string> ConnectAsync(IProgress<string>? steps = null, CancellationToken ct = default) =>
+            Task.FromResult("Chaîne Test");
+        public Task DisconnectAsync(CancellationToken ct = default) => Task.CompletedTask;
+        public Task<string> GetAccessTokenAsync(bool forceRefresh = false, CancellationToken ct = default) =>
+            Task.FromResult("token-factice");
+    }
+
+    private sealed class FakeYouTubeUpload : IYouTubeUploadService
+    {
+        public YouTubeUploadRequest? LastRequest { get; private set; }
+        public Task<YouTubeUploadResult> UploadAsync(YouTubeUploadRequest request,
+            IProgress<double>? progress = null, CancellationToken ct = default)
+        {
+            LastRequest = request;
+            progress?.Report(100);
+            return Task.FromResult(new YouTubeUploadResult("vidYouTube", "https://www.youtube.com/watch?v=vidYouTube"));
         }
     }
 

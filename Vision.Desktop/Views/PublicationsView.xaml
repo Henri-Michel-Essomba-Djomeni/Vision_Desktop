@@ -18,6 +18,9 @@
                     <Button Style="{StaticResource GhostButton}" Content="Ouvrir le dossier"
                             Command="{Binding OpenFolderCommand}" Margin="0,0,10,0"
                             IsEnabled="{Binding SelectedPublication.HasOutput}"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="Ouvrir sur YouTube" Margin="0,0,10,0"
+                            Command="{Binding OpenExternalCommand}"
+                            IsEnabled="{Binding SelectedPublication.HasExternalUrl}"/>
                     <Button Style="{StaticResource DangerButton}" Content="Supprimer"
                             Command="{Binding DeletePublicationCommand}"/>
                     <Button Style="{StaticResource GhostButton}" Content="Actualiser" Margin="10,0,0,0"

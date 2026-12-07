@@ -87,13 +87,24 @@
             <RadioButton Content="Pack de promotion (clips MP4, carte joueur, légende.txt, hashtags.txt)"
                          GroupName="OutputType" IsChecked="{Binding IsPackSelected, Mode=TwoWay}" Margin="0,0,0,10"/>
             <RadioButton Content="Vitrine HTML (page autonome avec les clips, prête à héberger)"
-                         GroupName="OutputType" IsChecked="{Binding IsShowcase, Mode=TwoWay}"/>
+                         GroupName="OutputType" IsChecked="{Binding IsShowcase, Mode=TwoWay}" Margin="0,0,0,10"/>
+            <RadioButton Content="YouTube (envoi d'une seule vidéo sur votre chaîne)"
+                         GroupName="OutputType" IsChecked="{Binding IsYouTube, Mode=TwoWay}"
+                         Visibility="{Binding CanYouTube, Converter={StaticResource BoolToVis}}"/>
+            <StackPanel Margin="24,10,0,0" Visibility="{Binding IsYouTube, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="Confidentialité de la vidéo" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                <RadioButton Content="Privé (par défaut)" GroupName="Privacy" IsChecked="{Binding PrivacyPrivate, Mode=TwoWay}" Margin="0,0,0,6"/>
+                <RadioButton Content="Non répertorié" GroupName="Privacy" IsChecked="{Binding PrivacyUnlisted, Mode=TwoWay}" Margin="0,0,0,6"/>
+                <RadioButton Content="Public" GroupName="Privacy" IsChecked="{Binding PrivacyPublic, Mode=TwoWay}"/>
+            </StackPanel>
         </StackPanel>
 
         <!-- Etape 4 : apercu et confirmation -->
         <StackPanel Visibility="{Binding IsStep4, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="4 — Aperçu et confirmation" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
-            <TextBlock Text="{Binding SummaryText}" FontSize="14" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,14"/>
+            <TextBlock Text="{Binding SummaryText}" FontSize="14" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,8"/>
+            <TextBlock Text="{Binding YouTubeConfirmText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"
+                       Visibility="{Binding HasYouTubeConfirm, Converter={StaticResource BoolToVis}}"/>
             <CheckBox Content="J'ai l'autorisation de publier cette vidéo et ces informations"
                       IsChecked="{Binding PublicationAuthorized, Mode=TwoWay}" Margin="0,0,0,10"/>
             <TextBlock Text="{Binding GenerateHintText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
@@ -121,7 +132,10 @@
                     <Button Style="{StaticResource GhostButton}" Content="Ouvrir Facebook"
                             Command="{Binding OpenFacebookCommand}" Margin="0,0,8,8"/>
                     <Button Style="{StaticResource GhostButton}" Content="Ouvrir WhatsApp avec le texte"
-                            Command="{Binding OpenWhatsAppCommand}"/>
+                            Command="{Binding OpenWhatsAppCommand}" Margin="0,0,8,8"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="Ouvrir la vidéo YouTube"
+                            Command="{Binding OpenResultUrlCommand}"
+                            Visibility="{Binding HasResultUrl, Converter={StaticResource BoolToVis}}"/>
                 </WrapPanel>
             </StackPanel>
         </Border>

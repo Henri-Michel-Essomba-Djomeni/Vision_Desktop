@@ -34,13 +34,15 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly ITelegramBotClient _telegram;
     private readonly IAppSettingService _appSettings;
     private readonly IAiClientFactory _aiFactory;
+    private readonly IYouTubeAuthService _youTubeAuth;
+    private CancellationTokenSource? _youTubeConnectCts;
     private ScoringConfig _config = new();
     private bool _loading = true;
     private bool _loadingAi;
 
     public SettingsViewModel(ISettingsService settings, IAuthService auth, ISessionService session,
         IDialogService dialogs, ISecretStore secrets, ITelegramBotClient telegram,
-        IAppSettingService appSettings, IAiClientFactory aiFactory)
+        IAppSettingService appSettings, IAiClientFactory aiFactory, IYouTubeAuthService youTubeAuth)
     {
         _settings = settings;
         _auth = auth;
@@ -50,6 +52,7 @@ public partial class SettingsViewModel : ViewModelBase
         _telegram = telegram;
         _appSettings = appSettings;
         _aiFactory = aiFactory;
+        _youTubeAuth = youTubeAuth;
         Title = "Paramètres";
     }
 
@@ -107,6 +110,19 @@ public partial class SettingsViewModel : ViewModelBase
 
     public bool AiHasError => !string.IsNullOrEmpty(AiError);
 
+    // YouTube : identifiants OAuth DPAPI, connexion par navigateur (PKCE)
+    [ObservableProperty] private bool _youTubeConfigured;
+    [ObservableProperty] private bool _youTubeConnected;
+    [ObservableProperty] private string _youTubeStatusText = "Non configuré";
+    [ObservableProperty] private string _youTubeChannelName = "";
+    [ObservableProperty] private string _youTubeMessage = "";
+    [ObservableProperty] private MessageLevel _youTubeMessageLevel = MessageLevel.Info;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(YouTubeHasError))] private string _youTubeError = "";
+    [ObservableProperty] private bool _youTubeBusy;
+    [ObservableProperty] private string _youTubeStepText = "";
+
+    public bool YouTubeHasError => !string.IsNullOrEmpty(YouTubeError);
+
     // Radio Gemini : inverse de AiUseAnthropic (groupe de boutons radio)
     public bool AiUseGemini
     {
@@ -138,6 +154,7 @@ public partial class SettingsViewModel : ViewModelBase
         StatusText = "";
         await LoadTelegramStatusAsync();
         await LoadAiSettingsAsync();
+        await LoadYouTubeStatusAsync();
     }
 
     // Statut du bot Telegram : jeton present ou non, sans jamais afficher le jeton
@@ -424,6 +441,126 @@ public partial class SettingsViewModel : ViewModelBase
         }
         catch (OperationCanceledException) { throw; }
         catch { return message; }
+    }
+
+    // ===== YouTube =====
+
+    private async Task LoadYouTubeStatusAsync()
+    {
+        try
+        {
+            YouTubeConfigured = await _youTubeAuth.IsConfiguredAsync();
+            YouTubeConnected = await _youTubeAuth.IsConnectedAsync();
+            var channel = await _youTubeAuth.GetChannelNameAsync();
+            YouTubeChannelName = channel ?? "";
+            YouTubeStatusText = YouTubeConnected
+                ? $"Connecté en tant que {channel ?? "chaîne YouTube"}"
+                : YouTubeConfigured ? "Configuré" : "Non configuré";
+        }
+        catch (Exception ex)
+        {
+            YouTubeStatusText = "Non configuré";
+            YouTubeError = await RedactYouTubeAsync(ex.Message);
+        }
+    }
+
+    // Identifiants saisis dans les PasswordBox : jamais reaffichees
+    public async Task SaveYouTubeCredentialsAsync(string clientId, string clientSecret)
+    {
+        YouTubeError = "";
+        YouTubeMessage = "";
+        if (string.IsNullOrWhiteSpace(clientId) || string.IsNullOrWhiteSpace(clientSecret))
+        {
+            YouTubeError = "Saisissez l'ID client et le secret client YouTube.";
+            return;
+        }
+        try
+        {
+            YouTubeBusy = true;
+            await _secrets.SetAsync(SecretKeys.YouTubeClientId, clientId.Trim());
+            await _secrets.SetAsync(SecretKeys.YouTubeClientSecret, clientSecret.Trim());
+            await LoadYouTubeStatusAsync();
+            YouTubeMessageLevel = MessageLevel.Success;
+            YouTubeMessage = "Identifiants enregistrés. Cliquez sur « Se connecter » pour autoriser l'accès.";
+        }
+        catch (Exception ex) { YouTubeError = await RedactYouTubeAsync(ex.Message); }
+        finally { YouTubeBusy = false; }
+    }
+
+    [RelayCommand]
+    private async Task ConnectYouTubeAsync()
+    {
+        YouTubeError = "";
+        YouTubeMessage = "";
+        if (!await _youTubeAuth.IsConfiguredAsync())
+        {
+            YouTubeMessageLevel = MessageLevel.Info;
+            YouTubeMessage = "Renseignez d'abord l'ID client et le secret client, puis enregistrez-les.";
+            return;
+        }
+
+        _youTubeConnectCts?.Cancel();
+        _youTubeConnectCts = new CancellationTokenSource();
+        YouTubeBusy = true;
+        YouTubeStepText = "Ouverture du navigateur…";
+        try
+        {
+            var progress = new Progress<string>(step => YouTubeStepText = step);
+            var channel = await _youTubeAuth.ConnectAsync(progress, _youTubeConnectCts.Token);
+            await LoadYouTubeStatusAsync();
+            YouTubeMessageLevel = MessageLevel.Success;
+            YouTubeMessage = $"Connecté en tant que {channel}.";
+        }
+        catch (OperationCanceledException)
+        {
+            YouTubeError = "Connexion annulée.";
+        }
+        catch (Exception ex) { YouTubeError = await RedactYouTubeAsync(ex.Message); }
+        finally
+        {
+            YouTubeBusy = false;
+            _youTubeConnectCts = null;
+        }
+    }
+
+    [RelayCommand]
+    private void CancelYouTubeConnect() => _youTubeConnectCts?.Cancel();
+
+    [RelayCommand]
+    private async Task DisconnectYouTubeAsync()
+    {
+        if (!_dialogs.Confirm("Déconnecter le canal YouTube de cette application ?")) return;
+        YouTubeError = "";
+        YouTubeMessage = "";
+        try
+        {
+            YouTubeBusy = true;
+            await _youTubeAuth.DisconnectAsync();
+            await LoadYouTubeStatusAsync();
+            YouTubeMessageLevel = MessageLevel.Success;
+            YouTubeMessage = "Canal déconnecté.";
+        }
+        catch (Exception ex) { YouTubeError = await RedactYouTubeAsync(ex.Message); }
+        finally { YouTubeBusy = false; }
+    }
+
+    private async Task<string> RedactYouTubeAsync(string message)
+    {
+        try
+        {
+            foreach (var key in new[]
+                     {
+                         SecretKeys.YouTubeClientSecret, SecretKeys.YouTubeRefreshToken, SecretKeys.YouTubeClientId
+                     })
+            {
+                var secret = await _secrets.GetAsync(key);
+                if (!string.IsNullOrEmpty(secret))
+                    message = message.Replace(secret, "***", StringComparison.Ordinal);
+            }
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { /* secrets illisibles : message propre par construction */ }
+        return message;
     }
 
     private void CopyConfigToProperties()

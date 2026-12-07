@@ -33,4 +33,15 @@ public partial class SettingsView : UserControl
         await vm.SaveGeminiKeyAsync(key);
         GeminiKeyPasswordBox.Clear();
     }
+
+    // Identifiants YouTube : transmis au ViewModel puis effaces des champs
+    private async void OnSaveYouTubeClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SettingsViewModel vm) return;
+        var clientId = YouTubeClientIdBox.Password;
+        var clientSecret = YouTubeClientSecretBox.Password;
+        await vm.SaveYouTubeCredentialsAsync(clientId, clientSecret);
+        YouTubeClientIdBox.Clear();
+        YouTubeClientSecretBox.Clear();
+    }
 }
