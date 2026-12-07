@@ -12,10 +12,17 @@
                 <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
                     <StackPanel>
                         <TextBlock Text="Mes listes" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
-                        <ListBox ItemsSource="{Binding Lists}" DisplayMemberPath="Name"
+                        <ListBox ItemsSource="{Binding Lists}"
                                  SelectedItem="{Binding SelectedList, Mode=TwoWay}" Height="260"
                                  SelectionMode="Single" BorderThickness="1"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource DisplayTextConv}}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
                         <TextBlock Text="Aucune liste. Créez votre première shortlist." Margin="2,8,0,0">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">

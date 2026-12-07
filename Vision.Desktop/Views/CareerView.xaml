@@ -12,8 +12,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Joueur" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedPlayerOption, Mode=TwoWay}"/>
+                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}" SelectedItem="{Binding SelectedPlayerOption, Mode=TwoWay}"/>
                     </StackPanel>
                     <TextBlock Grid.Column="2" Text="{Binding CountText}" Style="{StaticResource Caption}"
                                VerticalAlignment="Bottom" Margin="0,0,0,8"/>

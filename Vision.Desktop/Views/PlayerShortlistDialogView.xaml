@@ -6,7 +6,7 @@
         <TextBlock Text="{Binding PlayerName}" Style="{StaticResource Caption}" FontSize="13" Margin="0,0,0,16"/>
 
         <TextBlock Text="Shortlist existante" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Shortlists}" DisplayMemberPath="Label"
+        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Shortlists}"
                   SelectedItem="{Binding ShortlistOption, Mode=TwoWay}"/>
 
         <TextBlock Text="… ou créer une nouvelle shortlist" Style="{StaticResource Caption}" Margin="0,12,0,4"/>

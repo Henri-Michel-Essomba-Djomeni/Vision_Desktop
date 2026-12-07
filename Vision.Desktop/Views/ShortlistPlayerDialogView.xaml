@@ -4,7 +4,7 @@
     <StackPanel Width="460" Margin="24">
         <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitle}" Margin="0,0,0,16"/>
         <TextBlock Text="Joueur *" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}" DisplayMemberPath="Label"
+        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}"
                   SelectedItem="{Binding PlayerOption, Mode=TwoWay}"/>
         <TextBlock Text="Motif" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
         <TextBox Style="{StaticResource TextInput}" Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}"

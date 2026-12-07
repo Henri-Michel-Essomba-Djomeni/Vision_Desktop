@@ -52,7 +52,7 @@
             </StackPanel>
             <StackPanel Grid.Column="4">
                 <TextBlock Text="Pied fort" Style="{StaticResource FieldLabel}"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Feet}" DisplayMemberPath="Label"
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Feet}"
                           SelectedValuePath="Value" SelectedValue="{Binding PreferredFoot}"/>
             </StackPanel>
         </Grid>
@@ -61,12 +61,12 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel>
                 <TextBlock Text="Poste principal *" Style="{StaticResource FieldLabel}"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding PrimaryPositions}" DisplayMemberPath="Label"
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding PrimaryPositions}"
                           SelectedValuePath="Value" SelectedValue="{Binding PrimaryPosition}"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
                 <TextBlock Text="Poste secondaire" Style="{StaticResource FieldLabel}"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding SecondaryPositions}" DisplayMemberPath="Label"
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding SecondaryPositions}"
                           SelectedItem="{Binding SecondaryOption}"/>
             </StackPanel>
         </Grid>
@@ -75,12 +75,12 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel>
                 <TextBlock Text="Club actuel" Style="{StaticResource FieldLabel}"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Clubs}" DisplayMemberPath="Label"
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Clubs}"
                           SelectedItem="{Binding ClubOption}"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
                 <TextBlock Text="Statut" Style="{StaticResource FieldLabel}"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Statuses}" DisplayMemberPath="Label"
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Statuses}"
                           SelectedValuePath="Value" SelectedValue="{Binding Status}"/>
             </StackPanel>
         </Grid>

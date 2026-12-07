@@ -17,8 +17,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Joueur *" Style="{StaticResource FieldLabel}"/>
-                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding PlayerOption}"/>
+                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}" SelectedItem="{Binding PlayerOption}"/>
                     </StackPanel>
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Date" Style="{StaticResource FieldLabel}"/>

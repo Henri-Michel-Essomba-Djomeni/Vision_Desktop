@@ -4,6 +4,23 @@
              xmlns:conv="clr-namespace:Vision.Desktop.Converters">
     <UserControl.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <!-- Cellules tronquees avec points de suspension + infobulle complete -->
+        <Style x:Key="UserIdColumn" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Username}"/>
+        </Style>
+        <Style x:Key="UserNameColumn" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding DisplayName}"/>
+        </Style>
+        <Style x:Key="UserRoleColumn" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding RoleLabel}"/>
+        </Style>
+        <Style x:Key="UserPlayerColumn" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding PlayerName}"/>
+        </Style>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -54,10 +71,10 @@
                                   Background="Transparent" BorderThickness="0" RowHeaderWidth="0"
                                   MinHeight="280">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Identifiant" Binding="{Binding Username}" Width="*"/>
-                                <DataGridTextColumn Header="Nom" Binding="{Binding DisplayName}" Width="*"/>
-                                <DataGridTextColumn Header="Rôle" Binding="{Binding RoleLabel}" Width="*"/>
-                                <DataGridTextColumn Header="Joueur lié" Binding="{Binding PlayerName}" Width="*"/>
+                                <DataGridTextColumn Header="Identifiant" Binding="{Binding Username}" Width="*" MinWidth="150" ElementStyle="{StaticResource UserIdColumn}"/>
+                                <DataGridTextColumn Header="Nom" Binding="{Binding DisplayName}" Width="*" MinWidth="190" ElementStyle="{StaticResource UserNameColumn}"/>
+                                <DataGridTextColumn Header="Rôle" Binding="{Binding RoleLabel}" Width="*" MinWidth="200" ElementStyle="{StaticResource UserRoleColumn}"/>
+                                <DataGridTextColumn Header="Joueur lié" Binding="{Binding PlayerName}" Width="*" ElementStyle="{StaticResource UserPlayerColumn}"/>
                                 <DataGridCheckBoxColumn Header="Actif" Binding="{Binding IsActive}" Width="70"/>
                                 <DataGridCheckBoxColumn Header="Telegram" Binding="{Binding IsTelegramLinked}" Width="80"/>
                                 <DataGridTextColumn Header="Dernière connexion" Binding="{Binding LastLogin}" Width="140"/>
@@ -76,12 +93,12 @@
                             <TextBlock Text="Nom affiché" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
                             <TextBox Text="{Binding NewDisplayName, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
                             <TextBlock Text="Mot de passe (8+ caractères)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                            <TextBox Text="{Binding NewPassword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                            <PasswordBox x:Name="NewPasswordBox" PasswordChanged="OnNewPasswordChanged" Margin="0,0,0,8"/>
                             <TextBlock Text="Rôle" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                            <ComboBox ItemsSource="{Binding Roles}" SelectedValuePath="Role" DisplayMemberPath="Label"
+                            <ComboBox ItemsSource="{Binding Roles}" SelectedValuePath="Role"
                                       SelectedValue="{Binding NewRole}" Margin="0,0,0,8"/>
                             <TextBlock Text="Joueur lié (rôle Joueur)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                            <ComboBox ItemsSource="{Binding PlayerOptions}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                            <ComboBox ItemsSource="{Binding PlayerOptions}" SelectedValuePath="Id"
                                       SelectedValue="{Binding NewPlayerId}" Margin="0,0,0,8"/>
                             <TextBlock Text="Email (optionnel)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
                             <TextBox Text="{Binding NewEmail, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
@@ -98,12 +115,12 @@
                             <TextBlock Text="{Binding SelectedUser.Username}" Style="{StaticResource Caption}" Margin="0,2,0,12"/>
 
                             <TextBlock Text="Rôle" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                            <ComboBox ItemsSource="{Binding Roles}" SelectedValuePath="Role" DisplayMemberPath="Label"
+                            <ComboBox ItemsSource="{Binding Roles}" SelectedValuePath="Role"
                                       SelectedValue="{Binding EditRole}" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource GhostButton}" Content="Modifier le rôle" Command="{Binding ChangeRoleCommand}" Margin="0,0,0,12"/>
 
                             <TextBlock Text="Joueur lié (rôle Joueur)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                            <ComboBox ItemsSource="{Binding PlayerOptions}" SelectedValuePath="Id" DisplayMemberPath="Name"
+                            <ComboBox ItemsSource="{Binding PlayerOptions}" SelectedValuePath="Id"
                                       SelectedValue="{Binding EditPlayerId}" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource GhostButton}" Content="Lier le joueur" Command="{Binding LinkPlayerCommand}" Margin="0,0,0,12"/>
 
@@ -120,7 +137,7 @@
                             </StackPanel>
 
                             <TextBlock Text="Nouveau mot de passe (8+ caractères)" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                            <TextBox Text="{Binding ResetPassword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"/>
+                            <PasswordBox x:Name="ResetPasswordBox" PasswordChanged="OnResetPasswordChanged" Margin="0,0,0,8"/>
                             <Button Style="{StaticResource GhostButton}" Content="Réinitialiser le mot de passe" Command="{Binding ResetPasswordCommand}"/>
                         </StackPanel>
                     </Border>

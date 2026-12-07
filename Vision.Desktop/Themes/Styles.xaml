@@ -1,10 +1,14 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:controls="clr-namespace:Vision.Desktop.Controls">
+                    xmlns:controls="clr-namespace:Vision.Desktop.Controls"
+                    xmlns:conv="clr-namespace:Vision.Desktop.Converters">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Colors.xaml"/>
         <ResourceDictionary Source="Icons.xaml"/>
     </ResourceDictionary.MergedDictionaries>
+
+    <!-- Texte lisible des objets de liste (regle 21) -->
+    <conv:DisplayTextConverter x:Key="DisplayTextConv"/>
 
     <!-- ===== Textes ===== -->
     <Style x:Key="PageTitle" TargetType="TextBlock">
@@ -206,9 +210,9 @@
 
     <!-- ===== Menu lateral : icone (Tag) + texte ===== -->
     <Style x:Key="NavButton" TargetType="RadioButton">
-        <Setter Property="Height" Value="40"/>
+        <Setter Property="Height" Value="36"/>
         <Setter Property="Foreground" Value="{StaticResource Brush.TextMuted}"/>
-        <Setter Property="Margin" Value="0,2"/>
+        <Setter Property="Margin" Value="0,1"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -336,6 +340,7 @@
 
     <!-- ===== Champs ===== -->
     <Style x:Key="TextInput" TargetType="TextBox">
+        <Setter Property="MinHeight" Value="38"/>
         <Setter Property="Background" Value="{StaticResource Brush.Surface2}"/>
         <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Brush.Text}"/>
@@ -383,6 +388,7 @@
     </Style>
 
     <Style x:Key="DarkPasswordBox" TargetType="PasswordBox">
+        <Setter Property="MinHeight" Value="38"/>
         <Setter Property="Background" Value="{StaticResource Brush.Surface2}"/>
         <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Brush.Text}"/>
@@ -419,6 +425,15 @@
     <Style x:Key="DarkComboBox" TargetType="ComboBox">
         <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
         <Setter Property="MinHeight" Value="36"/>
+        <!-- Texte lisible des objets (regle 21) : liste et zone de selection -->
+        <Setter Property="ItemTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Text="{Binding Converter={StaticResource DisplayTextConv}}"
+                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBox">

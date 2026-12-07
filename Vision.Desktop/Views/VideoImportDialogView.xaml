@@ -11,8 +11,7 @@
         <TextBlock Text="Importer une vidéo" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16"/>
 
         <TextBlock Text="Joueur" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding PlayerOptions}"
-                  DisplayMemberPath="FullName" SelectedValuePath="Id"
+        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding PlayerOptions}" SelectedValuePath="Id"
                   SelectedValue="{Binding SelectedPlayerId, Mode=TwoWay}" Margin="0,0,0,12"/>
 
         <TextBlock Text="Fichier vidéo" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
@@ -23,12 +22,12 @@
         </Grid>
 
         <TextBlock Text="Titre" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-        <TextBox Style="{StaticResource TextInput}" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12"/>
+        <TextBox Style="{StaticResource TextInput}" Text="{Binding ClipTitle, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,12"/>
 
         <TextBlock Text="Date de l'enregistrement" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
         <controls:DateField SelectedDate="{Binding RecordedAt, Mode=TwoWay}" Margin="0,0,0,14"/>
 
-        <CheckBox Content="Consentement obtenu (obligatoire)" IsChecked="{Binding ConsentConfirmed, Mode=TwoWay}" Margin="0,0,0,4"/>
+        <CheckBox Content="Consentement obtenu (obligatoire)" IsChecked="{Binding ConsentConfirmed, Mode=TwoWay}" Margin="0,0,0,12"/>
         <TextBlock Text="Joueur mineur : la note de consentement est obligatoire (joueur ou tuteur légal)."
                    Style="{StaticResource Caption}" TextWrapping="Wrap"
                    Visibility="{Binding IsMinorSelected, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8"/>
@@ -40,6 +39,8 @@
                      Visibility="{Binding IsBusy, Converter={StaticResource BoolToVis}}"/>
         <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap"
                    Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8"/>
+        <TextBlock Text="{Binding ImportHintText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                   Visibility="{Binding HasImportHint, Converter={StaticResource BoolToVis}}" Margin="0,0,0,8"/>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Style="{StaticResource GhostButton}" Content="Annuler" Command="{Binding CancelCommand}" Margin="0,0,10,0"/>

@@ -14,8 +14,7 @@
                         <TextBlock Text="Critères" Style="{StaticResource CardTitle}" Margin="0,0,0,16"/>
 
                         <TextBlock Text="Poste" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Positions}"
-                                  DisplayMemberPath="Label" SelectedItem="{Binding SelectedPosition}"/>
+                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Positions}" SelectedItem="{Binding SelectedPosition}"/>
 
                         <Grid Margin="0,16,0,0">
                             <TextBlock Text="Âge maximum" Style="{StaticResource Caption}"/>

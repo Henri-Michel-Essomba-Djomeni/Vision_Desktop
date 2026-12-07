@@ -30,20 +30,16 @@
             <WrapPanel>
                 <TextBox Style="{StaticResource SearchBox}" Width="240" Margin="0,0,10,0" Tag="Nom ou club…"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" Width="170" Margin="0,0,10,0" ItemsSource="{Binding Positions}"
-                          DisplayMemberPath="Label" SelectedItem="{Binding PositionOption}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" Width="170" Margin="0,0,10,0" ItemsSource="{Binding Positions}" SelectedItem="{Binding PositionOption}"/>
                 <TextBlock Text="Âge" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <TextBox Style="{StaticResource TextInput}" Width="60" Margin="0,0,6,0" ToolTip="Âge minimum"
                          Text="{Binding MinAge, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}"/>
                 <TextBlock Text="à" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                 <TextBox Style="{StaticResource TextInput}" Width="60" Margin="0,0,10,0" ToolTip="Âge maximum"
                          Text="{Binding MaxAge, UpdateSourceTrigger=PropertyChanged, TargetNullValue=''}"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" Width="170" Margin="0,0,10,0" ItemsSource="{Binding Statuses}"
-                          DisplayMemberPath="Label" SelectedItem="{Binding StatusOption}"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" Width="170" Margin="0,0,10,0" ItemsSource="{Binding Clubs}"
-                          DisplayMemberPath="Label" SelectedItem="{Binding ClubOption}"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" Width="150" Margin="0,0,10,0" ItemsSource="{Binding SortOptions}"
-                          DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding SortBy}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" Width="170" Margin="0,0,10,0" ItemsSource="{Binding Statuses}" SelectedItem="{Binding StatusOption}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" Width="170" Margin="0,0,10,0" ItemsSource="{Binding Clubs}" SelectedItem="{Binding ClubOption}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" Width="150" Margin="0,0,10,0" ItemsSource="{Binding SortOptions}" SelectedValuePath="Value" SelectedValue="{Binding SortBy}"/>
                 <Button Style="{StaticResource GhostButton}" Margin="0,0,10,0" Command="{Binding ToggleSortCommand}"
                         Content="{Binding SortDirectionText}"/>
                 <Button Style="{StaticResource GhostButton}" Command="{Binding ResetFiltersCommand}" Content="Réinitialiser"/>

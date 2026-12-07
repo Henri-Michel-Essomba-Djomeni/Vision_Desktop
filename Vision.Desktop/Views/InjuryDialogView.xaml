@@ -16,7 +16,7 @@
             </StackPanel>
         </Grid>
         <TextBlock Text="GravitÃ©" Style="{StaticResource Caption}" Margin="0,12,0,4"/>
-        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Severities}" DisplayMemberPath="Label"
+        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Severities}"
                   SelectedValuePath="Value" SelectedValue="{Binding Severity}"/>
         <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>

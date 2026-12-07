@@ -14,8 +14,7 @@
             </StackPanel>
             <StackPanel Grid.Column="2">
                 <TextBlock Text="Contexte" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Contexts}"
-                          DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Context}"/>
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Contexts}" SelectedValuePath="Value" SelectedValue="{Binding Context}"/>
             </StackPanel>
         </Grid>
 

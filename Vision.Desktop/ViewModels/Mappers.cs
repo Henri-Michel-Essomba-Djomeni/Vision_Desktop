@@ -187,4 +187,19 @@ public static class Mappers
         var total = (int)Math.Round(Math.Max(0, seconds));
         return $"{total / 60:00}:{total % 60:00}";
     }
+
+    // Couleur d'un message selon son niveau : un etat neutre n'est jamais rouge
+    public static Brush MessageBrush(MessageLevel level) => level switch
+    {
+        MessageLevel.Success => BrushOf("Brush.Success"),
+        MessageLevel.Warning => BrushOf("Brush.Warning"),
+        MessageLevel.Error => BrushOf("Brush.Danger"),
+        _ => BrushOf("Brush.InfoLight")
+    };
+
+    private static Brush BrushOf(string key) =>
+        System.Windows.Application.Current?.TryFindResource(key) as Brush ?? Brushes.Gray;
 }
+
+// Niveau d'un message d'interface (info neutre, succes, avertissement, erreur)
+public enum MessageLevel { Info, Success, Warning, Error }

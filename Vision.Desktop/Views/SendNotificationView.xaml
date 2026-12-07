@@ -62,10 +62,10 @@
                                          IsChecked="{Binding IsAllMode, Mode=OneWay}"/>
                         </StackPanel>
 
-                        <ComboBox ItemsSource="{Binding Players}" DisplayMemberPath="Name"
+                        <ComboBox ItemsSource="{Binding Players}"
                                   SelectedItem="{Binding SelectedPlayer}" Margin="0,0,0,12"
                                   Visibility="{Binding IsSingleMode, Converter={StaticResource BoolToVis}}"/>
-                        <ComboBox ItemsSource="{Binding PositionGroups}" DisplayMemberPath="Label"
+                        <ComboBox ItemsSource="{Binding PositionGroups}"
                                   SelectedItem="{Binding SelectedGroup}" Margin="0,0,0,12"
                                   Visibility="{Binding IsGroupMode, Converter={StaticResource BoolToVis}}"/>
                         <TextBlock Text="La notification sera adressée à tous les joueurs de votre périmètre."
@@ -90,12 +90,12 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Type" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                                <ComboBox ItemsSource="{Binding Types}" DisplayMemberPath="Label"
+                                <ComboBox ItemsSource="{Binding Types}"
                                           SelectedItem="{Binding SelectedType}"/>
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Priorité" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                                <ComboBox ItemsSource="{Binding Priorities}" DisplayMemberPath="Label"
+                                <ComboBox ItemsSource="{Binding Priorities}"
                                           SelectedItem="{Binding SelectedPriority}"/>
                             </StackPanel>
                         </Grid>
@@ -105,7 +105,7 @@
                             <TextBlock Text="{Binding TitleLengthText}" Style="{StaticResource Caption}"
                                        HorizontalAlignment="Right"/>
                         </Grid>
-                        <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" MaxLength="80"
+                        <TextBox Text="{Binding NotificationTitle, UpdateSourceTrigger=PropertyChanged}" MaxLength="80"
                                  Margin="0,0,0,12"/>
 
                         <Grid Margin="0,0,0,4">

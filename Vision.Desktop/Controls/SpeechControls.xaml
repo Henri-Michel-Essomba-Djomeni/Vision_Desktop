@@ -44,7 +44,7 @@
                            FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,0,0"/>
                 <TextBlock Grid.Column="4" Text="Voix" Style="{StaticResource Caption}" VerticalAlignment="Center"/>
                 <ComboBox Grid.Column="5" Style="{StaticResource DarkComboBox}"
-                          ItemsSource="{Binding Voices, ElementName=Root}" DisplayMemberPath="DisplayName"
+                          ItemsSource="{Binding Voices, ElementName=Root}"
                           SelectedItem="{Binding SelectedVoice, ElementName=Root, Mode=TwoWay}"/>
             </Grid>
         </StackPanel>

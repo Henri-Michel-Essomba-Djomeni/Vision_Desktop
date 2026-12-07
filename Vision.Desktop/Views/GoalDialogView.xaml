@@ -10,7 +10,7 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <StackPanel>
                 <TextBlock Text="CatÃ©gorie" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Categories}" DisplayMemberPath="Label"
+                <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Categories}"
                           SelectedValuePath="Value" SelectedValue="{Binding Category}"/>
             </StackPanel>
             <StackPanel Grid.Column="2">
@@ -24,7 +24,7 @@
         </Grid>
         <Slider Minimum="0" Maximum="100" Value="{Binding Progress}" Margin="0,6,0,0"/>
         <TextBlock Text="Statut" Style="{StaticResource Caption}" Margin="0,14,0,4"/>
-        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Statuses}" DisplayMemberPath="Label"
+        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Statuses}"
                   SelectedValuePath="Value" SelectedValue="{Binding Status}"/>
         <TextBlock Text="{Binding ErrorText}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap" Margin="0,12,0,0"/>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">

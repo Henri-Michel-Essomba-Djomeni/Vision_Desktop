@@ -83,6 +83,7 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _telegramStatusText = "Non configuré";
     [ObservableProperty] private string _telegramBotText = "Aucun bot vérifié.";
     [ObservableProperty] private string _telegramMessage = "";
+    [ObservableProperty] private MessageLevel _telegramMessageLevel = MessageLevel.Info;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(TelegramHasError))] private string _telegramError = "";
     [ObservableProperty] private bool _telegramBusy;
 
@@ -95,6 +96,7 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty] private string _aiFrameIntervalText = "4";
     [ObservableProperty] private bool _aiDemoMode;
     [ObservableProperty] private string _aiMessage = "";
+    [ObservableProperty] private MessageLevel _aiMessageLevel = MessageLevel.Info;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(AiHasError))] private string _aiError = "";
     [ObservableProperty] private bool _aiBusy;
 
@@ -159,6 +161,7 @@ public partial class SettingsViewModel : ViewModelBase
             TelegramBusy = true;
             await _secrets.SetAsync(SecretKeys.TelegramBotToken, token.Trim());
             await LoadTelegramStatusAsync();
+            TelegramMessageLevel = MessageLevel.Success;
             TelegramMessage = "Jeton enregistré. Testez la connexion pour vérifier le bot.";
         }
         catch (Exception ex)
@@ -178,7 +181,8 @@ public partial class SettingsViewModel : ViewModelBase
             TelegramBusy = true;
             if (!await _secrets.ContainsAsync(SecretKeys.TelegramBotToken))
             {
-                TelegramError = "Aucun jeton enregistré. Renseignez le jeton du bot avant de tester.";
+                TelegramMessageLevel = MessageLevel.Info;
+                TelegramMessage = "Aucun jeton enregistré. Renseignez le jeton du bot avant de tester.";
                 return;
             }
 
@@ -186,6 +190,7 @@ public partial class SettingsViewModel : ViewModelBase
             TelegramBotText = $"Bot connecté : {info.DisplayName}";
             TelegramConfigured = true;
             TelegramStatusText = "Connecté";
+            TelegramMessageLevel = MessageLevel.Success;
             TelegramMessage = "Connexion au bot réussie.";
         }
         catch (Exception ex)
@@ -209,6 +214,7 @@ public partial class SettingsViewModel : ViewModelBase
             await _secrets.RemoveAsync(SecretKeys.TelegramBotToken);
             TelegramBotText = "Aucun bot vérifié.";
             await LoadTelegramStatusAsync();
+            TelegramMessageLevel = MessageLevel.Success;
             TelegramMessage = "Jeton supprimé.";
         }
         catch (Exception ex)
@@ -259,6 +265,7 @@ public partial class SettingsViewModel : ViewModelBase
             AiBusy = true;
             await _secrets.SetAsync(SecretKeys.AiApiKey, apiKey.Trim());
             await LoadAiSettingsAsync();
+            AiMessageLevel = MessageLevel.Success;
             AiMessage = "Clé enregistrée. Testez la connexion pour la vérifier.";
         }
         catch (Exception ex) { AiError = await RedactAiAsync(ex.Message); }
@@ -288,6 +295,7 @@ public partial class SettingsViewModel : ViewModelBase
             await _appSettings.SetAsync(CurrentUserId, AiSettingKeys.Model, model);
             await _appSettings.SetAsync(CurrentUserId, AiSettingKeys.FrameIntervalSec,
                 interval.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            AiMessageLevel = MessageLevel.Success;
             AiMessage = "Réglages IA enregistrés.";
         }
         catch (Exception ex) { AiError = await RedactAiAsync(ex.Message); }
@@ -304,11 +312,13 @@ public partial class SettingsViewModel : ViewModelBase
             AiBusy = true;
             if (!await _secrets.ContainsAsync(SecretKeys.AiApiKey))
             {
-                AiError = "Aucune clé API enregistrée. Renseignez la clé avant de tester.";
+                AiMessageLevel = MessageLevel.Info;
+                AiMessage = "Aucune clé API enregistrée. Renseignez la clé avant de tester.";
                 return;
             }
             var model = string.IsNullOrWhiteSpace(AiModel) ? AiSettingKeys.DefaultModel : AiModel.Trim();
             var response = await _ai.TestAsync(model);
+            AiMessageLevel = MessageLevel.Success;
             AiMessage = $"Connexion réussie : {response}";
         }
         catch (Exception ex) { AiError = await RedactAiAsync(ex.Message); }
@@ -326,6 +336,7 @@ public partial class SettingsViewModel : ViewModelBase
             AiBusy = true;
             await _secrets.RemoveAsync(SecretKeys.AiApiKey);
             await LoadAiSettingsAsync();
+            AiMessageLevel = MessageLevel.Success;
             AiMessage = "Clé supprimée.";
         }
         catch (Exception ex) { AiError = await RedactAiAsync(ex.Message); }

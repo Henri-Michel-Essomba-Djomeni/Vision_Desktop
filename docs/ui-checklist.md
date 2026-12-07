@@ -1,5 +1,25 @@
 # Checklist UI — Phase 12b
 
+## Contrôles obligatoires pour tout nouvel écran
+
+- **Listes déroulantes lisibles** : aucun objet brut (« Type { Prop = »…) dans un ComboBox ou une
+  liste ; le texte vient de `DisplayTextConverter` (propriétés Label, DisplayName, Name, FullName,
+  Title, Text) ou d'un `ToString()` surchargé — jamais de `DisplayMemberPath` avec le style global.
+  Vérifier aussi la zone de sélection fermée du ComboBox, pas seulement la liste ouverte.
+- **Champs de saisie propres** : `ViewModelBase.Title` est le titre de la fenêtre, jamais un champ
+  de formulaire ; les champs de saisie portent des noms propres (ex. `ClipTitle`, `NotificationTitle`)
+  et démarrent vides (ou avec une valeur par défaut volontaire et documentée).
+- **Libellés jamais tronqués sans issue** : largeurs minimales suffisantes + ellipse + infobulle avec
+  le texte complet pour les colonnes et listes ; les mots de passe sont des `PasswordBox` d'une ligne,
+  vidés après usage.
+- **Niveaux de message respectés** : Info = gris-bleu, Succès = vert, Avertissement = orange,
+  Erreur = rouge (voir `MessageLevel` dans `Mappers`) ; un état neutre (« non configuré ») n'est
+  jamais rouge — seul un échec réel l'est.
+- **Contraste et lisibilité** : aucun texte sombre sur fond sombre ; chaque écran créé ou modifié est
+  ouvert et vérifié avant le rapport de phase (règle 23 de AGENT.md).
+- **Menu latéral** : aucun élément coupé en haut quand le menu défile (marge haute suffisante) ;
+  hauteur d'entrée compacte (36 px, marge 1).
+
 | Écran | Corrections 12b | À vérifier à l'écran |
 |---|---|---|
 | Connexion | Styles sombres hérités de la 12a, champs lisibles | Saisie, focus, message d'erreur, bouton Se connecter |

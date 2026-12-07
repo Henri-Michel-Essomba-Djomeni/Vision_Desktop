@@ -99,7 +99,7 @@
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <TextBlock Text="Comparer avec :" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <ComboBox Style="{StaticResource DarkComboBox}" Width="320"
-                                          ItemsSource="{Binding CompareClips}" DisplayMemberPath="Title"
+                                          ItemsSource="{Binding CompareClips}"
                                           SelectedItem="{Binding SelectedCompareClip, Mode=TwoWay}"/>
                             </StackPanel>
                         </StackPanel>
@@ -262,8 +262,7 @@
                         <TextBlock Text="Historique des analyses" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="10"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                            <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Analyses}"
-                                      DisplayMemberPath="Label" SelectedItem="{Binding SelectedAnalysis, Mode=TwoWay}"/>
+                            <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Analyses}" SelectedItem="{Binding SelectedAnalysis, Mode=TwoWay}"/>
                             <Button Grid.Column="2" Style="{StaticResource GhostButton}" Content="Supprimer"
                                     Command="{Binding DeleteAnalysisCommand}" CommandParameter="{Binding SelectedAnalysis}"/>
                         </Grid>

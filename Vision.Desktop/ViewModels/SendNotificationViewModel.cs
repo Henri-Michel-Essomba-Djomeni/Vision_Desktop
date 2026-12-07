@@ -63,7 +63,7 @@ public partial class SendNotificationViewModel : ViewModelBase
     [ObservableProperty] private NotificationPriorityChoice _selectedPriority = new(NotificationPriority.Normal, "Normale");
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(TitleLengthText), nameof(PreviewTitle))]
-    private string _title = "";
+    private string _notificationTitle = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(BodyLengthText), nameof(PreviewBody))]
     private string _body = "";
 
@@ -89,9 +89,9 @@ public partial class SendNotificationViewModel : ViewModelBase
     public bool HasWarning => !string.IsNullOrEmpty(WarningMessage);
     public bool HasMissingAccounts => MissingAccountCount > 0;
     public bool HasTelegramMissing => SendTelegram && PlayersWithoutTelegram > 0;
-    public string TitleLengthText => $"{Title.Length}/80";
+    public string TitleLengthText => $"{NotificationTitle.Length}/80";
     public string BodyLengthText => $"{Body.Length}/500";
-    public string PreviewTitle => string.IsNullOrWhiteSpace(Title) ? "Titre de la notification" : Title;
+    public string PreviewTitle => string.IsNullOrWhiteSpace(NotificationTitle) ? "Titre de la notification" : NotificationTitle;
     public string PreviewBody => string.IsNullOrWhiteSpace(Body) ? "Le message apparaîtra ici." : Body;
     public string PreviewTypeLabel => SelectedType.Label;
     public BadgeKind PreviewPriorityKind => Mappers.NotificationPriorityKind(SelectedPriority.Priority);
@@ -259,12 +259,12 @@ public partial class SendNotificationViewModel : ViewModelBase
         StatusMessage = "";
         WarningMessage = "";
 
-        if (string.IsNullOrWhiteSpace(Title))
+        if (string.IsNullOrWhiteSpace(NotificationTitle))
         {
             ErrorMessage = "Le titre est obligatoire.";
             return;
         }
-        if (Title.Trim().Length > 80)
+        if (NotificationTitle.Trim().Length > 80)
         {
             ErrorMessage = "Le titre ne doit pas dépasser 80 caractères.";
             return;
@@ -301,7 +301,7 @@ public partial class SendNotificationViewModel : ViewModelBase
         {
             IsBusy = true;
             var channels = new NotificationChannelOptions(SendInApp, SendTelegram);
-            var result = await _notifications.SendToPlayersWithChannelsAsync(ids, Title.Trim(), Body.Trim(),
+            var result = await _notifications.SendToPlayersWithChannelsAsync(ids, NotificationTitle.Trim(), Body.Trim(),
                 channels, SelectedType.Type, priority: SelectedPriority.Priority);
 
             // L'envoi dans l'application reste le socle ; Telegram est un complement
@@ -334,7 +334,7 @@ public partial class SendNotificationViewModel : ViewModelBase
                 }
             }
 
-            Title = "";
+            NotificationTitle = "";
             Body = "";
             await RefreshRecipientsAsync();
             await LoadHistoryAsync();

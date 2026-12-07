@@ -1,8 +1,10 @@
 <UserControl x:Class="Vision.Desktop.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:MessageLevelToBrushConverter x:Key="MsgBrush"/>
         <Style x:Key="SumText" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
             <Setter Property="Foreground" Value="{StaticResource Brush.Primary}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -28,7 +30,7 @@
                             <TextBlock Text="Les poids sont relatifs : ils sont normalisés lors du calcul du niveau actuel."
                                        Style="{StaticResource Caption}" Margin="0,0,0,14"/>
                             <ComboBox Style="{StaticResource DarkComboBox}" Width="280" HorizontalAlignment="Left"
-                                      ItemsSource="{Binding Positions}" DisplayMemberPath="Label"
+                                      ItemsSource="{Binding Positions}"
                                       SelectedItem="{Binding PositionOption, Mode=TwoWay}"/>
                             <ItemsControl ItemsSource="{Binding Weights}" Margin="0,18,0,0">
                                 <ItemsControl.ItemTemplate>
@@ -152,7 +154,7 @@
                                         Command="{Binding RemoveTelegramCommand}"/>
                             </StackPanel>
 
-                            <TextBlock Text="{Binding TelegramMessage}" Foreground="{StaticResource Brush.Success}"
+                            <TextBlock Text="{Binding TelegramMessage}" Foreground="{Binding TelegramMessageLevel, Converter={StaticResource MsgBrush}}"
                                        TextWrapping="Wrap" Margin="0,12,0,0"/>
                             <TextBlock Text="{Binding TelegramError}" Foreground="{StaticResource Brush.Danger}"
                                        TextWrapping="Wrap" Margin="0,8,0,0"
@@ -193,7 +195,7 @@
                                     <Button Style="{StaticResource GhostButton}" Content="Enregistrer les réglages IA"
                                             Command="{Binding SaveAiSettingsCommand}" HorizontalAlignment="Left"/>
 
-                                    <TextBlock Text="{Binding AiMessage}" Foreground="{StaticResource Brush.Success}"
+                                    <TextBlock Text="{Binding AiMessage}" Foreground="{Binding AiMessageLevel, Converter={StaticResource MsgBrush}}"
                                                TextWrapping="Wrap" Margin="0,12,0,0"/>
                                     <TextBlock Text="{Binding AiError}" Foreground="{StaticResource Brush.Danger}"
                                                TextWrapping="Wrap" Margin="0,8,0,0"

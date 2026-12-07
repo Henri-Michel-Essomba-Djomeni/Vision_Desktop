@@ -19,8 +19,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel>
                         <TextBlock Text="Joueur" Style="{StaticResource Caption}" Margin="0,0,0,4"/>
-                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}"
-                                  DisplayMemberPath="Label" TextSearch.TextPath="Label"
+                        <ComboBox Style="{StaticResource DarkComboBox}" ItemsSource="{Binding Players}" TextSearch.TextPath="Label"
                                   SelectedItem="{Binding SelectedPlayerOption, Mode=TwoWay}"/>
                     </StackPanel>
                     <Button Grid.Column="2" Style="{StaticResource PrimaryButton}" Content="+ Blessure"

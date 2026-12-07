@@ -29,3 +29,11 @@ dotnet ef migrations add Nom --project Vision.Infrastructure --startup-project V
 
 20. Toute modification d'une entité, d'une relation, d'un index ou d'un DbSet exige une migration EF dans le même commit ;
     ne jamais terminer une phase sans lancer `dotnet ef migrations add` si le modèle a changé, puis lancer l'application.
+
+21. Toute liste déroulante affiche un texte lisible grâce à DisplayTextConverter (ou ToString surchargé) ;
+    jamais d'objet brut, jamais de DisplayMemberPath avec le style global.
+22. ViewModelBase.Title est le titre de la fenêtre ;
+    les champs de saisie portent des noms propres et démarrent vides.
+23. Avant le rapport d'une phase, ouvre CHAQUE écran créé ou modifié et vérifie : aucun « Type { Prop = »,
+    aucun champ pré-rempli par erreur, aucun libellé tronqué, aucune information neutre en rouge,
+    aucun texte sombre sur fond sombre.

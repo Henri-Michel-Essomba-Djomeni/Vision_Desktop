@@ -20,13 +20,15 @@ public partial class VideoImportDialogViewModel : ViewModelBase
 
     [ObservableProperty] private Guid? _selectedPlayerId;
     [ObservableProperty] private string _sourcePath = "";
-    [ObservableProperty] private string _title = "";
+    [ObservableProperty] private string _clipTitle = "";
     [ObservableProperty] private DateTime? _recordedAt = DateTime.Today;
     [ObservableProperty] private bool _consentConfirmed;
     [ObservableProperty] private string _consentNote = "";
     [ObservableProperty] private bool _isMinorSelected;
     [ObservableProperty] private double _importProgress;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasError))] private string _errorMessage = "";
+    [ObservableProperty] private string _importHintText = "";
+    [ObservableProperty] private bool _hasImportHint = true;
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
     public bool ConsentNoteRequired => IsMinorSelected;
@@ -52,6 +54,7 @@ public partial class VideoImportDialogViewModel : ViewModelBase
             else
                 SelectedPlayerId = PlayerOptions.FirstOrDefault()?.Id;
             RefreshMinor();
+            RefreshImportHint();
         }
         catch (Exception ex) { ErrorMessage = ex.Message; }
     }
@@ -60,11 +63,26 @@ public partial class VideoImportDialogViewModel : ViewModelBase
     {
         RefreshMinor();
         ImportCommand.NotifyCanExecuteChanged();
+        RefreshImportHint();
     }
 
-    partial void OnSourcePathChanged(string value) => ImportCommand.NotifyCanExecuteChanged();
+    partial void OnSourcePathChanged(string value)
+    {
+        ImportCommand.NotifyCanExecuteChanged();
+        RefreshImportHint();
+    }
 
-    partial void OnConsentConfirmedChanged(bool value) => ImportCommand.NotifyCanExecuteChanged();
+    partial void OnClipTitleChanged(string value)
+    {
+        ImportCommand.NotifyCanExecuteChanged();
+        RefreshImportHint();
+    }
+
+    partial void OnConsentConfirmedChanged(bool value)
+    {
+        ImportCommand.NotifyCanExecuteChanged();
+        RefreshImportHint();
+    }
 
     private void RefreshMinor()
     {
@@ -74,7 +92,23 @@ public partial class VideoImportDialogViewModel : ViewModelBase
     }
 
     private bool CanImport() =>
-        SelectedPlayerId.HasValue && !string.IsNullOrWhiteSpace(SourcePath) && ConsentConfirmed && !IsBusy;
+        SelectedPlayerId.HasValue && !string.IsNullOrWhiteSpace(SourcePath) &&
+        !string.IsNullOrWhiteSpace(ClipTitle) && ConsentConfirmed && !IsBusy;
+
+    // Texte d'aide expliquant pourquoi le bouton Importer est encore grise
+    private void RefreshImportHint()
+    {
+        var missing = new List<string>();
+        if (!SelectedPlayerId.HasValue) missing.Add("choisissez un joueur");
+        if (string.IsNullOrWhiteSpace(SourcePath)) missing.Add("choisissez un fichier vidéo");
+        if (string.IsNullOrWhiteSpace(ClipTitle)) missing.Add("saisissez un titre");
+        if (!ConsentConfirmed) missing.Add("confirmez le consentement");
+
+        HasImportHint = missing.Count > 0 && !IsBusy;
+        ImportHintText = missing.Count == 0
+            ? ""
+            : "Pour importer : " + string.Join(", ", missing) + ".";
+    }
 
     [RelayCommand]
     private void PickFile()
@@ -83,8 +117,8 @@ public partial class VideoImportDialogViewModel : ViewModelBase
             "Vidéos (*.mp4;*.mov;*.avi;*.mkv)|*.mp4;*.mov;*.avi;*.mkv|Tous les fichiers (*.*)|*.*");
         if (string.IsNullOrWhiteSpace(path)) return;
         SourcePath = path;
-        if (string.IsNullOrWhiteSpace(Title))
-            Title = Path.GetFileNameWithoutExtension(path);
+        if (string.IsNullOrWhiteSpace(ClipTitle))
+            ClipTitle = Path.GetFileNameWithoutExtension(path);
     }
 
     [RelayCommand(CanExecute = nameof(CanImport))]
@@ -99,7 +133,7 @@ public partial class VideoImportDialogViewModel : ViewModelBase
             await _videos.ImportAsync(new ImportVideoRequest(
                 SelectedPlayerId!.Value,
                 SourcePath,
-                Title,
+                ClipTitle,
                 RecordedAt ?? DateTime.Today,
                 ConsentConfirmed,
                 ConsentNote), progress);
@@ -109,7 +143,12 @@ public partial class VideoImportDialogViewModel : ViewModelBase
         {
             ErrorMessage = ex.Message;
         }
-        finally { IsBusy = false; }
+        finally
+        {
+            IsBusy = false;
+            RefreshImportHint();
+            ImportCommand.NotifyCanExecuteChanged();
+        }
     }
 
     [RelayCommand]
