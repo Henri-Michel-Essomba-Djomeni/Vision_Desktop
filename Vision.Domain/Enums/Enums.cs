@@ -86,3 +86,11 @@ public enum VideoAnalysisStatus { Pending, Done, Failed }
 public enum SocialPlatform { Pack, Showcase, YouTube }
 
 public enum SocialPostStatus { Draft, Ready, Published, Failed }
+
+public enum FormationCode { Four333, Four442, Four231, Three532, Five323, Four151 }
+
+public enum LineupStatus { Draft, Proposal, Published }
+
+public enum StrategyVisibility { Staff, Squad }
+
+public enum TrainingType { Tactical, Physical, Technical, Recovery }

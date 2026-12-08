@@ -61,6 +61,8 @@ public static class DependencyInjection
         services.AddSingleton<IBenchmarkService, BenchmarkService>();
         services.AddSingleton<IActivityService, ActivityService>();
         services.AddSingleton<IPollService, PollService>();
+        services.AddSingleton<ILineupService, LineupService>();
+        services.AddSingleton<ITacticsService, TacticsService>();
         services.AddSingleton<IAssistantService, AssistantService>();
         return services;
     }

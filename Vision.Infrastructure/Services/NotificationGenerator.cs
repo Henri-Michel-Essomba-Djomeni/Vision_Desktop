@@ -32,10 +32,40 @@ public class NotificationGenerator : INotificationGenerator
     public async Task<int> GenerateAsync(CancellationToken cancellationToken = default)
     {
         AccessGuard.EnsureAuthenticated(_user);
-        if (_user.Role == UserRole.Player) return 0; // le joueur ne recoit que des messages
-
         var today = DateTime.Today;
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var created = 0;
+
+        // Rappel des seances de demain aux joueurs des postes cibles
+        // (genere aussi a la connexion d'un joueur, dedup par destinataire)
+        var tomorrow = today.AddDays(1);
+        var sessions = await db.TrainingSessions.AsNoTracking()
+            .Where(s => s.Date >= tomorrow && s.Date < tomorrow.AddDays(1))
+            .ToListAsync(cancellationToken);
+        foreach (var session in sessions)
+        {
+            var targets = TrainingPositions.Parse(session.TargetPositions);
+            if (targets.Count == 0) continue;
+            var playerIds = await db.Players.AsNoTracking()
+                .Where(p => targets.Contains(p.PrimaryPosition))
+                .Select(p => p.Id)
+                .ToListAsync(cancellationToken);
+            var accounts = await db.Users.AsNoTracking()
+                .Where(u => u.Role == UserRole.Player && u.IsActive && u.PlayerId.HasValue
+                            && playerIds.Contains(u.PlayerId.Value))
+                .ToListAsync(cancellationToken);
+            foreach (var account in accounts)
+            {
+                var result = await _notifications.CreateAsync(new NotificationCreateRequest(
+                    account.Id, NotificationType.TrainingSession, "Séance demain",
+                    $"Rappel : séance « {session.Title} » demain {session.Date:dd/MM/yyyy} ({TrainingPositions.TypeLabel(session.Type)}).",
+                    NotificationPriority.Normal, NotificationTargetKind.TrainingSession, session.Id,
+                    $"training-reminder:{session.Id}:{account.PlayerId}"), cancellationToken);
+                if (result != null) created++;
+            }
+        }
+
+        if (_user.Role == UserRole.Player) return created; // le joueur ne recoit que des messages
 
         // Donnees chargees puis filtrees par la portee du role
         var players = await db.Players.AsNoTracking()
@@ -47,7 +77,6 @@ public class NotificationGenerator : INotificationGenerator
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
         var visible = AccessGuard.FilterPlayers(players, _user, p => p).ToList();
-        var created = 0;
 
         // Contrat expirant sous 6 mois (jamais pour un medecin : pas de permission finance)
         if (_user.Can(Permission.ViewContractsFinance))

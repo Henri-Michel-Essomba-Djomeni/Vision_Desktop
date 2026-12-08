@@ -355,6 +355,95 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.ToTable("Injuries");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.Lineup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FormationCode")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("MatchDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Opponent")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("CreatedById");
+
+                    b.ToTable("Lineups");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.LineupSlot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Instruction")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsCaptain")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsStarter")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("LineupId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("PlayerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SlotIndex")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("SlotPosition")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("X")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Y")
+                        .HasColumnType("REAL");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("LineupId", "SlotIndex")
+                        .IsUnique();
+
+                    b.ToTable("LineupSlots");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.MatchStat", b =>
                 {
                     b.Property<Guid>("Id")
@@ -890,6 +979,48 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.ToTable("SocialPosts");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.Strategy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("LineupId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("MatchDate")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("PublishedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("LineupId");
+
+                    b.ToTable("Strategies");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.TalentReport", b =>
                 {
                     b.Property<Guid>("Id")
@@ -941,6 +1072,46 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.HasIndex("PlayerId");
 
                     b.ToTable("TalentReports");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.TrainingSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CoachId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetPositions")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CoachId");
+
+                    b.HasIndex("Date");
+
+                    b.ToTable("TrainingSessions");
                 });
 
             modelBuilder.Entity("Vision.Domain.Entities.User", b =>
@@ -1271,6 +1442,35 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.Navigation("Player");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.Lineup", b =>
+                {
+                    b.HasOne("Vision.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.LineupSlot", b =>
+                {
+                    b.HasOne("Vision.Domain.Entities.Lineup", "Lineup")
+                        .WithMany("Slots")
+                        .HasForeignKey("LineupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Vision.Domain.Entities.Player", "Player")
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Lineup");
+
+                    b.Navigation("Player");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.MatchStat", b =>
                 {
                     b.HasOne("Vision.Domain.Entities.Player", "Player")
@@ -1464,6 +1664,24 @@ namespace Vision.Infrastructure.Data.Migrations
                     b.Navigation("Player");
                 });
 
+            modelBuilder.Entity("Vision.Domain.Entities.Strategy", b =>
+                {
+                    b.HasOne("Vision.Domain.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Vision.Domain.Entities.Lineup", "Lineup")
+                        .WithMany()
+                        .HasForeignKey("LineupId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("Lineup");
+                });
+
             modelBuilder.Entity("Vision.Domain.Entities.TalentReport", b =>
                 {
                     b.HasOne("Vision.Domain.Entities.Player", "Player")
@@ -1473,6 +1691,17 @@ namespace Vision.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Player");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.TrainingSession", b =>
+                {
+                    b.HasOne("Vision.Domain.Entities.User", "Coach")
+                        .WithMany()
+                        .HasForeignKey("CoachId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Coach");
                 });
 
             modelBuilder.Entity("Vision.Domain.Entities.User", b =>
@@ -1552,6 +1781,11 @@ namespace Vision.Infrastructure.Data.Migrations
             modelBuilder.Entity("Vision.Domain.Entities.Evaluation", b =>
                 {
                     b.Navigation("Scores");
+                });
+
+            modelBuilder.Entity("Vision.Domain.Entities.Lineup", b =>
+                {
+                    b.Navigation("Slots");
                 });
 
             modelBuilder.Entity("Vision.Domain.Entities.Notification", b =>

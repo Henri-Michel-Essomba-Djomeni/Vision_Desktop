@@ -37,6 +37,10 @@ public class VisionDbContext : DbContext
     public DbSet<Poll> Polls => Set<Poll>();
     public DbSet<PollOption> PollOptions => Set<PollOption>();
     public DbSet<PollVote> PollVotes => Set<PollVote>();
+    public DbSet<Lineup> Lineups => Set<Lineup>();
+    public DbSet<LineupSlot> LineupSlots => Set<LineupSlot>();
+    public DbSet<Strategy> Strategies => Set<Strategy>();
+    public DbSet<TrainingSession> TrainingSessions => Set<TrainingSession>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -64,6 +68,10 @@ public class VisionDbContext : DbContext
         b.Properties<VideoAnalysisStatus>().HaveConversion<string>();
         b.Properties<SocialPlatform>().HaveConversion<string>();
         b.Properties<SocialPostStatus>().HaveConversion<string>();
+        b.Properties<FormationCode>().HaveConversion<string>();
+        b.Properties<LineupStatus>().HaveConversion<string>();
+        b.Properties<StrategyVisibility>().HaveConversion<string>();
+        b.Properties<TrainingType>().HaveConversion<string>();
     }
 
     protected override void OnModelCreating(ModelBuilder m)
@@ -195,5 +203,23 @@ public class VisionDbContext : DbContext
         m.Entity<PollVote>().HasOne(v => v.Voter).WithMany()
             .HasForeignKey(v => v.VoterId).OnDelete(DeleteBehavior.Restrict);
         m.Entity<PollVote>().HasIndex(v => new { v.PollId, v.VoterId }).IsUnique();
+
+        // Tactique : les postes suivent la composition ; un joueur supprime
+        // libere ses postes sans les supprimer
+        m.Entity<Lineup>().HasOne(l => l.CreatedBy).WithMany()
+            .HasForeignKey(l => l.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<LineupSlot>().HasOne(s => s.Lineup).WithMany(l => l.Slots)
+            .HasForeignKey(s => s.LineupId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<LineupSlot>().HasOne(s => s.Player).WithMany()
+            .HasForeignKey(s => s.PlayerId).OnDelete(DeleteBehavior.SetNull);
+        m.Entity<LineupSlot>().HasIndex(s => new { s.LineupId, s.SlotIndex }).IsUnique();
+        m.Entity<Lineup>().HasIndex(l => l.CreatedAt);
+        m.Entity<Strategy>().HasOne(s => s.Lineup).WithMany()
+            .HasForeignKey(s => s.LineupId).OnDelete(DeleteBehavior.SetNull);
+        m.Entity<Strategy>().HasOne(s => s.CreatedBy).WithMany()
+            .HasForeignKey(s => s.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<TrainingSession>().HasOne(s => s.Coach).WithMany()
+            .HasForeignKey(s => s.CoachId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<TrainingSession>().HasIndex(s => s.Date);
     }
 }
