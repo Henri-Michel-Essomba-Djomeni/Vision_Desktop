@@ -149,6 +149,24 @@ public partial class ReportsViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task ShowScoreBreakdownAsync()
+    {
+        if (SelectedPlayerOption == null) return;
+        try
+        {
+            var input = await _players.BuildScoringInputAsync(SelectedPlayerOption.Value, DateTime.Today);
+            var config = await _settings.GetConfigAsync();
+            var breakdown = ScoringEngine.Explain(input, config);
+            await _dialogs.ShowDialogAsync<ScoreBreakdownDialogViewModel>(
+                new ScoreBreakdownParameter(SelectedPlayerOption.Label, breakdown));
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowMessage("Détail du calcul", ex.Message);
+        }
+    }
+
+    [RelayCommand]
     private async Task ExportPdfAsync()
     {
         if (SelectedPlayerOption == null) return;

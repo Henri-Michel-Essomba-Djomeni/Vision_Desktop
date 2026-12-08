@@ -346,6 +346,23 @@ public partial class PlayerProfileViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task ShowScoreBreakdownAsync()
+    {
+        try
+        {
+            var input = await _players.BuildScoringInputAsync(_playerId, DateTime.Today);
+            var config = await _settings.GetConfigAsync();
+            var breakdown = ScoringEngine.Explain(input, config);
+            await _dialogs.ShowDialogAsync<ScoreBreakdownDialogViewModel>(
+                new ScoreBreakdownParameter(FullName, breakdown));
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowMessage("Détail du calcul", ex.Message);
+        }
+    }
+
+    [RelayCommand]
     private async Task ExportPdfAsync()
     {
         var path = _files.PickSaveFile(Mappers.Initials(FullName) + "-" + FullName.Replace(' ', '_') + ".pdf",

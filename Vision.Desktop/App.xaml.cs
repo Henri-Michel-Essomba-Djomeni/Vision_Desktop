@@ -109,6 +109,7 @@ public partial class App : System.Windows.Application
                     services.AddTransient<TacticsViewModel>();
                     services.AddTransient<PublishLineupDialogViewModel>();
                     services.AddTransient<ImportPlayersDialogViewModel>();
+                    services.AddTransient<ScoreBreakdownDialogViewModel>();
                     services.AddSingleton<PlayerCardRenderer>();
                     services.AddTransient<SettingsViewModel>();
                     services.AddTransient<PlaceholderViewModel>();

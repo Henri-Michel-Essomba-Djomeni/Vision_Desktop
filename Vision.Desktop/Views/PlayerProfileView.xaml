@@ -152,8 +152,10 @@
             </Grid>
 
             <!-- Lecture vocale de la justification -->
-            <controls:SpeechControls Margin="0,16,0,12"
-                                     SpeechEnabled="{Binding SpeechEnabled, Mode=TwoWay}"
+            <StackPanel Orientation="Horizontal" Margin="0,16,0,12">
+                <Button Style="{StaticResource GhostButton}" Content="Voir le détail du calcul"
+                        Command="{Binding ShowScoreBreakdownCommand}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                <controls:SpeechControls SpeechEnabled="{Binding SpeechEnabled, Mode=TwoWay}"
                                      IsSpeaking="{Binding IsSpeechSpeaking}"
                                      IsPaused="{Binding IsSpeechPaused}"
                                      Rate="{Binding SpeechRate, Mode=TwoWay}"
@@ -162,6 +164,7 @@
                                      ListenCommand="{Binding ListenSpeechCommand}"
                                      PauseResumeCommand="{Binding PauseResumeSpeechCommand}"
                                      StopCommand="{Binding StopSpeechCommand}"/>
+            </StackPanel>
 
             <!-- Justification structuree en pleine largeur -->
             <controls:JustificationPanel Margin="0,0,0,0"

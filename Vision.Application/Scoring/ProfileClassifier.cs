@@ -22,6 +22,37 @@ public static class ProfileClassifier
         return (PlayerProfile.LimitedProfile, $"Profil limité : score global inférieur à {N(c.RotationMinScore)}.");
     }
 
+    // Meme classification que Classify, avec le verdict de chaque regle dans l'ordre
+    public static (PlayerProfile Profile, string WinningRule, IReadOnlyList<RuleOutcome> Rules) ExplainRules(
+        int age, double potential, double talent, ScoringConfig c)
+    {
+        var checks = new (bool Matched, PlayerProfile Profile, string Rule)[]
+        {
+            (age <= c.YoungMaxAge && potential >= c.GemMinPotential && talent >= c.GemMinScore,
+                PlayerProfile.Gem, $"Profil Pépite : âge ≤ {c.YoungMaxAge} ans, potentiel ≥ {N(c.GemMinPotential)} et score global ≥ {N(c.GemMinScore)}."),
+            (age >= c.EliteMinAge && talent >= c.EliteMinScore,
+                PlayerProfile.ConfirmedElite, $"Profil Élite confirmé : âge ≥ {c.EliteMinAge} ans et score global ≥ {N(c.EliteMinScore)}."),
+            (age <= c.YoungMaxAge && potential >= c.RisingMinPotential,
+                PlayerProfile.RisingProspect, $"Profil Jeune à suivre : âge ≤ {c.YoungMaxAge} ans et potentiel ≥ {N(c.RisingMinPotential)}."),
+            (talent >= c.StarterMinScore,
+                PlayerProfile.ReliableStarter, $"Profil Titulaire fiable : score global ≥ {N(c.StarterMinScore)}."),
+            (talent >= c.RotationMinScore,
+                PlayerProfile.RotationPlayer, $"Profil Joueur de rotation : score global ≥ {N(c.RotationMinScore)}.")
+        };
+
+        var rules = new List<RuleOutcome>();
+        foreach (var check in checks)
+        {
+            rules.Add(new RuleOutcome(check.Rule, check.Matched));
+            if (check.Matched)
+                return (check.Profile, check.Rule, rules);
+        }
+
+        var fallback = $"Profil limité : score global inférieur à {N(c.RotationMinScore)}.";
+        rules.Add(new RuleOutcome(fallback, true));
+        return (PlayerProfile.LimitedProfile, fallback, rules);
+    }
+
     public static (Recommendation Value, string Rule) Recommend(PlayerProfile profile, double confidence, RiskLevel risk, ScoringConfig c)
     {
         switch (profile)

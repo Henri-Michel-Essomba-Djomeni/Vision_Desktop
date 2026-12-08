@@ -61,4 +61,56 @@ public static class PerformanceCalculator
         // Passes ignorees : son poids est redistribue
         return (wR * ratingScore + wP * productivity + wD * defensive) / (wR + wP + wD);
     }
+
+    // Meme calcul que Compute, avec toutes les valeurs intermediaires
+    public static PerformanceBreakdown? Explain(IEnumerable<MatchSnapshot> matches, Position position)
+    {
+        var used = matches.Where(m => m.MinutesPlayed >= 20).OrderByDescending(m => m.Date).Take(10).ToList();
+        if (used.Count == 0) return null;
+
+        double minutes = used.Sum(m => (double)m.MinutesPlayed);
+        double ratingScore = used.Sum(m => m.Rating * m.MinutesPlayed) / minutes * 10;
+
+        if (position == Position.Goalkeeper)
+        {
+            int saves = used.Sum(m => m.Saves), conceded = used.Sum(m => m.GoalsConceded);
+            double saveScore = saves + conceded > 0
+                ? Math.Clamp(((double)saves / (saves + conceded) - 0.5) / 0.4 * 100, 0, 100)
+                : ratingScore;
+            return new PerformanceBreakdown(
+                true, used.Count, ratingScore,
+                null, null, null, null, null, 0, false,
+                saves, conceded, saveScore,
+                0.5, 0.5, null, null,
+                0.5 * ratingScore + 0.5 * saveScore);
+        }
+
+        double Per90(Func<MatchSnapshot, double> f) => used.Sum(f) / minutes * 90;
+
+        double prod = Per90(m => m.Goals + 0.7 * m.Assists + 0.15 * m.KeyPasses);
+        double productivity = Math.Clamp(prod / ProductivityRef[position] * 100, 0, 100);
+
+        double def = Per90(m => m.TacklesWon + m.Interceptions);
+        double defensive = Math.Clamp(def / DefenseRef[position] * 100, 0, 100);
+
+        var (wR, wP, wD, wA) = Mix[position];
+        int attempted = used.Sum(m => m.PassesAttempted);
+        if (attempted >= 20)
+        {
+            double accuracy = (double)used.Sum(m => m.PassesCompleted) / attempted * 100;
+            return new PerformanceBreakdown(
+                false, used.Count, ratingScore,
+                prod, productivity, def, defensive, accuracy, attempted, false,
+                0, 0, null,
+                wR, wP, wD, wA,
+                wR * ratingScore + wP * productivity + wD * defensive + wA * accuracy);
+        }
+
+        return new PerformanceBreakdown(
+            false, used.Count, ratingScore,
+            prod, productivity, def, defensive, null, attempted, true,
+            0, 0, null,
+            wR, wP, wD, wA,
+            (wR * ratingScore + wP * productivity + wD * defensive) / (wR + wP + wD));
+    }
 }

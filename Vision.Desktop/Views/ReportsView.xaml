@@ -21,6 +21,8 @@
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Bottom">
                         <Button Style="{StaticResource PrimaryButton}" Content="Exporter en PDF"
                                 Command="{Binding ExportPdfCommand}" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource GhostButton}" Content="Voir le détail du calcul"
+                                Command="{Binding ShowScoreBreakdownCommand}" Margin="0,0,8,0"/>
                         <Button Style="{StaticResource GhostButton}" Content="Exporter la liste en CSV"
                                 Command="{Binding ExportCsvCommand}"/>
                     </StackPanel>
