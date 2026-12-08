@@ -1,5 +1,6 @@
 using Vision.Application.Models;
 using Vision.Application.Speech;
+using Vision.Domain.Enums;
 
 namespace Vision.Application.Benchmark;
 
@@ -7,6 +8,34 @@ namespace Vision.Application.Benchmark;
 // (nombres en lettres via NombreEnLettres, aucun tiret).
 public static class BenchmarkTextBuilder
 {
+    // Libelle pluriel du poste pour les phrases ("Parmi les milieux offensifs...")
+    public static string PositionPluralLabel(Position position) => position switch
+    {
+        Position.Goalkeeper => "gardiens",
+        Position.CentreBack => "défenseurs centraux",
+        Position.FullBack => "latéraux",
+        Position.DefensiveMid => "milieux défensifs",
+        Position.CentralMid => "milieux centraux",
+        Position.AttackingMid => "milieux offensifs",
+        Position.Winger => "ailiers",
+        _ => "attaquants"
+    };
+
+    // Tranche d'age reelle de la cohorte retenue, lue dans les criteres utilises
+    // (repli 16-34 ans quand seul le poste a servi de critere)
+    public static (int Min, int Max) AgeRange(BenchmarkResult result, int playerAge)
+    {
+        foreach (var criteria in result.CriteriaUsed)
+        {
+            var marker = criteria.IndexOf("±", StringComparison.Ordinal);
+            if (marker < 0) continue;
+            var digits = new string(criteria.Skip(marker + 1).TakeWhile(char.IsDigit).ToArray());
+            if (int.TryParse(digits, out var years) && years > 0)
+                return (Math.Max(0, playerAge - years), playerAge + years);
+        }
+        return (16, 34);
+    }
+
     public static IReadOnlyList<string> Build(BenchmarkResult result, string positionPluralLabel,
         int ageMin, int ageMax)
     {

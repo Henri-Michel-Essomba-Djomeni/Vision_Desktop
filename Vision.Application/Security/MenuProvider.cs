@@ -32,6 +32,7 @@ public static class MenuProvider
             new("videos", "Vidéos", "Icon.Video", Permission.UploadVideos),
             new("assistant", "Assistant IA", "Icon.Assistant"),
             new("publications", "Publications", "Icon.Reports", Permission.PublishSocial),
+            new("polls", "Sondages", "Icon.Reports", Permission.Vote),
             new("users", "Utilisateurs", "Icon.Users", Permission.ManageUsers),
             new("settings", "Paramètres", "Icon.Settings", Permission.ManageUsers)
         };

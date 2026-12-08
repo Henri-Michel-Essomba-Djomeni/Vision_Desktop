@@ -92,6 +92,9 @@ public partial class VideoPlayerViewModel : ViewModelBase
     [ObservableProperty] private string _playerName = "";
     [ObservableProperty] private Uri? _mediaSource;
     [ObservableProperty] private bool _isBestMoment;
+    // Clip visible dans l'espace du joueur (bascule reservee au staff)
+    [ObservableProperty] private bool _visibleToPlayer;
+    [ObservableProperty] private bool _canManageVisibility;
     [ObservableProperty] private double _durationSec;
     [ObservableProperty] private double _currentPositionSec;
     [ObservableProperty] private string _currentPositionText = "00:00";
@@ -177,6 +180,9 @@ public partial class VideoPlayerViewModel : ViewModelBase
             Title = clip.Title;
             PlayerName = clip.PlayerName;
             IsBestMoment = clip.IsBestMoment;
+            VisibleToPlayer = clip.VisibleToPlayer;
+            CanManageVisibility = _session is ICurrentUserContext visibilityCtx
+                                  && visibilityCtx.Can(Permission.UploadVideos);
             DurationSec = clip.DurationSec;
             DurationText = Mappers.FormatDuration(DurationSec);
             MediaSource = ToUri(clip.FilePath);
@@ -365,6 +371,21 @@ public partial class VideoPlayerViewModel : ViewModelBase
             ErrorMessage = "";
             await _videos.SetBestMomentAsync(_clipId, !IsBestMoment);
             IsBestMoment = !IsBestMoment;
+        }
+        catch (Exception ex) { ErrorMessage = ex.Message; }
+    }
+
+    [RelayCommand]
+    private async Task ToggleVisibleToPlayerAsync()
+    {
+        try
+        {
+            ErrorMessage = "";
+            await _videos.SetVisibleToPlayerAsync(_clipId, !VisibleToPlayer);
+            VisibleToPlayer = !VisibleToPlayer;
+            StatusMessage = VisibleToPlayer
+                ? "Vidéo visible dans l'espace du joueur."
+                : "Vidéo masquée dans l'espace du joueur.";
         }
         catch (Exception ex) { ErrorMessage = ex.Message; }
     }

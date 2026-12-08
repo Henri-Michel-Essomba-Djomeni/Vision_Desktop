@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vision.Application.Abstractions;
+using Vision.Application.Benchmark;
 using Vision.Application.Models;
 using Vision.Application.Scoring;
 using Vision.Application.Security;
@@ -31,13 +32,15 @@ public partial class PlayerProfileViewModel : ViewModelBase
     private readonly ISpeechService _speech;
     private readonly IAppSettingService _appSettings;
     private readonly IVideoService _videos;
+    private readonly IBenchmarkService _benchmarks;
     private Guid _playerId;
     private ScoreResult? _score;
     private bool _loadingSpeech;
 
     public PlayerProfileViewModel(IPlayerService players, INavigationService nav, IDialogService dialogs,
         ISettingsService settings, IReportService reports, IRadarImageService radar, IFileDialogService files,
-        ISessionService session, ISpeechService speech, IAppSettingService appSettings, IVideoService videos)
+        ISessionService session, ISpeechService speech, IAppSettingService appSettings, IVideoService videos,
+        IBenchmarkService benchmarks)
     {
         _settings = settings;
         _players = players;
@@ -50,6 +53,7 @@ public partial class PlayerProfileViewModel : ViewModelBase
         _speech = speech;
         _appSettings = appSettings;
         _videos = videos;
+        _benchmarks = benchmarks;
         _speech.SegmentStarted += OnSpeechSegmentStarted;
         _speech.StateChanged += OnSpeechStateChanged;
     }
@@ -113,6 +117,16 @@ public partial class PlayerProfileViewModel : ViewModelBase
     public ObservableCollection<InfoRow> InjuryRows { get; } = new();
     public ObservableCollection<InfoRow> NoteRows { get; } = new();
 
+    // Onglet Benchmark (version staff nominative, reservee aux roles autorises)
+    [ObservableProperty] private bool _hasBenchmarkStaff;
+    [ObservableProperty] private bool _benchmarkIsSufficient;
+    [ObservableProperty] private string _benchmarkHeaderText = "";
+    [ObservableProperty] private string _benchmarkWidenedText = "";
+    [ObservableProperty] private string _benchmarkInsufficientText = "";
+    [ObservableProperty] private IReadOnlyList<string> _benchmarkSentences = Array.Empty<string>();
+    public ObservableCollection<BenchmarkIndicatorRow> BenchmarkRows { get; } = new();
+    public ObservableCollection<BenchmarkCohortMember> CohortRows { get; } = new();
+
     public override Task InitializeAsync(object? parameter)
     {
         if (parameter is Guid id) _playerId = id;
@@ -174,6 +188,54 @@ public partial class PlayerProfileViewModel : ViewModelBase
         JustificationItems = s.Justification;
 
         FillTabs(p, await _settings.GetConfigAsync());
+        await LoadBenchmarkStaffAsync(p);
+    }
+
+    // Benchmark staff : agregats + cohorte nominative dans la portee du role.
+    // Les roles sans acces a la version nominative gardent l'onglet masque.
+    private async Task LoadBenchmarkStaffAsync(Player p)
+    {
+        HasBenchmarkStaff = false;
+        BenchmarkIsSufficient = false;
+        BenchmarkRows.Clear();
+        CohortRows.Clear();
+        try
+        {
+            var view = await _benchmarks.GetStaffAsync(_playerId);
+            var result = view.Benchmark;
+            HasBenchmarkStaff = true;
+            BenchmarkIsSufficient = result.IsSufficient;
+            var (ageMin, ageMax) = BenchmarkTextBuilder.AgeRange(result, p.Age(DateTime.Today));
+            BenchmarkSentences = BenchmarkTextBuilder.Build(result,
+                BenchmarkTextBuilder.PositionPluralLabel(p.PrimaryPosition), ageMin, ageMax);
+            BenchmarkHeaderText = result.IsSufficient
+                ? $"Échantillon de {result.SampleSize} joueurs · {string.Join(", ", result.CriteriaUsed)}"
+                : "";
+            BenchmarkWidenedText = result.WidenedSteps.Count > 0
+                ? $"Échantillon élargi : {string.Join(", ", result.WidenedSteps)}"
+                : "";
+            BenchmarkInsufficientText = result.IsSufficient ? "" : BenchmarkSentences.FirstOrDefault() ?? "";
+            foreach (var row in BenchmarkIndicatorRow.From(result)) BenchmarkRows.Add(row);
+            foreach (var member in view.Cohort) CohortRows.Add(member);
+        }
+        catch { HasBenchmarkStaff = false; }
+    }
+
+    [RelayCommand]
+    private async Task ListenBenchmarkStaffAsync()
+    {
+        if (BenchmarkSentences.Count == 0) return;
+        if (!_speech.HasFrenchVoice)
+        {
+            _dialogs.ShowMessage("Lecture vocale",
+                "Aucune voix française installée. Ouvrez Paramètres Windows > Heure et langue > Voix pour en ajouter une.");
+            return;
+        }
+
+        _speech.SelectedVoice = SelectedVoice;
+        _speech.Rate = SpeechRate;
+        await _speech.SpeakAsync(BenchmarkSentences
+            .Select((s, i) => new SpeechSegment($"benchmark-staff-{i}", s)).ToList());
     }
 
     private void FillTabs(Player p, ScoringConfig cfg)

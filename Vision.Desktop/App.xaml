@@ -45,6 +45,7 @@
             <DataTemplate DataType="{x:Type vm:AssistantViewModel}"><views:AssistantView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PromotionDialogViewModel}"><views:PromotionDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PublicationsViewModel}"><views:PublicationsView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PollsViewModel}"><views:PollsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>
         </ResourceDictionary>

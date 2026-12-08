@@ -14,7 +14,8 @@ public sealed record VideoListItem(
     DateTime RecordedAt,
     VideoSource Source,
     bool IsBestMoment,
-    int MarkerCount);
+    int MarkerCount,
+    bool VisibleToPlayer = false);
 
 // Repere d'un clip, renvoye a l'interface (chronologie triee par le service)
 public sealed record VideoMarkerInfo(

@@ -18,6 +18,8 @@ public interface IVideoService
     Task ConvertToMp4Async(Guid clipId, IProgress<double>? progress = null,
         CancellationToken cancellationToken = default);
     Task SetBestMomentAsync(Guid clipId, bool isBest, CancellationToken cancellationToken = default);
+    // Visibilite dans l'espace du joueur (staff uniquement)
+    Task SetVisibleToPlayerAsync(Guid clipId, bool visible, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid clipId, CancellationToken cancellationToken = default);
 
     Task<Guid> AddMarkerAsync(Guid clipId, double timeSec, Vision.Domain.Enums.VideoMarkerType type,

@@ -25,6 +25,10 @@
                                     Margin="0,0,10,0"/>
                     <Button Style="{StaticResource GhostButton}" Content="Marquer comme meilleur moment"
                             Command="{Binding ToggleBestMomentCommand}"/>
+                    <CheckBox Content="Visible par le joueur" Margin="12,0,0,0" VerticalAlignment="Center"
+                              IsChecked="{Binding VisibleToPlayer, Mode=OneWay}"
+                              Command="{Binding ToggleVisibleToPlayerCommand}"
+                              Visibility="{Binding CanManageVisibility, Converter={StaticResource BoolToVis}}"/>
                     <Button Style="{StaticResource PrimaryButton}" Content="Promouvoir ce clip" Margin="10,0,0,0"
                             Command="{Binding PromoteClipCommand}"
                             Visibility="{Binding CanPromote, Converter={StaticResource BoolToVis}}"/>

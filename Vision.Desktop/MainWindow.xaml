@@ -137,6 +137,10 @@
                                          Command="{Binding NavigateCommand}" CommandParameter="publications"
                                          Visibility="{Binding ShowPublications, Converter={StaticResource BoolToVis}}"
                                          IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=publications}"/>
+                            <RadioButton Style="{StaticResource NavButton}" Content="Sondages" Tag="{StaticResource Icon.Reports}"
+                                         Command="{Binding NavigateCommand}" CommandParameter="polls"
+                                         Visibility="{Binding ShowPolls, Converter={StaticResource BoolToVis}}"
+                                         IsChecked="{Binding CurrentKey, Mode=OneWay, Converter={StaticResource StringEquals}, ConverterParameter=polls}"/>
                             <RadioButton Style="{StaticResource NavButton}" Content="Utilisateurs" Tag="{StaticResource Icon.Users}"
                                          Command="{Binding NavigateCommand}" CommandParameter="users"
                                          Visibility="{Binding ShowUsers, Converter={StaticResource BoolToVis}}"

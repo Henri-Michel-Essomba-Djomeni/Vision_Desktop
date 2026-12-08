@@ -19,6 +19,21 @@
             </Border>
         </DataTemplate>
         <Style x:Key="InfoLabel" TargetType="TextBlock" BasedOn="{StaticResource Caption}"><Setter Property="Margin" Value="0,10,0,0"/></Style>
+        <DataTemplate x:Key="BenchmarkRowTemplate">
+            <StackPanel Margin="0,0,0,12">
+                <Grid>
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding Arrow}" Foreground="{Binding ArrowBrush}" Margin="0,0,6,0"/>
+                        <TextBlock Text="{Binding Detail}"/>
+                    </StackPanel>
+                </Grid>
+                <Grid Margin="0,4,0,0">
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding PercentileClamped}" Height="10"/>
+                    <Border Width="2" Height="10" Background="{StaticResource Brush.Text}" HorizontalAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -218,6 +233,48 @@
                                 </ItemsControl>
                                 <TextBlock Text="Aucune vidéo pour ce joueur pour le moment." Style="{StaticResource Caption}" Margin="0,4,0,0"
                                            Visibility="{Binding HasVideos, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="Benchmark" Visibility="{Binding HasBenchmarkStaff, Converter={StaticResource BoolToVis}}">
+                        <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="{Binding BenchmarkInsufficientText}" Style="{StaticResource Caption}" FontSize="14" TextWrapping="Wrap"
+                                           Visibility="{Binding BenchmarkIsSufficient, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                                <StackPanel Visibility="{Binding BenchmarkIsSufficient, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding BenchmarkHeaderText}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding BenchmarkWidenedText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    <ItemsControl ItemsSource="{Binding BenchmarkSentences}" Margin="0,10,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="Barre : position du joueur dans le groupe, repère central = moyenne du groupe."
+                                               Style="{StaticResource Caption}" Margin="0,6,0,12"/>
+                                    <ItemsControl ItemsSource="{Binding BenchmarkRows}" ItemTemplate="{StaticResource BenchmarkRowTemplate}"/>
+                                    <Button Style="{StaticResource GhostButton}" Content="Écouter" HorizontalAlignment="Left" Margin="0,4,0,16"
+                                            Command="{Binding ListenBenchmarkStaffCommand}"/>
+                                    <TextBlock Text="Joueurs comparés" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                    <ItemsControl ItemsSource="{Binding CohortRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Padding="4,8" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding FullName}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                        <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
+                                                            <Run Text="{Binding PositionLabel}"/>
+                                                            <Run Text=" · "/>
+                                                            <Run Text="{Binding AgeYears, Mode=OneWay}"/>
+                                                            <Run Text=" ans"/>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>

@@ -5,6 +5,34 @@
              xmlns:conv="clr-namespace:Vision.Desktop.Converters">
     <UserControl.Resources>
         <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        <conv:FilePathToImageConverter x:Key="PathToImage"/>
+        <DataTemplate x:Key="InfoRowTemplate">
+            <Border Padding="4,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Right}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="BenchmarkRowTemplate">
+            <StackPanel Margin="0,0,0,12">
+                <Grid>
+                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding Arrow}" Foreground="{Binding ArrowBrush}" Margin="0,0,6,0"/>
+                        <TextBlock Text="{Binding Detail}"/>
+                    </StackPanel>
+                </Grid>
+                <Grid Margin="0,4,0,0">
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding PercentileClamped}" Height="10"/>
+                    <Border Width="2" Height="10" Background="{StaticResource Brush.Text}" HorizontalAlignment="Center"/>
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -55,94 +83,340 @@
                     </Grid>
                 </Border>
 
-                <Grid Margin="0,0,0,16">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="Niveau" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
-                            <controls:ScoreRing Value="{Binding CurrentAbility}" Size="96" Thickness="9" Margin="0,8,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="8,0,8,0">
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="Potentiel" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
-                            <controls:ScoreRing Value="{Binding Potential}" Size="96" Thickness="9" Margin="0,8,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="8,0,8,0">
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="Performance" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
-                            <controls:ScoreRing Value="{Binding Performance}" Size="96" Thickness="9" Margin="0,8,0,0"/>
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="3" Style="{StaticResource CardStyle}" Margin="8,0,0,0">
-                        <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="Talent global" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
-                            <controls:ScoreRing Value="{Binding TalentScore}" Size="96" Thickness="9" Margin="0,8,0,0"/>
-                        </StackPanel>
-                    </Border>
-                </Grid>
+                <TabControl>
+                    <!-- Mon evolution -->
+                    <TabItem Header="Mon évolution">
+                        <StackPanel Margin="0,6,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                <Button Style="{StaticResource GhostButton}" Content="7 jours" Margin="0,0,8,0"
+                                        Command="{Binding SelectPeriodCommand}" CommandParameter="7"/>
+                                <Button Style="{StaticResource GhostButton}" Content="30 jours" Margin="0,0,8,0"
+                                        Command="{Binding SelectPeriodCommand}" CommandParameter="30"/>
+                                <Button Style="{StaticResource GhostButton}" Content="Saison"
+                                        Command="{Binding SelectPeriodCommand}" CommandParameter="season"/>
+                            </StackPanel>
 
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="2*"/>
-                        <ColumnDefinition Width="20"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Niveau" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding LevelVariationText}" Foreground="{Binding LevelVariationBrush}"
+                                                   FontWeight="SemiBold" FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                                    <StackPanel>
+                                        <TextBlock Text="Potentiel" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding PotentialVariationText}" Foreground="{Binding PotentialVariationBrush}"
+                                                   FontWeight="SemiBold" FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="Talent global" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding TalentVariationText}" Foreground="{Binding TalentVariationBrush}"
+                                                   FontWeight="SemiBold" FontSize="16" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
 
-                    <Border Style="{StaticResource CardStyle}">
-                        <StackPanel>
-                            <TextBlock Text="Radar" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
-                            <controls:RadarChart Axes="{Binding RadarAxes}" Series="{Binding RadarSeries}" Height="340"/>
+                            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="Niveau dans le temps" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                                    <controls:TrendChart Points="{Binding EvolutionPoints}" Height="240"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Activité" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                                    <controls:ActivityHeatmap Days="{Binding ActivityDays}" Height="140"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
-                    </Border>
+                    </TabItem>
 
-                    <Border Grid.Column="2" Style="{StaticResource CardStyle}">
-                        <StackPanel>
-                            <TextBlock Text="Profil" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
-                            <TextBlock Text="Âge" Style="{StaticResource Caption}"/>
-                            <TextBlock Text="{Binding AgeText}" FontWeight="SemiBold" Margin="0,2,0,10"/>
-                            <TextBlock Text="Physique" Style="{StaticResource Caption}"/>
-                            <TextBlock Text="{Binding HeightWeightText}" FontWeight="SemiBold" Margin="0,2,0,10"/>
-                            <TextBlock Text="Contrat" Style="{StaticResource Caption}"/>
-                            <TextBlock Text="{Binding ContractText}" FontWeight="SemiBold" Margin="0,2,0,10"/>
-                            <TextBlock Text="Archétype" Style="{StaticResource Caption}"/>
-                            <TextBlock Text="{Binding Archetype}" FontWeight="SemiBold" Margin="0,2,0,10" TextWrapping="Wrap"/>
-                            <TextBlock Text="Confiance" Style="{StaticResource Caption}"/>
-                            <TextBlock Text="{Binding ConfidenceText}" FontWeight="SemiBold" Margin="0,2,0,10"/>
-                            <TextBlock Text="Risque de blessure" Style="{StaticResource Caption}"/>
-                            <controls:Badge Text="{Binding InjuryRiskText}" Kind="{Binding InjuryRiskKind}" Margin="0,4,0,0"/>
+                    <!-- Mon profil -->
+                    <TabItem Header="Mon profil">
+                        <StackPanel Margin="0,6,0,0">
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,8,0">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock Text="Niveau" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                                        <controls:ScoreRing Value="{Binding CurrentAbility}" Size="96" Thickness="9" Margin="0,8,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="8,0,8,0">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock Text="Potentiel" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                                        <controls:ScoreRing Value="{Binding Potential}" Size="96" Thickness="9" Margin="0,8,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="8,0,8,0">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock Text="Performance" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                                        <controls:ScoreRing Value="{Binding Performance}" Size="96" Thickness="9" Margin="0,8,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Grid.Column="3" Style="{StaticResource CardStyle}" Margin="8,0,0,0">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <TextBlock Text="Talent global" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                                        <controls:ScoreRing Value="{Binding TalentScore}" Size="96" Thickness="9" Margin="0,8,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*"/>
+                                    <ColumnDefinition Width="20"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <Border Style="{StaticResource CardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="Radar" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                                        <controls:RadarChart Axes="{Binding RadarAxes}" Series="{Binding RadarSeries}" Height="340"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                                    <StackPanel>
+                                        <TextBlock Text="Profil" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                                        <TextBlock Text="Âge" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding AgeText}" FontWeight="SemiBold" Margin="0,2,0,10"/>
+                                        <TextBlock Text="Physique" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding HeightWeightText}" FontWeight="SemiBold" Margin="0,2,0,10"/>
+                                        <TextBlock Text="Contrat" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding ContractText}" FontWeight="SemiBold" Margin="0,2,0,10"/>
+                                        <TextBlock Text="Archétype" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding Archetype}" FontWeight="SemiBold" Margin="0,2,0,10" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Confiance" Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="{Binding ConfidenceText}" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <controls:SpeechControls Margin="0,16,0,12"
+                                                     SpeechEnabled="{Binding SpeechEnabled, Mode=TwoWay}"
+                                                     IsSpeaking="{Binding IsSpeechSpeaking}"
+                                                     IsPaused="{Binding IsSpeechPaused}"
+                                                     Rate="{Binding SpeechRate, Mode=TwoWay}"
+                                                     Voices="{Binding FrenchVoices}"
+                                                     SelectedVoice="{Binding SelectedVoice, Mode=TwoWay}"
+                                                     ListenCommand="{Binding ListenSpeechCommand}"
+                                                     PauseResumeCommand="{Binding PauseResumeSpeechCommand}"
+                                                     StopCommand="{Binding StopSpeechCommand}"/>
+
+                            <controls:JustificationPanel Items="{Binding JustificationItems}"
+                                                         TalentScore="{Binding TalentScore}"
+                                                         CurrentAbility="{Binding CurrentAbility}"
+                                                         Potential="{Binding Potential}"
+                                                         Performance="{Binding Performance}"
+                                                         HasPerformance="{Binding HasPerformance}"
+                                                         TrendPoints="{Binding TrendPoints}"
+                                                         HighlightedSectionKey="{Binding HighlightedSectionKey}"/>
                         </StackPanel>
-                    </Border>
-                </Grid>
+                    </TabItem>
 
-                <!-- Lecture vocale de la justification -->
-                <controls:SpeechControls Margin="0,16,0,12"
-                                         SpeechEnabled="{Binding SpeechEnabled, Mode=TwoWay}"
-                                         IsSpeaking="{Binding IsSpeechSpeaking}"
-                                         IsPaused="{Binding IsSpeechPaused}"
-                                         Rate="{Binding SpeechRate, Mode=TwoWay}"
-                                         Voices="{Binding FrenchVoices}"
-                                         SelectedVoice="{Binding SelectedVoice, Mode=TwoWay}"
-                                         ListenCommand="{Binding ListenSpeechCommand}"
-                                         PauseResumeCommand="{Binding PauseResumeSpeechCommand}"
-                                         StopCommand="{Binding StopSpeechCommand}"/>
+                    <!-- Mes comparaisons -->
+                    <TabItem Header="Mes comparaisons">
+                        <StackPanel Margin="0,6,0,0">
+                            <TextBlock Text="{Binding BenchmarkInsufficientText}" Style="{StaticResource Caption}"
+                                       FontSize="14" TextWrapping="Wrap" Margin="0,0,0,12"
+                                       Visibility="{Binding HasBenchmark, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                            <StackPanel Visibility="{Binding HasBenchmark, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding BenchmarkHeaderText}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding BenchmarkWidenedText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                <ItemsControl ItemsSource="{Binding BenchmarkSentences}" Margin="0,12,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Barre : ta position dans le groupe, repère central = moyenne de ton groupe."
+                                           Style="{StaticResource Caption}" Margin="0,8,0,12"/>
+                                <ItemsControl ItemsSource="{Binding BenchmarkRows}" ItemTemplate="{StaticResource BenchmarkRowTemplate}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Style="{StaticResource GhostButton}" Content="Écouter"
+                                            Command="{Binding ListenBenchmarkCommand}"/>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="Reformuler avec l'IA" Margin="10,0,0,0"
+                                            Command="{Binding ReformulateAiCommand}"
+                                            Visibility="{Binding AiConfigured, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,12,0,0" Visibility="{Binding HasAiText, Converter={StaticResource BoolToVis}}">
+                                    <controls:Badge Text="Texte généré par IA" Kind="Warning" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+                                    <TextBlock Text="{Binding AiText}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </TabItem>
 
-                <!-- Justification structuree en pleine largeur -->
-                <controls:JustificationPanel Margin="0,0,0,0"
-                                             Items="{Binding JustificationItems}"
-                                             TalentScore="{Binding TalentScore}"
-                                             CurrentAbility="{Binding CurrentAbility}"
-                                             Potential="{Binding Potential}"
-                                             Performance="{Binding Performance}"
-                                             HasPerformance="{Binding HasPerformance}"
-                                             TrendPoints="{Binding TrendPoints}"
-                                             HighlightedSectionKey="{Binding HighlightedSectionKey}"/>
+                    <!-- Mes matchs -->
+                    <TabItem Header="Mes matchs">
+                        <ItemsControl ItemsSource="{Binding MatchRows}" ItemTemplate="{StaticResource InfoRowTemplate}" Margin="0,6,0,0"/>
+                    </TabItem>
+
+                    <!-- Mes evaluations -->
+                    <TabItem Header="Mes évaluations">
+                        <ItemsControl ItemsSource="{Binding EvaluationRows}" ItemTemplate="{StaticResource InfoRowTemplate}" Margin="0,6,0,0"/>
+                    </TabItem>
+
+                    <!-- Mes objectifs -->
+                    <TabItem Header="Mes objectifs">
+                        <StackPanel Margin="0,6,0,0">
+                            <ItemsControl ItemsSource="{Binding GoalRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="4,12" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource Caption}" HorizontalAlignment="Right"/>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" Margin="0,2,0,8"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Slider Width="280" Minimum="0" Maximum="100" Value="{Binding Progress, Mode=TwoWay}"
+                                                            IsEnabled="{Binding IsEditable}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding Progress, StringFormat='{}{0} %'}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                                    <Button Style="{StaticResource GhostButton}" Content="Enregistrer" Margin="14,0,0,0"
+                                                            Command="{Binding SaveCommand}" IsEnabled="{Binding IsEditable}"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Feedback}" Style="{StaticResource Caption}" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Vos objectifs s'affichent ici. Déplacez le curseur puis enregistrez votre progression."
+                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- Mes videos -->
+                    <TabItem Header="Mes vidéos">
+                        <StackPanel Margin="0,6,0,0">
+                            <ItemsControl ItemsSource="{Binding VideoRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="4,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="150"/>
+                                                    <ColumnDefinition Width="14"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Height="84" CornerRadius="6" Background="{StaticResource Brush.Background}" ClipToBounds="True">
+                                                    <Image Source="{Binding ThumbnailPath, Converter={StaticResource PathToImage}}" Stretch="UniformToFill"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0">
+                                                        <Run Text="{Binding DurationText}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding DateText}"/>
+                                                        <Run Text=" · "/>
+                                                        <Run Text="{Binding MarkerText}"/>
+                                                    </TextBlock>
+                                                    <controls:Badge Text="Meilleur moment" Kind="Success" Margin="0,6,0,0"
+                                                                    Visibility="{Binding IsBestMoment, Converter={StaticResource BoolToVis}}"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="3" Style="{StaticResource GhostButton}" Content="Ouvrir"
+                                                        Command="{Binding DataContext.OpenVideoCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Aucune vidéo n'est encore partagée avec vous par le staff." Style="{StaticResource Caption}" Margin="0,8,0,0"
+                                       Visibility="{Binding HasVideos, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- Mes sondages -->
+                    <TabItem Header="Mes sondages">
+                        <StackPanel Margin="0,6,0,0">
+                            <ItemsControl ItemsSource="{Binding PollRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Question}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding MetaText}" Style="{StaticResource Caption}" Margin="0,3,0,10"/>
+                                                <ItemsControl ItemsSource="{Binding Results}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <StackPanel Margin="0,0,0,8">
+                                                                <Grid>
+                                                                    <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                                                                    <TextBlock HorizontalAlignment="Right">
+                                                                        <Run Text="{Binding Votes, Mode=OneWay}"/>
+                                                                        <Run Text=" vote(s) · "/>
+                                                                        <Run Text="{Binding Percent, StringFormat='{}{0} %', Mode=OneWay}"/>
+                                                                    </TextBlock>
+                                                                </Grid>
+                                                                <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" Height="10" Margin="0,4,0,0"/>
+                                                            </StackPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <TextBlock Text="{Binding ConsensusText}" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Aucun sondage publié pour le moment." Style="{StaticResource Caption}" Margin="0,8,0,0"
+                                       Visibility="{Binding HasPolls, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                        </StackPanel>
+                    </TabItem>
+
+                    <!-- Notifications -->
+                    <TabItem Header="Notifications">
+                        <StackPanel Margin="0,6,0,0">
+                            <ItemsControl ItemsSource="{Binding NotificationRows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="4,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Body}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    <TextBlock Text="{Binding DateText}" Style="{StaticResource Caption}" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Marquer comme lue"
+                                                        VerticalAlignment="Center" Margin="16,0,0,0"
+                                                        Command="{Binding DataContext.MarkNotificationReadCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Visibility="{Binding IsUnread, Converter={StaticResource BoolToVis}}"/>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="Aucune notification pour le moment." Style="{StaticResource Caption}" Margin="0,8,0,0"
+                                       Visibility="{Binding HasNotifications, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

@@ -94,9 +94,20 @@ public sealed class VideoServiceTests
             .ListForPlayerAsync(fixture.GoalkeeperId);
         own.Should().BeEmpty();
 
-        var playerAct = async () => await fixture.Service(UserRole.Player, fixture.PlayerUserId, fixture.AdultWingerId)
-            .ListForPlayerAsync(fixture.AdultWingerId);
-        await playerAct.Should().ThrowAsync<UnauthorizedAccessException>();
+        // Le joueur ne voit que ses propres clips marques visibles (16b)
+        var source = fixture.WriteSource("perso.mp4");
+        var clipId = await fixture.Service().ImportAsync(new ImportVideoRequest(
+            fixture.AdultWingerId, source, "Clip perso", DateTime.Today, ConsentConfirmed: true, ConsentNote: null));
+        var playerService = fixture.Service(UserRole.Player, fixture.PlayerUserId, fixture.AdultWingerId);
+        (await playerService.ListForPlayerAsync(fixture.AdultWingerId)).Should().BeEmpty(
+            "le clip n'est pas encore marque visible pour le joueur");
+
+        await fixture.Service().SetVisibleToPlayerAsync(clipId, true);
+        var visible = await playerService.ListForPlayerAsync(fixture.AdultWingerId);
+        visible.Should().ContainSingle().Which.Id.Should().Be(clipId);
+
+        var otherAct = async () => await playerService.ListForPlayerAsync(fixture.GoalkeeperId);
+        await otherAct.Should().ThrowAsync<UnauthorizedAccessException>();
 
         var doctorAct = async () => await fixture.Service(UserRole.Doctor, fixture.DoctorUserId).ListAllAsync();
         await doctorAct.Should().ThrowAsync<UnauthorizedAccessException>();

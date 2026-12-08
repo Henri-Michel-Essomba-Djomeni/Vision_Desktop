@@ -41,13 +41,19 @@ public sealed class VideoService : IVideoService
     public async Task<IReadOnlyList<VideoListItem>> ListForPlayerAsync(Guid playerId,
         CancellationToken cancellationToken = default)
     {
-        EnsureVideoAccess();
+        // Le joueur ne voit que ses clips marques visibles, sans UploadVideos
+        if (_user.Role == UserRole.Player)
+            AccessGuard.EnsureAuthenticated(_user);
+        else
+            EnsureVideoAccess();
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);
         var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId, cancellationToken)
                      ?? throw new InvalidOperationException("Joueur introuvable.");
         AccessGuard.EnsureCanViewPlayer(_user, player);
-        return await ToItemsAsync(db,
-            db.VideoClips.AsNoTracking().Where(c => c.PlayerId == playerId), cancellationToken);
+        var query = db.VideoClips.AsNoTracking().Where(c => c.PlayerId == playerId);
+        if (_user.Role == UserRole.Player)
+            query = query.Where(c => c.VisibleToPlayer);
+        return await ToItemsAsync(db, query, cancellationToken);
     }
 
     public async Task<IReadOnlyList<VideoListItem>> ListAllAsync(CancellationToken cancellationToken = default)
@@ -62,13 +68,17 @@ public sealed class VideoService : IVideoService
 
     public async Task<VideoListItem?> GetAsync(Guid clipId, CancellationToken cancellationToken = default)
     {
-        EnsureVideoAccess();
+        if (_user.Role == UserRole.Player)
+            AccessGuard.EnsureAuthenticated(_user);
+        else
+            EnsureVideoAccess();
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);
         var clip = await db.VideoClips.AsNoTracking()
             .FirstOrDefaultAsync(c => c.Id == clipId, cancellationToken);
         if (clip == null) return null;
         var player = await db.Players.AsNoTracking().FirstAsync(p => p.Id == clip.PlayerId, cancellationToken);
         AccessGuard.EnsureCanViewPlayer(_user, player);
+        EnsureVisibleToPlayer(clip);
         var markerCount = await db.VideoMarkers.CountAsync(m => m.ClipId == clipId, cancellationToken);
         return ToListItem(clip, player.FullName, markerCount);
     }
@@ -76,6 +86,19 @@ public sealed class VideoService : IVideoService
     public async Task<IReadOnlyList<VideoMarkerInfo>> GetMarkersAsync(Guid clipId,
         CancellationToken cancellationToken = default)
     {
+        if (_user.Role == UserRole.Player)
+        {
+            AccessGuard.EnsureAuthenticated(_user);
+            await using var playerDb = await _factory.CreateDbContextAsync(cancellationToken);
+            var visibleClip = await LoadClipAsync(playerDb, clipId, cancellationToken);
+            EnsureVisibleToPlayer(visibleClip);
+            return await playerDb.VideoMarkers.AsNoTracking()
+                .Where(m => m.ClipId == clipId)
+                .OrderBy(m => m.TimeSec)
+                .Select(m => new VideoMarkerInfo(m.Id, m.ClipId, m.TimeSec, m.Type, m.Note))
+                .ToListAsync(cancellationToken);
+        }
+
         EnsureVideoAccess();
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);
         await LoadClipAsync(db, clipId, cancellationToken);
@@ -321,6 +344,18 @@ public sealed class VideoService : IVideoService
             "VideoClip", clipId.ToString());
     }
 
+    public async Task SetVisibleToPlayerAsync(Guid clipId, bool visible,
+        CancellationToken cancellationToken = default)
+    {
+        EnsureVideoAccess();
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var clip = await LoadClipAsync(db, clipId, cancellationToken);
+        clip.VisibleToPlayer = visible;
+        await db.SaveChangesAsync(cancellationToken);
+        await _audit.LogAsync(_user.UserId, visible ? "ShowClipToPlayer" : "HideClipFromPlayer",
+            "VideoClip", clipId.ToString());
+    }
+
     public async Task DeleteAsync(Guid clipId, CancellationToken cancellationToken = default)
     {
         EnsureVideoAccess();
@@ -389,6 +424,14 @@ public sealed class VideoService : IVideoService
     private void EnsureVideoAccess() =>
         AccessGuard.EnsurePermission(_user, Permission.UploadVideos);
 
+    // Le joueur n'accede qu'a ses propres clips marques visibles
+    private void EnsureVisibleToPlayer(VideoClip clip)
+    {
+        if (_user.Role == UserRole.Player &&
+            (_user.PlayerId != clip.PlayerId || !clip.VisibleToPlayer))
+            throw new UnauthorizedAccessException("Cette vidéo n'est pas visible dans votre espace.");
+    }
+
     private async Task<VideoClip> LoadClipAsync(VisionDbContext db, Guid clipId,
         CancellationToken cancellationToken)
     {
@@ -443,7 +486,7 @@ public sealed class VideoService : IVideoService
 
     private static VideoListItem ToListItem(VideoClip clip, string playerName, int markerCount) => new(
         clip.Id, clip.PlayerId, playerName, clip.Title, clip.FilePath, clip.ThumbnailPath,
-        clip.DurationSec, clip.RecordedAt, clip.Source, clip.IsBestMoment, markerCount);
+        clip.DurationSec, clip.RecordedAt, clip.Source, clip.IsBestMoment, markerCount, clip.VisibleToPlayer);
 
     private async Task<long> GetMaxBytesAsync(CancellationToken cancellationToken)
     {

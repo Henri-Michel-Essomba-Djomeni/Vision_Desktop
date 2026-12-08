@@ -59,6 +59,8 @@ public static class DependencyInjection
         services.AddSingleton<IYouTubeUploadService, YouTubeUploadService>();
         services.AddSingleton<ISnapshotService, SnapshotService>();
         services.AddSingleton<IBenchmarkService, BenchmarkService>();
+        services.AddSingleton<IActivityService, ActivityService>();
+        services.AddSingleton<IPollService, PollService>();
         services.AddSingleton<IAssistantService, AssistantService>();
         return services;
     }

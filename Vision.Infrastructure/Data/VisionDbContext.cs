@@ -34,6 +34,9 @@ public class VisionDbContext : DbContext
     public DbSet<AssistantSession> AssistantSessions => Set<AssistantSession>();
     public DbSet<SocialPost> SocialPosts => Set<SocialPost>();
     public DbSet<PlayerSnapshot> PlayerSnapshots => Set<PlayerSnapshot>();
+    public DbSet<Poll> Polls => Set<Poll>();
+    public DbSet<PollOption> PollOptions => Set<PollOption>();
+    public DbSet<PollVote> PollVotes => Set<PollVote>();
 
     // Toutes les enumerations sont stockees en texte
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
@@ -175,5 +178,22 @@ public class VisionDbContext : DbContext
         m.Entity<PlayerSnapshot>().HasIndex(s => new { s.PlayerId, s.Date }).IsUnique();
         m.Entity<PlayerSnapshot>().HasOne(s => s.Player).WithMany()
             .HasForeignKey(s => s.PlayerId).OnDelete(DeleteBehavior.Cascade);
+
+        // Sondages : cascade avec le joueur et le sondage, un vote par votant
+        m.Entity<Poll>().HasOne(p => p.Player).WithMany()
+            .HasForeignKey(p => p.PlayerId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<Poll>().HasOne(p => p.CreatedBy).WithMany()
+            .HasForeignKey(p => p.CreatedById).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<Poll>().HasIndex(p => p.PlayerId);
+        m.Entity<PollOption>().HasOne(o => o.Poll).WithMany(p => p.Options)
+            .HasForeignKey(o => o.PollId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<PollOption>().HasIndex(o => new { o.PollId, o.SortOrder });
+        m.Entity<PollVote>().HasOne(v => v.Poll).WithMany(p => p.Votes)
+            .HasForeignKey(v => v.PollId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<PollVote>().HasOne(v => v.Option).WithMany()
+            .HasForeignKey(v => v.OptionId).OnDelete(DeleteBehavior.Cascade);
+        m.Entity<PollVote>().HasOne(v => v.Voter).WithMany()
+            .HasForeignKey(v => v.VoterId).OnDelete(DeleteBehavior.Restrict);
+        m.Entity<PollVote>().HasIndex(v => new { v.PollId, v.VoterId }).IsUnique();
     }
 }

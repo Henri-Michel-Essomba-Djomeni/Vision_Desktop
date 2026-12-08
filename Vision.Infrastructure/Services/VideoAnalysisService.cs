@@ -191,12 +191,18 @@ public sealed class VideoAnalysisService : IVideoAnalysisService
     public async Task<IReadOnlyList<VideoAnalysisInfo>> ListForClipAsync(Guid clipId,
         CancellationToken cancellationToken = default)
     {
-        AccessGuard.EnsurePermission(_user, Permission.RunVideoAnalysis);
+        // Le joueur peut lire les analyses de ses clips visibles dans son espace
+        if (_user.Role == UserRole.Player)
+            AccessGuard.EnsureAuthenticated(_user);
+        else
+            AccessGuard.EnsurePermission(_user, Permission.RunVideoAnalysis);
         await using var db = await _factory.CreateDbContextAsync(cancellationToken);
         var clip = await db.VideoClips.Include(c => c.Player)
             .FirstOrDefaultAsync(c => c.Id == clipId, cancellationToken)
             ?? throw new InvalidOperationException("Clip vidéo introuvable.");
         AccessGuard.EnsureCanViewPlayer(_user, clip.Player!);
+        if (_user.Role == UserRole.Player && !clip.VisibleToPlayer)
+            throw new UnauthorizedAccessException("Cette vidéo n'est pas visible dans votre espace.");
 
         var rows = await db.VideoAnalyses.AsNoTracking().Where(a => a.ClipId == clipId)
             .OrderByDescending(a => a.GeneratedAt).ToListAsync(cancellationToken);

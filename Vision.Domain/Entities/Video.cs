@@ -18,6 +18,8 @@ public class VideoClip
     public bool ConsentConfirmed { get; set; }
     public string? ConsentNote { get; set; }
     public bool IsBestMoment { get; set; }
+    // Visible dans l'espace du joueur (modifie par le staff)
+    public bool VisibleToPlayer { get; set; }
     public Guid? ParentClipId { get; set; }
     public VideoClip? ParentClip { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

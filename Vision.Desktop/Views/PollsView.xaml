@@ -1,0 +1,120 @@
+<UserControl x:Class="Vision.Desktop.Views.PollsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <TextBlock Text="Sondages" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="Votes du staff sur un joueur, résultats en barres et consensus." Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,18"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Creation (roles autorises uniquement) -->
+                <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top"
+                        Visibility="{Binding CanCreatePolls, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Nouveau sondage" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                        <TextBlock Text="Joueur concerné" Style="{StaticResource Caption}"/>
+                        <ComboBox ItemsSource="{Binding PlayerOptions}" SelectedItem="{Binding SelectedPlayer}" Margin="0,4,0,12"/>
+                        <TextBlock Text="Question" Style="{StaticResource Caption}"/>
+                        <TextBox Text="{Binding QuestionText, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,12" TextWrapping="Wrap"/>
+                        <TextBlock Text="Choix (2 à 6)" Style="{StaticResource Caption}"/>
+                        <ItemsControl ItemsSource="{Binding OptionDrafts}" Margin="0,4,0,4">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                                        <TextBox Width="190" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <Button Style="{StaticResource GhostButton}" Content="Retirer" Margin="8,0,0,0"
+                                                Command="{Binding DataContext.RemoveOptionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Button Style="{StaticResource GhostButton}" Content="Ajouter un choix" HorizontalAlignment="Left"
+                                Command="{Binding AddOptionCommand}" Margin="0,0,0,12"/>
+                        <TextBlock Text="Clôture (fin de journée, facultatif)" Style="{StaticResource Caption}"/>
+                        <controls:DateField SelectedDate="{Binding ClosesAt}" Margin="0,4,0,12"/>
+                        <CheckBox Content="Visible par le joueur après clôture" IsChecked="{Binding PollVisibleToPlayer}" Margin="0,0,0,8"/>
+                        <CheckBox Content="Vote anonyme" IsChecked="{Binding PollAnonymous}" Margin="0,0,0,14"/>
+                        <Button Style="{StaticResource PrimaryButton}" Content="Créer le sondage"
+                                Command="{Binding CreatePollCommand}" HorizontalAlignment="Left"/>
+                        <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Liste des sondages du joueur selectionne -->
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Sélectionnez un joueur pour afficher ses sondages." Style="{StaticResource Caption}" FontSize="14"
+                               Visibility="{Binding HasSelectedPlayer, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                    <ItemsControl ItemsSource="{Binding PollRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Question}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding MetaText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,10"/>
+
+                                        <ItemsControl ItemsSource="{Binding Options}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6"
+                                                                Visibility="{Binding DataContext.CanVote, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                        <Button Style="{StaticResource GhostButton}" Content="Voter" Margin="12,0,0,0"
+                                                                Command="{Binding DataContext.VoteCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                CommandParameter="{Binding Id}"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{Binding MyVoteText}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+
+                                        <ItemsControl ItemsSource="{Binding Results}" Margin="0,4,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,0,0,8">
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap"/>
+                                                            <TextBlock HorizontalAlignment="Right">
+                                                                <Run Text="{Binding Votes, Mode=OneWay}"/>
+                                                                <Run Text=" vote(s) · "/>
+                                                                <Run Text="{Binding Percent, StringFormat='{}{0} %', Mode=OneWay}"/>
+                                                            </TextBlock>
+                                                        </Grid>
+                                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" Height="10" Margin="0,4,0,0"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock Text="{Binding ConsensusText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                            <Button Style="{StaticResource GhostButton}" Content="Clôturer"
+                                                    Command="{Binding CloseCommand}"/>
+                                            <Button Style="{StaticResource GhostButton}" Content="Supprimer" Margin="10,0,0,0"
+                                                    Command="{Binding DeleteCommand}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Aucun sondage pour ce joueur pour le moment." Style="{StaticResource Caption}" FontSize="14"
+                               Visibility="{Binding HasPolls, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
