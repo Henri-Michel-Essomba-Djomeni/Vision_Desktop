@@ -83,7 +83,10 @@ public partial class MainViewModel : ObservableObject
             else if (role != UserRole.Player)
                 await _snapshots.CaptureAllAsync();
         }
-        catch { /* la connexion ne doit jamais echouer a cause d'un instantane */ }
+        catch (Exception ex)
+        {
+            CrashLogService.TryWrite(ex, "Instantanés de connexion (arrière-plan)");
+        }
     }
 
     // Panneau de notifications expose a la fenetre principale

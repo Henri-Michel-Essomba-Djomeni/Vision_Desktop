@@ -10,6 +10,27 @@ namespace Vision.Infrastructure.Data;
 // Donnees de demonstration deterministes (Random(42))
 public static class SeedData
 {
+    // Marqueur global (ScoringSettings) : tant que la version est a jour,
+    // le demarrage saute les controles d'idempotence des seeds.
+    // A incrementer quand le contenu des seeds change.
+    public const double CurrentSeedVersion = 20261201;
+    private const string SeedVersionKey = "Seed.Version";
+
+    public static async Task<double?> GetSeedVersionAsync(VisionDbContext db) =>
+        await db.ScoringSettings.AsNoTracking()
+            .Where(s => s.Key == SeedVersionKey)
+            .Select(s => (double?)s.Value)
+            .FirstOrDefaultAsync();
+
+    public static async Task SetSeedVersionAsync(VisionDbContext db, double version)
+    {
+        var row = await db.ScoringSettings.FirstOrDefaultAsync(s => s.Key == SeedVersionKey);
+        if (row == null)
+            db.ScoringSettings.Add(new ScoringSetting { Key = SeedVersionKey, Value = version });
+        else
+            row.Value = version;
+        await db.SaveChangesAsync();
+    }
     private sealed record Plan(int Base, int Age, int Progression, int EvalCount, int MatchCount, int Noise);
 
     private static readonly string[] FirstNames =

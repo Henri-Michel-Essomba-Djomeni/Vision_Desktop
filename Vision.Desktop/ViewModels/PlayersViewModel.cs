@@ -185,6 +185,13 @@ public partial class PlayersViewModel : ViewModelBase
         catch (Exception ex) { _dialogs.ShowMessage("Export CSV", "Export impossible : " + ex.Message); }
     }
 
+    [RelayCommand]
+    private async Task ImportPlayersAsync()
+    {
+        if (await _dialogs.ShowDialogAsync<ImportPlayersDialogViewModel>())
+            await LoadAsync();
+    }
+
     public static string FootText(Foot f) => f switch { Foot.Left => "Gauche", Foot.Right => "Droit", _ => "Les deux" };
 
     public static string StatusText(PlayerStatus s) => s switch

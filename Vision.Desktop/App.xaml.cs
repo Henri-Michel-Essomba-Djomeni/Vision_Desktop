@@ -12,6 +12,7 @@ using Vision.Application.Security;
 using Vision.Application.Video;
 using Vision.Desktop.Services;
 using Vision.Desktop.ViewModels;
+using Vision.Desktop.Views;
 using Vision.Infrastructure;
 using Vision.Infrastructure.Data;
 using Vision.Infrastructure.Services;
@@ -41,6 +42,10 @@ public partial class App : System.Windows.Application
         AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
+        SplashWindow? splash = null;
+        // Le splash est la premiere fenetre : sans cela, sa fermeture
+        // declencherait l'arret de l'application avant la fenetre principale
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
         try
         {
             base.OnStartup(e);
@@ -103,6 +108,7 @@ public partial class App : System.Windows.Application
                     services.AddTransient<PollsViewModel>();
                     services.AddTransient<TacticsViewModel>();
                     services.AddTransient<PublishLineupDialogViewModel>();
+                    services.AddTransient<ImportPlayersDialogViewModel>();
                     services.AddSingleton<PlayerCardRenderer>();
                     services.AddTransient<SettingsViewModel>();
                     services.AddTransient<PlaceholderViewModel>();
@@ -111,36 +117,69 @@ public partial class App : System.Windows.Application
                 .Build();
             await _host.StartAsync();
 
-            // Creation / mise a jour de la base, puis donnees de demonstration
+            // Demarrage rapide : migrations et seeds seulement si necessaire
+            // (marqueur Seed.Version a jour = base prete, fenetre immediate).
             var factory = _host.Services.GetRequiredService<IDbContextFactory<VisionDbContext>>();
             await using (var db = await factory.CreateDbContextAsync())
             {
                 // WAL + NORMAL : demarrage a froid nettement plus rapide sur disque lent
                 await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
                 await db.Database.ExecuteSqlRawAsync("PRAGMA synchronous=NORMAL;");
-                await db.Database.MigrateAsync();
-                await SeedData.EnsureSeedAsync(db);
-                await SeedData.EnsureRolesAsync(db);
-                await SeedData.EnsureLargeSquadAsync(db);
-                var engine = _host.Services.GetRequiredService<IScoringEngine>();
-                var scoringConfig = await _host.Services.GetRequiredService<ISettingsService>().GetConfigAsync();
-                await SeedData.EnsureSnapshotHistoryAsync(db, engine, scoringConfig);
+
+                var pending = (await db.Database.GetPendingMigrationsAsync()).ToList();
+                var marker = pending.Count == 0
+                    ? await SeedData.GetSeedVersionAsync(db)
+                    : null;
+                var needsSeeds = marker != SeedData.CurrentSeedVersion;
+
+                if (pending.Count > 0 || needsSeeds)
+                {
+                    splash = new SplashWindow();
+                    splash.Show();
+                    if (pending.Count > 0)
+                        await db.Database.MigrateAsync();
+                    if (needsSeeds)
+                    {
+                        await SeedData.EnsureSeedAsync(db);
+                        await SeedData.EnsureRolesAsync(db);
+                        await SeedData.EnsureLargeSquadAsync(db);
+                        var engine = _host.Services.GetRequiredService<IScoringEngine>();
+                        var scoringConfig = await _host.Services.GetRequiredService<ISettingsService>().GetConfigAsync();
+                        await SeedData.EnsureSnapshotHistoryAsync(db, engine, scoringConfig);
+                        await SeedData.SetSeedVersionAsync(db, SeedData.CurrentSeedVersion);
+                    }
+                    splash.Close();
+                    splash = null;
+                }
             }
 
-            // Migration silencieuse : ancienne cle IA unique vers la cle Anthropic
-            try
-            {
-                await AiKeyMigrator.MigrateAsync(_host.Services.GetRequiredService<ISecretStore>());
-            }
-            catch { /* le demarrage reste prioritaire */ }
+            var mainWindow = _host.Services.GetRequiredService<MainWindow>();
+            mainWindow.Closed += (_, _) => Shutdown();
+            mainWindow.Show();
 
-            _host.Services.GetRequiredService<MainWindow>().Show();
+            // Arriere-plan apres l'affichage : migration silencieuse de la
+            // cle IA (les instantanes et alertes partent a la connexion).
+            _ = MigrateAiKeyInBackgroundAsync();
         }
         catch (Exception ex)
         {
             // Un echec au demarrage ne doit jamais etre silencieux
+            splash?.Close();
             HandleCrash(ex, "Démarrage de l'application", blockUntilShown: true);
             Shutdown(1);
+        }
+    }
+
+    // Migration de l'ancienne cle IA unique, apres l'affichage de la fenetre
+    private async Task MigrateAiKeyInBackgroundAsync()
+    {
+        try
+        {
+            await AiKeyMigrator.MigrateAsync(_host!.Services.GetRequiredService<ISecretStore>());
+        }
+        catch (Exception ex)
+        {
+            CrashLogService.TryWrite(ex, "Migration de la clé IA (arrière-plan)");
         }
     }
 

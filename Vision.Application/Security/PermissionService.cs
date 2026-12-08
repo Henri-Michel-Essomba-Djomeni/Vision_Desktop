@@ -66,7 +66,8 @@ public sealed class PermissionService : IPermissionService
             Permission.PublishSocial,
             Permission.SendNotifications,
             Permission.CreatePolls,
-            Permission.Vote);
+            Permission.Vote,
+            Permission.EditPlayer);
 
         var goalkeeperCoach = PosteCoachPermissions();
         var defenderCoach = PosteCoachPermissions();
@@ -79,7 +80,8 @@ public sealed class PermissionService : IPermissionService
             Permission.ViewMedical,
             Permission.ViewPublishedLineup,
             Permission.SendNotifications,
-            Permission.Vote);
+            Permission.Vote,
+            Permission.EditPlayer);
 
         var doctor = Set(
             Permission.ViewAllPlayers, // volet medical uniquement, scope service
@@ -96,7 +98,8 @@ public sealed class PermissionService : IPermissionService
             Permission.UploadVideos,
             Permission.RunVideoAnalysis,
             Permission.CreatePolls,
-            Permission.Vote);
+            Permission.Vote,
+            Permission.EditPlayer);
 
         var analyst = Set(
             Permission.ViewAllPlayers,
@@ -105,7 +108,8 @@ public sealed class PermissionService : IPermissionService
             Permission.UploadVideos,
             Permission.RunVideoAnalysis,
             Permission.CreatePolls,
-            Permission.Vote);
+            Permission.Vote,
+            Permission.EditPlayer);
 
         var player = Set(
             Permission.ViewMedical, // soi-meme uniquement, scope service
@@ -141,7 +145,8 @@ public sealed class PermissionService : IPermissionService
         Permission.RunVideoAnalysis,
         Permission.SendNotifications, // son secteur, scope service
         Permission.CreatePolls,
-        Permission.Vote);
+        Permission.Vote,
+        Permission.EditPlayer);
 
     private static IReadOnlySet<Permission> AllPermissions() =>
         Enum.GetValues<Permission>().ToHashSet();

@@ -17,5 +17,6 @@ public enum Permission
     SendNotifications,
     EditScoringSettings,
     CreatePolls,
-    Vote
+    Vote,
+    EditPlayer
 }

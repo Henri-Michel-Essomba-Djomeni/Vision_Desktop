@@ -19,7 +19,6 @@ dotnet add Vision.Infrastructure package QuestPDF
 dotnet add Vision.Desktop package CommunityToolkit.Mvvm
 dotnet add Vision.Desktop package Microsoft.Extensions.Hosting --version 10.0.*
 dotnet add Vision.Desktop package Microsoft.EntityFrameworkCore.Design --version 10.0.*
-dotnet add Vision.Desktop package LiveChartsCore.SkiaSharpView.WPF --prerelease
 dotnet add Vision.Tests package FluentAssertions --version 6.12.2
 dotnet tool update --global dotnet-ef --version 10.*
 dotnet new gitignore

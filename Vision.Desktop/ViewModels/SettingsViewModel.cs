@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Vision.Application.Abstractions;
@@ -35,6 +36,8 @@ public partial class SettingsViewModel : ViewModelBase
     private readonly IAppSettingService _appSettings;
     private readonly IAiClientFactory _aiFactory;
     private readonly IYouTubeAuthService _youTubeAuth;
+    private readonly IDataBackupService _backup;
+    private readonly IFileDialogService _files;
     private CancellationTokenSource? _youTubeConnectCts;
     private ScoringConfig _config = new();
     private bool _loading = true;
@@ -42,7 +45,8 @@ public partial class SettingsViewModel : ViewModelBase
 
     public SettingsViewModel(ISettingsService settings, IAuthService auth, ISessionService session,
         IDialogService dialogs, ISecretStore secrets, ITelegramBotClient telegram,
-        IAppSettingService appSettings, IAiClientFactory aiFactory, IYouTubeAuthService youTubeAuth)
+        IAppSettingService appSettings, IAiClientFactory aiFactory, IYouTubeAuthService youTubeAuth,
+        IDataBackupService backup, IFileDialogService files)
     {
         _settings = settings;
         _auth = auth;
@@ -53,6 +57,8 @@ public partial class SettingsViewModel : ViewModelBase
         _appSettings = appSettings;
         _aiFactory = aiFactory;
         _youTubeAuth = youTubeAuth;
+        _backup = backup;
+        _files = files;
         Title = "Paramètres";
     }
 
@@ -659,6 +665,86 @@ public partial class SettingsViewModel : ViewModelBase
 
     [RelayCommand]
     private async Task ShowAboutAsync() => await _dialogs.ShowDialogAsync<AboutDialogViewModel>();
+
+    // ===== Donnees : sauvegarde, restauration, reinitialisation (Admin) =====
+
+    [ObservableProperty] private string _dataStatusMessage = "";
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(ResetDataCommand))] private string _resetConfirmationText = "";
+
+    private bool CanResetData() =>
+        string.Equals(ResetConfirmationText?.Trim(), "RÉINITIALISER", StringComparison.Ordinal);
+
+    [RelayCommand]
+    private async Task CreateBackupAsync()
+    {
+        var path = _files.PickSaveFile(
+            $"vision-{DateTime.Now:yyyyMMdd-HHmmss}.visionbackup",
+            "Sauvegarde Vision (*.visionbackup)|*.visionbackup");
+        if (string.IsNullOrWhiteSpace(path)) return;
+        try
+        {
+            await _backup.CreateBackupAsync(path);
+            DataStatusMessage = "Sauvegarde créée (les secrets ne sont pas inclus).";
+            _dialogs.ShowExportResult("Sauvegarde créée", path);
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowMessage("Sauvegarde", ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task RestoreBackupAsync()
+    {
+        var path = _files.PickOpenFile("Sauvegarde Vision (*.visionbackup)|*.visionbackup");
+        if (string.IsNullOrWhiteSpace(path)) return;
+        if (!_dialogs.Confirm(
+                "Restaurer cette sauvegarde ?\n\nL'état actuel sera sauvegardé automatiquement avant la restauration."))
+            return;
+
+        try
+        {
+            await _backup.RestoreBackupAsync(path);
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowMessage("Restauration", ex.Message);
+            return;
+        }
+
+        if (_dialogs.Confirm("Restauration terminée. Redémarrer l'application maintenant ?"))
+            RestartApplication();
+        else
+            DataStatusMessage = "Restauration terminée : redémarrez l'application pour l'appliquer.";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanResetData))]
+    private async Task ResetDataAsync()
+    {
+        try
+        {
+            await _backup.ResetDataAsync();
+        }
+        catch (Exception ex)
+        {
+            _dialogs.ShowMessage("Réinitialisation", ex.Message);
+            return;
+        }
+
+        ResetConfirmationText = "";
+        if (_dialogs.Confirm("Données réinitialisées. Redémarrer l'application maintenant ?"))
+            RestartApplication();
+        else
+            DataStatusMessage = "Données réinitialisées (sauvegarde automatique créée avant).";
+    }
+
+    private static void RestartApplication()
+    {
+        var exe = Environment.ProcessPath;
+        if (!string.IsNullOrEmpty(exe))
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        System.Windows.Application.Current.Shutdown();
+    }
 
     [RelayCommand]
     private async Task ChangePasswordAsync()

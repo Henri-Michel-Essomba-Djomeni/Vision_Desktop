@@ -64,6 +64,8 @@ public static class DependencyInjection
         services.AddSingleton<ILineupService, LineupService>();
         services.AddSingleton<ITacticsService, TacticsService>();
         services.AddSingleton<ITacticsExportService, TacticsExportService>();
+        services.AddSingleton<IDataBackupService, DataBackupService>();
+        services.AddSingleton<IPlayerCsvImportService, PlayerCsvImportService>();
         services.AddSingleton<IAssistantService, AssistantService>();
         return services;
     }

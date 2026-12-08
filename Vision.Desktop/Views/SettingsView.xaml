@@ -290,6 +290,32 @@
                     </Border>
                 </TabItem>
 
+                <!-- Donnees (Admin uniquement) -->
+                <TabItem Header="Données" Visibility="{Binding IsAdmin, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Width="560" HorizontalAlignment="Left">
+                            <TextBlock Text="Sauvegarde et restauration" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                            <TextBlock Text="La sauvegarde est une copie cohérente de la base de données. Les secrets (clés API, jeton Telegram) vivent hors de la base et ne sont jamais inclus : il faudra les ressaisir sur une autre machine."
+                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,18">
+                                <Button Style="{StaticResource PrimaryButton}" Content="Créer une sauvegarde"
+                                        Command="{Binding CreateBackupCommand}" Margin="0,0,10,0"/>
+                                <Button Style="{StaticResource GhostButton}" Content="Restaurer une sauvegarde"
+                                        Command="{Binding RestoreBackupCommand}"/>
+                            </StackPanel>
+
+                            <TextBlock Text="Réinitialisation" Style="{StaticResource CardTitle}" Foreground="{StaticResource Brush.Danger}" Margin="0,0,0,8"/>
+                            <TextBlock Text="Supprime tous les joueurs et leurs données (évaluations, matchs, vidéos, compositions…). Les comptes du staff, les clubs et les paramètres de scoring sont conservés. Une sauvegarde automatique est créée avant. Tapez RÉINITIALISER pour confirmer."
+                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <TextBox Text="{Binding ResetConfirmationText, UpdateSourceTrigger=PropertyChanged}" Width="280" HorizontalAlignment="Left"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Réinitialiser les données"
+                                    Foreground="{StaticResource Brush.Danger}"
+                                    Command="{Binding ResetDataCommand}" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                            <TextBlock Text="{Binding DataStatusMessage}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,14,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </TabItem>
+
                 <!-- Compte -->
                 <TabItem Header="Compte">
                     <Border Style="{StaticResource CardStyle}">

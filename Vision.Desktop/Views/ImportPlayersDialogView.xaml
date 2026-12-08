@@ -1,0 +1,47 @@
+<UserControl x:Class="Vision.Desktop.Views.ImportPlayersDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+    <StackPanel Width="640" Margin="24">
+        <TextBlock Text="Importer des joueurs (CSV)" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
+        <TextBlock Text="Colonnes attendues : Prénom, Nom, Date de naissance (jj/MM/aaaa), Nationalité, Taille (cm), Poids (kg), Pied, Poste, Club. Les doublons (même nom et même date de naissance) sont ignorés."
+                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Style="{StaticResource PrimaryButton}" Content="Choisir un fichier CSV"
+                    Command="{Binding PickFileCommand}" Margin="0,0,10,0"/>
+            <Button Style="{StaticResource GhostButton}" Content="Télécharger le modèle"
+                    Command="{Binding DownloadTemplateCommand}"/>
+        </StackPanel>
+        <TextBlock Text="{Binding FilePath}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+        <TextBlock Text="{Binding SummaryText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,10"/>
+        <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Padding="4,7" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="40"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="130"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Line, StringFormat='Ligne {0}'}" Style="{StaticResource Caption}"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Grid.Column="2" Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontWeight="SemiBold"/>
+                                <TextBlock Grid.Column="3" Text="{Binding Reason}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Style="{StaticResource GhostButton}" Content="Fermer" Command="{Binding CancelCommand}" Margin="0,0,10,0"/>
+            <Button Style="{StaticResource PrimaryButton}" Content="Importer les lignes valides" Command="{Binding ImportCommand}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

@@ -48,6 +48,7 @@
             <DataTemplate DataType="{x:Type vm:PollsViewModel}"><views:PollsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:TacticsViewModel}"><views:TacticsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PublishLineupDialogViewModel}"><views:PublishLineupDialogView/></DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ImportPlayersDialogViewModel}"><views:ImportPlayersDialogView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><views:SettingsView/></DataTemplate>
             <DataTemplate DataType="{x:Type vm:PlaceholderViewModel}"><views:PlaceholderView/></DataTemplate>
         </ResourceDictionary>
