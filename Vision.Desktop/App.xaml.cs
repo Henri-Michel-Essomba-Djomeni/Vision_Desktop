@@ -101,6 +101,8 @@ public partial class App : System.Windows.Application
                     services.AddTransient<PromotionDialogViewModel>();
                     services.AddTransient<PublicationsViewModel>();
                     services.AddTransient<PollsViewModel>();
+                    services.AddTransient<TacticsViewModel>();
+                    services.AddTransient<PublishLineupDialogViewModel>();
                     services.AddSingleton<PlayerCardRenderer>();
                     services.AddTransient<SettingsViewModel>();
                     services.AddTransient<PlaceholderViewModel>();

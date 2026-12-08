@@ -1,0 +1,330 @@
+<UserControl x:Class="Vision.Desktop.Views.TacticsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:Vision.Desktop.Controls"
+             xmlns:conv="clr-namespace:Vision.Desktop.Converters"
+             xmlns:enums="clr-namespace:Vision.Domain.Enums;assembly=Vision.Domain">
+    <UserControl.Resources>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="28,22,28,28">
+            <TextBlock Text="Tactique" Style="{StaticResource PageTitle}"/>
+            <TextBlock Text="Composez votre onze, proposez une composition au HeadCoach ou publiez-la à l'équipe."
+                       Style="{StaticResource Caption}" FontSize="13" Margin="0,4,0,6"/>
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Caption}" FontSize="13" Margin="0,0,0,14" TextWrapping="Wrap"/>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="300"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="330"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Panneau des joueurs (portee du role) -->
+                <Border Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Joueurs" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                        <TextBlock Text="Poste" Style="{StaticResource Caption}"/>
+                        <ComboBox ItemsSource="{Binding PositionFilters}" SelectedItem="{Binding SelectedPositionFilter}" Margin="0,4,0,10"/>
+                        <TextBlock Text="Recherche" Style="{StaticResource Caption}"/>
+                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,12"/>
+                        <ListBox x:Name="PlayerList" ItemsSource="{Binding PanelPlayers}" BorderThickness="0" Background="Transparent"
+                                 PreviewMouseLeftButtonDown="PlayerList_PreviewMouseLeftButtonDown"
+                                 PreviewMouseMove="PlayerList_PreviewMouseMove"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" MaxHeight="520">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="6,8" Opacity="1">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPlaced}" Value="True">
+                                                        <Setter Property="Opacity" Value="0.45"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="12"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource Brush.Surface2}"
+                                                    BorderBrush="{StaticResource Brush.Border}" BorderThickness="1">
+                                                <TextBlock Text="{Binding Initials}" FontWeight="SemiBold" FontSize="12"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{Binding FullName}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding PositionLabel}" Style="{StaticResource Caption}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding TalentText}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                                <controls:Badge Text="{Binding AvailabilityLabel}" Kind="{Binding AvailabilityKind}"
+                                                                ToolTip="{Binding AvailabilityText}" Margin="0,3,0,0"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="Aucun joueur dans cette portée pour ce filtre." Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                   Visibility="{Binding HasPanelPlayers, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                        <TextBlock Text="Glissez un joueur vers un poste du terrain ou du banc. Un joueur déjà placé est grisé."
+                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Centre : terrain et onglets -->
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource CardStyle}" Padding="12">
+                        <controls:TacticsPitch x:Name="Pitch"
+                                               Slots="{Binding PitchSlots}"
+                                               SelectedSlotIndex="{Binding SelectedSlotIndex}"
+                                               Height="430"/>
+                    </Border>
+                    <TextBlock Text="Glisser-déposer vers un poste, déposer sur un poste occupé pour échanger, clic droit pour retirer un joueur."
+                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,14"/>
+
+                    <TabControl>
+                        <TabItem Header="Proposition">
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="Aucune proposition pour le moment. Cliquez sur « Proposer le onze » pour remplir le terrain automatiquement."
+                                           Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasProposal, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                                <ItemsControl ItemsSource="{Binding ProposalLines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </TabItem>
+
+                        <TabItem Header="Stratégies">
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="Nouvelle stratégie" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Titre" Style="{StaticResource Caption}"/>
+                                        <TextBox Text="{Binding StrategyTitle, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
+                                        <TextBlock Text="Match lié (composition)" Style="{StaticResource Caption}"/>
+                                        <ComboBox ItemsSource="{Binding SavedLineups}" SelectedItem="{Binding StrategyLineup}" Margin="0,4,0,10"/>
+                                        <TextBlock Text="Visibilité" Style="{StaticResource Caption}"/>
+                                        <ComboBox ItemsSource="{Binding StrategyVisibilityOptions}" SelectedItem="{Binding SelectedStrategyVisibilityOption}" Margin="0,4,0,10"/>
+                                        <CheckBox Content="Publier tout de suite" IsChecked="{Binding StrategyPublish}"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Contenu" Style="{StaticResource Caption}"/>
+                                        <TextBox Text="{Binding StrategyContent, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
+                                                 TextWrapping="Wrap" Height="110" Margin="0,4,0,10"/>
+                                        <TextBlock Text="Date du match" Style="{StaticResource Caption}"/>
+                                        <controls:DateField SelectedDate="{Binding StrategyMatchDate}" Margin="0,4,0,12"/>
+                                        <Button Style="{StaticResource PrimaryButton}" Content="Enregistrer la stratégie"
+                                                Command="{Binding CreateStrategyCommand}" HorizontalAlignment="Left"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="Stratégies visibles" Style="{StaticResource CardTitle}" Margin="0,18,0,8"/>
+                                <ItemsControl ItemsSource="{Binding StrategyRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="4,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding MetaText}" Style="{StaticResource Caption}" Margin="0,2,0,4"/>
+                                                        <TextBlock Text="{Binding Info.Content}" Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Button Style="{StaticResource GhostButton}" Content="Publier" Margin="0,0,8,0"
+                                                                Command="{Binding DataContext.PublishStrategyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"/>
+                                                        <Button Style="{StaticResource GhostButton}" Content="Supprimer"
+                                                                Command="{Binding DataContext.DeleteStrategyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </TabItem>
+
+                        <TabItem Header="Séances">
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="Nouvelle séance" Style="{StaticResource CardTitle}" Margin="0,0,0,10"/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Date" Style="{StaticResource Caption}"/>
+                                        <controls:DateField SelectedDate="{Binding SessionDate}" Margin="0,4,0,10"/>
+                                        <TextBlock Text="Type" Style="{StaticResource Caption}"/>
+                                        <ComboBox ItemsSource="{Binding SessionTypeOptions}" SelectedItem="{Binding SelectedSessionTypeOption}" Margin="0,4,0,10"/>
+                                        <TextBlock Text="Titre" Style="{StaticResource Caption}"/>
+                                        <TextBox Text="{Binding SessionTitle, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Détails" Style="{StaticResource Caption}"/>
+                                        <TextBox Text="{Binding SessionDetails, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
+                                                 TextWrapping="Wrap" Height="80" Margin="0,4,0,10"/>
+                                        <TextBlock Text="Postes ciblés" Style="{StaticResource Caption}" Margin="0,0,0,6"/>
+                                        <ItemsControl ItemsSource="{Binding SessionTargets}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox Content="{Binding Label}" IsChecked="{Binding IsChecked}" Margin="0,0,14,6"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Button Style="{StaticResource PrimaryButton}" Content="Créer la séance"
+                                                Command="{Binding CreateSessionCommand}" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="Séances à venir" Style="{StaticResource CardTitle}" Margin="0,18,0,8"/>
+                                <ItemsControl ItemsSource="{Binding SessionRows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="4,10" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding MetaText}" Style="{StaticResource Caption}" Margin="0,2,0,0"/>
+                                                    <TextBlock Text="{Binding Info.Details}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </TabItem>
+                    </TabControl>
+                </StackPanel>
+
+                <!-- Panneau de droite : composition -->
+                <Border Grid.Column="4" Style="{StaticResource CardStyle}" VerticalAlignment="Top">
+                    <StackPanel>
+                        <TextBlock Text="Composition" Style="{StaticResource CardTitle}" Margin="0,0,0,12"/>
+                        <TextBlock Text="Formation" Style="{StaticResource Caption}"/>
+                        <ComboBox ItemsSource="{Binding FormationOptions}" SelectedItem="{Binding SelectedFormation}" Margin="0,4,0,10"/>
+                        <TextBlock Text="Nom de la composition" Style="{StaticResource Caption}"/>
+                        <TextBox Text="{Binding LineupName, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
+                        <TextBlock Text="Adversaire" Style="{StaticResource Caption}"/>
+                        <TextBox Text="{Binding OpponentText, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
+                        <TextBlock Text="Date du match" Style="{StaticResource Caption}"/>
+                        <controls:DateField SelectedDate="{Binding MatchDate}" Margin="0,4,0,8"/>
+                        <TextBlock Margin="0,0,0,10">
+                            <Run Text="Statut : " Style="{StaticResource Caption}"/>
+                            <Run Text="{Binding StatusLabel}" FontWeight="SemiBold"/>
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Button Style="{StaticResource GhostButton}" Content="Nouvelle" Command="{Binding NewLineupCommand}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource PrimaryButton}" Content="Enregistrer" Command="{Binding SaveLineupCommand}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Dupliquer" Command="{Binding DuplicateLineupCommand}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Supprimer" Command="{Binding DeleteLineupCommand}"/>
+                        </StackPanel>
+
+                        <TextBlock Text="Compositions enregistrées" Style="{StaticResource Caption}"/>
+                        <ComboBox ItemsSource="{Binding SavedLineups}" SelectedItem="{Binding SelectedSavedLineup}" Margin="0,4,0,12"/>
+
+                        <Button Style="{StaticResource PrimaryButton}" Content="Proposer le onze" HorizontalAlignment="Left"
+                                Command="{Binding ProposeLineupCommand}" Margin="0,0,0,8"/>
+                        <Button Style="{StaticResource PrimaryButton}" Content="Publier à l'équipe" HorizontalAlignment="Left"
+                                Command="{Binding PublishLineupCommand}" Margin="0,0,0,8"
+                                Visibility="{Binding CanPublish, Converter={StaticResource BoolToVis}}"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                            <Button Style="{StaticResource GhostButton}" Content="Exporter en image" Command="{Binding ExportImageCommand}" Margin="0,0,8,0"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Exporter en PDF" Command="{Binding ExportPdfCommand}"/>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding SelectedSlotTitle}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="Consigne du poste (200 caractères max)" Style="{StaticResource Caption}" Margin="0,8,0,0"/>
+                        <TextBox Text="{Binding SlotInstruction, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
+                                 AcceptsReturn="True" TextWrapping="Wrap" Height="56" Margin="0,4,0,8"/>
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox Content="Capitaine" IsChecked="{Binding SelectedIsCaptain}" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource GhostButton}" Content="Retirer du poste" Margin="14,0,0,0"
+                                    Command="{Binding RemoveSelectedPlayerCommand}"/>
+                        </StackPanel>
+
+                        <ItemsControl ItemsSource="{Binding ValidatorErrors}" Margin="0,12,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Foreground="{StaticResource Brush.Danger}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ItemsControl ItemsSource="{Binding ValidatorWarnings}" Margin="0,4,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Foreground="{StaticResource Brush.Warning}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="{Binding LineScoresText}" FontWeight="SemiBold" Margin="0,12,0,0" TextWrapping="Wrap"/>
+
+                        <TextBlock Text="Remplaçants" Style="{StaticResource CardTitle}" Margin="0,16,0,8"/>
+                        <ItemsControl ItemsSource="{Binding BenchSlotRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="4,8" BorderBrush="{StaticResource Brush.Border}" BorderThickness="0,0,0,1"
+                                            AllowDrop="True" Tag="{Binding SlotIndex}"
+                                            DragOver="Bench_DragOver" Drop="Bench_Drop" MouseRightButtonUp="Bench_MouseRightButtonUp">
+                                        <Grid>
+                                            <TextBlock Text="{Binding PositionLabel}" Style="{StaticResource Caption}"/>
+                                            <TextBlock Text="{Binding PlayerName, TargetNullValue='—'}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Comparer avec" Style="{StaticResource CardTitle}" Margin="0,16,0,8"/>
+                        <ComboBox ItemsSource="{Binding SavedLineups}" SelectedItem="{Binding CompareWith}"/>
+                        <TextBlock Text="{Binding ComparisonSummary}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,8"/>
+                        <ItemsControl ItemsSource="{Binding ComparisonRows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,3,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding PositionLabel}" Style="{StaticResource Caption}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding CurrentName}" Foreground="{Binding Brush}" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding OtherName}" Foreground="{Binding Brush}" TextWrapping="Wrap"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

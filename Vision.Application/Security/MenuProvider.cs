@@ -30,6 +30,7 @@ public static class MenuProvider
             new("send-notifications", "Envoyer une notification", "Icon.Bell", Permission.SendNotifications),
             new("reports", "Rapports", "Icon.Reports", Permission.ViewAllPlayers),
             new("videos", "Vidéos", "Icon.Video", Permission.UploadVideos),
+            new("tactics", "Tactique", "Icon.Target", Permission.ManageTactics),
             new("assistant", "Assistant IA", "Icon.Assistant"),
             new("publications", "Publications", "Icon.Reports", Permission.PublishSocial),
             new("polls", "Sondages", "Icon.Reports", Permission.Vote),

@@ -213,6 +213,70 @@ public sealed class LineupService : ILineupService
         return await GetAsync(lineupId, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<LineupPlayerInfo>> GetAvailablePlayersAsync(
+        CancellationToken cancellationToken = default)
+    {
+        AccessGuard.EnsurePermission(_user, Permission.ManageTactics);
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var players = await LoadScopedPlayersAsync(db, cancellationToken);
+        var config = await _settings.GetConfigAsync();
+        return players
+            .OrderBy(p => p.Player.PrimaryPosition)
+            .ThenByDescending(p => p.Input.Suggest.TalentScore)
+            .ThenBy(p => p.Player.FullName)
+            .Select(p => new LineupPlayerInfo(
+                p.Player.Id,
+                p.Player.FullName,
+                p.Player.PrimaryPosition,
+                p.Player.SecondaryPosition,
+                p.Input.Suggest.TalentScore,
+                p.Input.Suggest.Availability,
+                AvailabilityCalculator.Calculate(p.Input.AvailabilityInput, config.InjuryHighThreshold).Reason))
+            .ToList();
+    }
+
+    public async Task<LineupInfo> UpdateMetaAsync(Guid lineupId, LineupCreateRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        AccessGuard.EnsureAuthenticated(_user);
+        var name = request.Name?.Trim() ?? "";
+        if (name.Length == 0)
+            throw new InvalidOperationException("Le nom de la composition est obligatoire.");
+
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var lineup = await LoadLineupAsync(db, lineupId, cancellationToken);
+        EnsureCanEdit(lineup);
+        lineup.Name = name;
+        lineup.Opponent = string.IsNullOrWhiteSpace(request.Opponent) ? null : request.Opponent.Trim();
+        lineup.MatchDate = request.MatchDate;
+        lineup.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+        await db.SaveChangesAsync(cancellationToken);
+        return await GetAsync(lineupId, cancellationToken);
+    }
+
+    public async Task<LineupPublishPreview> GetPublishPreviewAsync(Guid lineupId,
+        CancellationToken cancellationToken = default)
+    {
+        AccessGuard.EnsureAuthenticated(_user);
+        if (!IsAdminOrHeadCoach)
+            throw new UnauthorizedAccessException(
+                "Seul l'administrateur ou l'entraîneur principal peut publier une composition.");
+
+        await using var db = await _factory.CreateDbContextAsync(cancellationToken);
+        var lineup = await LoadLineupAsync(db, lineupId, cancellationToken);
+        var assigned = lineup.Slots.Where(s => s.PlayerId.HasValue)
+            .Select(s => s.PlayerId!.Value)
+            .Distinct()
+            .ToList();
+        var withAccount = assigned.Count == 0
+            ? 0
+            : await db.Users.AsNoTracking()
+                .CountAsync(u => u.Role == UserRole.Player && u.IsActive && u.PlayerId.HasValue
+                                 && assigned.Contains(u.PlayerId.Value), cancellationToken);
+        return new LineupPublishPreview(
+            lineup.Name, assigned.Count, withAccount, assigned.Count - withAccount);
+    }
+
     public async Task DeleteAsync(Guid lineupId, CancellationToken cancellationToken = default)
     {
         AccessGuard.EnsureAuthenticated(_user);
@@ -321,6 +385,13 @@ public sealed class LineupService : ILineupService
     private async Task<Dictionary<Guid, ScopedInput>> LoadScopedInputsAsync(VisionDbContext db,
         CancellationToken cancellationToken)
     {
+        var players = await LoadScopedPlayersAsync(db, cancellationToken);
+        return players.ToDictionary(p => p.Player.Id, p => p.Input);
+    }
+
+    private async Task<List<(Player Player, ScopedInput Input)>> LoadScopedPlayersAsync(
+        VisionDbContext db, CancellationToken cancellationToken)
+    {
         var today = DateTime.Today;
         var players = await AccessGuard.FilterPlayers(
                 db.Players.AsNoTracking()
@@ -332,7 +403,7 @@ public sealed class LineupService : ILineupService
 
         var peers = ScoringInputBuilder.PeerAverages(players, today);
         var config = await _settings.GetConfigAsync();
-        var result = new Dictionary<Guid, ScopedInput>();
+        var result = new List<(Player, ScopedInput)>();
         foreach (var player in players)
         {
             var input = ScoringInputBuilder.Build(player, today,
@@ -346,7 +417,7 @@ public sealed class LineupService : ILineupService
                 score.InjuryRisk,
                 minutes7);
             var availability = AvailabilityCalculator.Calculate(availabilityInput, config.InjuryHighThreshold);
-            result[player.Id] = new ScopedInput(
+            result.Add((player, new ScopedInput(
                 new SuggestPlayerInput(
                     player.Id,
                     player.PrimaryPosition,
@@ -354,7 +425,7 @@ public sealed class LineupService : ILineupService
                     score.TalentScore,
                     availability.Status,
                     CurrentAbilityCalculator.AttributeProfile(input.Evaluations)),
-                availabilityInput);
+                availabilityInput)));
         }
         return result;
     }

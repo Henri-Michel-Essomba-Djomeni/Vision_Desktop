@@ -8,6 +8,7 @@ using Vision.Application.Models;
 using Vision.Application.Scoring;
 using Vision.Application.Security;
 using Vision.Application.Speech;
+using Vision.Application.Tactics;
 using Vision.Desktop.Controls;
 using Vision.Desktop.Services;
 using Vision.Domain.Entities;
@@ -33,6 +34,8 @@ public partial class MySpaceViewModel : ViewModelBase
     private readonly INotificationService _notifications;
     private readonly IAiClientFactory _aiFactory;
     private readonly INavigationService _nav;
+    private readonly ILineupService _lineupsSvc;
+    private readonly ITacticsService _tacticsSvc;
     private ScoreResult? _score;
     private BenchmarkResult? _benchmarkResult;
     private int _playerAge;
@@ -118,6 +121,17 @@ public partial class MySpaceViewModel : ViewModelBase
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasAiText))] private string _aiText = "";
     [ObservableProperty] private bool _aiBusy;
 
+    // Onglet Mon equipe : prochaine composition publiee, seances, strategies
+    [ObservableProperty] private bool _hasMyTeam;
+    [ObservableProperty] private string _myTeamTitleText = "";
+    [ObservableProperty] private IReadOnlyList<PitchSlotView> _myTeamPitchSlots = Array.Empty<PitchSlotView>();
+    [ObservableProperty] private Guid? _myPlayerId;
+    [ObservableProperty] private string _myPositionText = "";
+    [ObservableProperty] private string _myInstructionText = "";
+    [ObservableProperty] private string _myBenchText = "";
+    [ObservableProperty] private IReadOnlyList<string> _mySessionLines = Array.Empty<string>();
+    [ObservableProperty] private IReadOnlyList<string> _myStrategyLines = Array.Empty<string>();
+
     public bool HasAiText => !string.IsNullOrWhiteSpace(AiText);
 
     public bool CanLinkTelegram => TelegramConfigured && !IsTelegramLinked;
@@ -127,7 +141,7 @@ public partial class MySpaceViewModel : ViewModelBase
         ITelegramLinkService link, IDialogService dialogs, ISpeechService speech, IAppSettingService appSettings,
         ISnapshotService snapshots, IActivityService activity, IBenchmarkService benchmark, IPollService polls,
         IVideoService videos, ICareerService career, INotificationService notifications,
-        IAiClientFactory aiFactory, INavigationService nav)
+        IAiClientFactory aiFactory, INavigationService nav, ILineupService lineupsSvc, ITacticsService tacticsSvc)
     {
         _players = players;
         _user = user;
@@ -145,6 +159,8 @@ public partial class MySpaceViewModel : ViewModelBase
         _notifications = notifications;
         _aiFactory = aiFactory;
         _nav = nav;
+        _lineupsSvc = lineupsSvc;
+        _tacticsSvc = tacticsSvc;
         _speech.SegmentStarted += OnSpeechSegmentStarted;
         _speech.StateChanged += OnSpeechStateChanged;
         Title = "Mon espace";
@@ -236,6 +252,7 @@ public partial class MySpaceViewModel : ViewModelBase
             await LoadVideosAsync(p.Id);
             await LoadPlayerPollsAsync();
             await LoadNotificationsAsync();
+            await LoadMyTeamAsync();
         }
         catch (Exception ex)
         {
@@ -509,6 +526,67 @@ public partial class MySpaceViewModel : ViewModelBase
             await LoadNotificationsAsync();
         }
         catch { /* la liste se recharge au prochain affichage */ }
+    }
+
+    // Onglet Mon equipe : uniquement la prochaine composition publiee
+    // contenant le joueur, ses seances et les strategies publiees pour lui
+    private async Task LoadMyTeamAsync()
+    {
+        HasMyTeam = false;
+        MyTeamPitchSlots = Array.Empty<PitchSlotView>();
+        MySessionLines = Array.Empty<string>();
+        MyStrategyLines = Array.Empty<string>();
+        if (_user.PlayerId == null) return;
+        MyPlayerId = _user.PlayerId;
+
+        try
+        {
+            var today = DateTime.Today;
+            var lineups = await _lineupsSvc.GetVisibleAsync();
+            var next = lineups
+                .Where(l => l.Status == LineupStatus.Published)
+                .OrderBy(l => l.MatchDate.HasValue && l.MatchDate.Value.Date >= today ? 0 : 1)
+                .ThenBy(l => l.MatchDate ?? DateTime.MaxValue)
+                .ThenByDescending(l => l.PublishedAt ?? DateTime.MinValue)
+                .FirstOrDefault();
+            if (next != null)
+            {
+                HasMyTeam = true;
+                var formation = FormationLibrary.Get(next.Formation);
+                MyTeamTitleText = (next.Opponent != null
+                        ? $"Prochain match contre {next.Opponent}"
+                        : "Prochaine composition publiée")
+                    + (next.MatchDate.HasValue ? $" · {next.MatchDate.Value:dd/MM/yyyy}" : "")
+                    + $" · {formation.Label} · {next.Name}";
+                MyTeamPitchSlots = next.Slots.Where(s => s.IsStarter)
+                    .Select(s => new PitchSlotView(
+                        s.SlotIndex, Labels.Position(s.Position), s.X, s.Y,
+                        s.PlayerId, s.PlayerName, null, s.Availability, null, s.IsCaptain))
+                    .ToList();
+
+                var own = next.Slots.FirstOrDefault(s => s.PlayerId == _user.PlayerId.Value);
+                MyPositionText = own == null
+                    ? ""
+                    : $"Votre position : {Labels.Position(own.Position)}"
+                      + (own.IsStarter ? " (titulaire)" : " (remplaçant)")
+                      + (own.IsCaptain ? " — capitaine" : "");
+                MyInstructionText = own != null && !string.IsNullOrWhiteSpace(own.Instruction)
+                    ? $"Consigne : {own.Instruction}"
+                    : "Consigne : aucune consigne particulière.";
+                var benchNames = next.Slots.Where(s => !s.IsStarter && s.PlayerName != null)
+                    .Select(s => s.PlayerName!);
+                MyBenchText = "Remplaçants : "
+                              + (benchNames.Any() ? string.Join(", ", benchNames) : "aucun");
+            }
+
+            var sessions = await _tacticsSvc.GetSessionsAsync(today, today.AddDays(30));
+            MySessionLines = sessions
+                .Select(s => $"{s.Date:dd/MM/yyyy} · {s.Title}")
+                .ToList();
+            var strategies = await _tacticsSvc.GetStrategiesAsync();
+            MyStrategyLines = strategies.Select(s => s.Title).ToList();
+        }
+        catch { HasMyTeam = false; }
     }
 
     // Statut du canal Telegram pour le compte courant

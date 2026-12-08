@@ -1,0 +1,24 @@
+<UserControl x:Class="Vision.Desktop.Views.PublishLineupDialogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Width="480" Margin="24">
+        <TextBlock Text="Publier la composition" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,12"/>
+        <TextBlock FontSize="14" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,8">
+            <Run Text="« "/>
+            <Run Text="{Binding LineupName}" FontWeight="SemiBold"/>
+            <Run Text=" » sera publiée à l'équipe."/>
+        </TextBlock>
+        <TextBlock FontSize="14" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,16">
+            <Run Text="{Binding AssignedCount}"/>
+            <Run Text=" joueurs alignés : "/>
+            <Run Text="{Binding WithAccountCount}" FontWeight="SemiBold"/>
+            <Run Text=" seront notifiés dans l'application, "/>
+            <Run Text="{Binding WithoutAccountCount}" FontWeight="SemiBold"/>
+            <Run Text=" n'ont pas de compte joueur."/>
+        </TextBlock>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Style="{StaticResource GhostButton}" Content="Annuler" Command="{Binding CancelCommand}" Margin="0,0,10,0"/>
+            <Button Style="{StaticResource PrimaryButton}" Content="Publier à l'équipe" Command="{Binding ConfirmCommand}"/>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

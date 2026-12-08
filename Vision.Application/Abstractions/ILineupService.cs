@@ -26,4 +26,16 @@ public interface ILineupService
     // Publication reservee a l'Admin et au HeadCoach (validation sans erreur bloquante)
     Task<LineupInfo> PublishAsync(Guid lineupId, CancellationToken cancellationToken = default);
     Task DeleteAsync(Guid lineupId, CancellationToken cancellationToken = default);
+
+    // Joueurs visibles dans la portee du role, avec score et disponibilite (panneau)
+    Task<IReadOnlyList<LineupPlayerInfo>> GetAvailablePlayersAsync(
+        CancellationToken cancellationToken = default);
+
+    // Modification des metadonnees (nom, adversaire, date, notes) par l'editeur autorise
+    Task<LineupInfo> UpdateMetaAsync(Guid lineupId, LineupCreateRequest request,
+        CancellationToken cancellationToken = default);
+
+    // Compteurs avant publication (notifies / sans compte joueur)
+    Task<LineupPublishPreview> GetPublishPreviewAsync(Guid lineupId,
+        CancellationToken cancellationToken = default);
 }

@@ -81,3 +81,20 @@ public sealed record TrainingSessionCreateRequest(
     string Title,
     string Details,
     IReadOnlyList<Position> TargetPositions);
+
+// Joueur du panneau tactique : score, poste et disponibilite dans la portee du role
+public sealed record LineupPlayerInfo(
+    Guid Id,
+    string FullName,
+    Position Position,
+    Position? SecondaryPosition,
+    double TalentScore,
+    AvailabilityStatus Availability,
+    string AvailabilityReason);
+
+// Apercu de publication : combien de joueurs seront notifies
+public sealed record LineupPublishPreview(
+    string LineupName,
+    int AssignedCount,
+    int WithAccountCount,
+    int WithoutAccountCount);

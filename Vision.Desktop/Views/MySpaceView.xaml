@@ -230,6 +230,42 @@
                         </StackPanel>
                     </TabItem>
 
+                    <!-- Mon equipe -->
+                    <TabItem Header="Mon équipe">
+                        <StackPanel Margin="0,6,0,0">
+                            <TextBlock Text="Aucune composition publiée ne vous concerne pour le moment."
+                                       Style="{StaticResource Caption}" FontSize="14" TextWrapping="Wrap"
+                                       Visibility="{Binding HasMyTeam, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                            <StackPanel Visibility="{Binding HasMyTeam, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding MyTeamTitleText}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                                <Border Style="{StaticResource CardStyle}" Padding="12" Margin="0,0,0,14">
+                                    <controls:TacticsPitch Slots="{Binding MyTeamPitchSlots}"
+                                                           HighlightPlayerId="{Binding MyPlayerId}"
+                                                           IsReadOnly="True" Height="380"/>
+                                </Border>
+                                <TextBlock Text="{Binding MyPositionText}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding MyInstructionText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,4"/>
+                                <TextBlock Text="{Binding MyBenchText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,16"/>
+                                <TextBlock Text="Prochaines séances" Style="{StaticResource CardTitle}" Margin="0,0,0,8"/>
+                                <ItemsControl ItemsSource="{Binding MySessionLines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Stratégies de l'effectif" Style="{StaticResource CardTitle}" Margin="0,14,0,8"/>
+                                <ItemsControl ItemsSource="{Binding MyStrategyLines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </TabItem>
+
                     <!-- Mes comparaisons -->
                     <TabItem Header="Mes comparaisons">
                         <StackPanel Margin="0,6,0,0">
